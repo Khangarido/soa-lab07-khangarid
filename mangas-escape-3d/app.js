@@ -88,14 +88,14 @@ var App = {
     setTimeout(function () { d.classList.add('out'); setTimeout(function () { d.remove(); }, 300); }, game ? 2600 : 3200);
     while (box.children.length > (game ? 3 : 4)) box.firstChild.remove();
   },
-  vibrate: function (ms) { if (Meta.p.settings.vib && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { } },
+  vibrate: function (ms) { if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; if (Meta.p.settings.vib && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { } },
   modal: function (html) { $('modalBox').innerHTML = html; $('modal').classList.add('on'); },
   closeModal: function () { $('modal').classList.remove('on'); },
 
-  myDiff: function () { var d = Meta.p.settings.diff; return d == null ? 1 : d; },
+  myDiff: function () { var d = Meta.p.settings.lvl; return d == null || d >= DIFFS.length ? 0 : d; },
   diffSeg: function (id, cur) {
     var h = '<div class="seg diffseg" id="' + id + '">';
-    for (var i = 0; i < 5; i++) h += '<button data-diff="' + i + '" class="' + (cur === i ? 'on' : '') + '">' + S.diffIcons[i] + ' ' + S.diffNames[i] + '</button>';
+    for (var i = 0; i < DIFFS.length; i++) h += '<button data-diff="' + i + '" class="' + (cur === i ? 'on' : '') + '">' + S.diffIcons[i] + ' ' + S.diffNames[i] + '</button>';
     return h + '</div><div class="diffdesc">' + S.diffDesc[cur] + (DIFFS[cur].mul !== 1 ? ' · ' + fmt(S.diffBonus, { n: DIFFS[cur].mul }) : '') + '</div>';
   },
   myProfile: function () { return { name: Meta.name(), look: Meta.p.look, lvl: Meta.p.level }; },
@@ -130,13 +130,15 @@ var App = {
     el.innerHTML = this.topbar() + '<div class="scroll"><div class="wrap"><div class="hero"><canvas id="heroCv"></canvas><h1 class="title">' + S.gameName + '</h1><p class="tagline">' + S.tagline + '</p></div>' +
       '<div class="modes"><button class="mode m1" id="bOnline"><span class="ic">🌐</span><div><b>' + S.playOnline + '</b><span>' + S.playOnlineSub + '</span></div></button>' +
       '<button class="mode m2" id="bSolo"><span class="ic">🤖</span><div><b>' + S.playSolo + '</b><span>' + S.playSoloSub + '</span></div></button>' +
-      '<button class="mode m3" id="bFriends"><span class="ic">👫</span><div><b>' + S.playFriends + '</b><span>' + S.playFriendsSub + '</span></div></button></div>' +
+      '<button class="mode m3" id="bFriends"><span class="ic">👫</span><div><b>' + S.playFriends + '</b><span>' + S.playFriendsSub + '</span></div></button>' +
+      '<button class="mode m4" id="bMonster"><span class="ic">👹</span><div><b>' + S.playMonster + '</b><span>' + S.playMonsterSub + '</span></div></button></div>' +
       '<div class="homediff"><div class="lbl">' + S.difficulty + '</div>' + this.diffSeg('hDiff', this.myDiff()) + '</div>' +
       '<p class="ver">' + S.version + ' ' + VERSION + '</p></div></div>' + this.nav();
     $('bOnline').onclick = function () { Snd.fx('click'); self.goOnline(); };
     $('bSolo').onclick = function () { Snd.fx('click'); self.goSolo(); };
     $('bFriends').onclick = function () { Snd.fx('click'); self.goFriends(); };
-    el.querySelectorAll('#hDiff [data-diff]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); Meta.p.settings.diff = +b.dataset.diff; Meta.save(); if (+b.dataset.diff >= 1) self.toast(S.scaryWarn, 'red'); self.renderHome(); }; });
+    $('bMonster').onclick = function () { Snd.fx('click'); self.goSolo(true); };
+    el.querySelectorAll('#hDiff [data-diff]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); Meta.p.settings.lvl = +b.dataset.diff; Meta.save(); self.toast(S.scaryWarn, 'red'); self.renderHome(); }; });
     this.bindGo(el); this.paintAvatars(el);
     Snd.play('lobby');
   },
@@ -172,10 +174,11 @@ var App = {
   },
   leaveOnline: function () { if (this.table) this.leaveTable(true); Net.stop(); Dir.tables = {}; },
 
-  goSolo: function () {
+  goSolo: function (asMonster) {
     if (Net.mode === 'online') this.leaveOnline();
     Net.startSolo(this.embedded && Usion.user.getId() || 'me');
-    this.createTable({ name: S.soloRoomName, size: 4, auto: true, bots: true, solo: true, diff: this.myDiff() });
+    // Мангас болох: чи мангас, 4 робот хүүхэд зугтана
+    this.createTable({ name: S.soloRoomName, size: asMonster ? 5 : 4, auto: true, bots: true, solo: true, party: !!asMonster, diff: this.myDiff() });
   },
 
   goFriends: function () {
@@ -240,8 +243,8 @@ var App = {
       if (!list.length) html += '<div class="empty">' + S.noRooms + '</div>';
       list.forEach(function (a) {
         var full = a.c >= a.s, play = a.p !== 'lobby';
-        html += '<div class="room"><div class="info"><b>' + esc(a.n) + '</b><span class="tag ' + (play ? 'r' : 'g') + '">' + (play ? S.inGame : S.waiting) + '</span><span class="tag">👥 ' + a.c + '/' + a.s + '</span><span class="tag">' + S.diffIcons[a.d == null ? 1 : a.d] + ' ' + S.diffNames[a.d == null ? 1 : a.d] + '</span>' +
-          (a.b ? '<span class="tag">🤖</span>' : '') + (a.a ? '<span class="tag y">⏱️</span>' : '<span class="tag y">👑</span>') + '</div>' +
+        html += '<div class="room"><div class="info"><b>' + esc(a.n) + '</b><span class="tag ' + (play ? 'r' : 'g') + '">' + (play ? S.inGame : S.waiting) + '</span><span class="tag">👥 ' + a.c + '/' + a.s + '</span><span class="tag">' + S.diffIcons[a.d == null ? 0 : a.d] + ' ' + S.diffNames[a.d == null ? 0 : a.d] + '</span>' +
+          (a.pt ? '<span class="tag r">' + S.partyOn + '</span>' : '') + (a.b ? '<span class="tag">🤖</span>' : '') + (a.a ? '<span class="tag y">⏱️</span>' : '<span class="tag y">👑</span>') + '</div>' +
           '<button class="btn small ' + (play || full ? 'ghost' : 'green') + '" data-join="' + esc(a.t) + '">' + (play ? S.watch : full ? S.full : S.join) + '</button></div>';
       });
     }
@@ -272,6 +275,7 @@ var App = {
       '<div class="field"><label>' + S.difficulty + '</label>' + this.diffSeg('cDiff', o.diff) + '</div>' +
       '<div class="field"><div class="seg" id="cMode"><button data-auto="1" class="' + (o.auto ? 'on' : '') + '">⏱️ ' + S.roomAuto + '</button><button data-auto="0" class="' + (!o.auto ? 'on' : '') + '">👑 ' + S.roomHostStart + '</button></div></div>' +
       '<div class="toggle"><span>🤖 ' + S.roomBots + '</span><div class="sw ' + (o.bots ? 'on' : '') + '" id="cBots"></div></div>' +
+      '<div class="toggle"><span>👹 ' + S.roomParty + '</span><div class="sw ' + (o.party ? 'on' : '') + '" id="cParty"></div></div>' +
       '<button class="btn green wide" style="margin-top:16px" id="cGo">' + S.create + '</button></div></div></div>';
     $('cBack').onclick = function () { self.back(); };
     $('cName').oninput = function () { o.name = this.value; };
@@ -279,6 +283,7 @@ var App = {
     el.querySelectorAll('#cDiff [data-diff]').forEach(function (b) { b.onclick = function () { o.diff = +b.dataset.diff; self.renderCreate(); }; });
     el.querySelectorAll('[data-auto]').forEach(function (b) { b.onclick = function () { o.auto = b.dataset.auto === '1'; self.renderCreate(); }; });
     $('cBots').onclick = function () { o.bots = !o.bots; self.renderCreate(); };
+    $('cParty').onclick = function () { o.party = !o.party; self.renderCreate(); };
     $('cGo').onclick = function () { Snd.fx('click'); o.name = filterBad(($('cName').value || '').trim()) || fmt(S.defaultRoomName, { name: Meta.name() }); self.createTable(o); };
   },
 
@@ -287,7 +292,7 @@ var App = {
     var meta = {
       id: rid(6), name: o.name, size: o.size, auto: !!o.auto, bots: !!o.bots, host: Net.me, ep: 0,
       members: [{ id: Net.me, name: Meta.name(), look: Meta.p.look, lvl: Meta.p.level, seat: 0, bot: 0 }],
-      phase: 'lobby', cd: null, inv: o.inv || [], solo: !!o.solo, pv: o.pv ? 1 : 0, spect: [], diff: o.diff == null ? 1 : o.diff
+      phase: 'lobby', cd: null, inv: o.inv || [], solo: !!o.solo, pv: o.pv ? 1 : 0, spect: [], diff: o.diff == null ? 0 : o.diff, party: o.party ? 1 : 0, monSeat: -1
     };
     this.enterTable(new Table(meta, true));
   },
@@ -367,7 +372,7 @@ var App = {
     var keepInput = $('chatInL') ? $('chatInL').value : '';
     var focused = document.activeElement && document.activeElement.id === 'chatInL';
     el.innerHTML = '<div class="phead"><button class="btn ghost small" id="lBack">← ' + S.leave + '</button><h2>' + esc(m.name || S.lobby) + '</h2><span class="pill">👥 ' + t.humans().length + '/' + (m.size || '?') + '</span></div>' +
-      '<div class="lobby-main"><div class="lobby-left">' + (t.host ? '<div class="lobbydiff">' + this.diffSeg('lDiff', m.diff == null ? 1 : m.diff) + '</div>' : '<div class="lobbydiff"><span class="pill">' + S.difficulty + ': ' + S.diffIcons[m.diff == null ? 1 : m.diff] + ' ' + S.diffNames[m.diff == null ? 1 : m.diff] + '</span></div>') + '<div class="seats">' + seats + '</div><div class="lobby-status">' + esc(status) + '</div>' +
+      '<div class="lobby-main"><div class="lobby-left">' + (t.host ? '<div class="lobbydiff">' + this.diffSeg('lDiff', m.diff == null ? 0 : m.diff) + '</div>' : '<div class="lobbydiff"><span class="pill">' + S.difficulty + ': ' + S.diffIcons[m.diff == null ? 0 : m.diff] + ' ' + S.diffNames[m.diff == null ? 0 : m.diff] + '</span></div>') + (t.host ? '<div class="toggle lparty"><span>👹 ' + S.party + ' <small>' + S.partyDesc + '</small></span><div class="sw ' + (m.party ? 'on' : '') + '" id="lParty"></div></div>' : (m.party ? '<div class="lobbydiff"><span class="pill red">' + S.partyOn + ' · ' + S.partyDesc + '</span></div>' : '')) + '<div class="seats">' + seats + '</div><div class="lobby-status">' + esc(status) + '</div>' +
       '<div class="lobby-actions">' + (canStart ? '<button class="btn green" id="lStart">▶ ' + S.start + '</button>' : '') +
       (Net.mode === 'online' && this.embedded ? '<button class="btn blue" id="lInvite">✉️ ' + S.invite + '</button>' : '') +
       (this.micAvailable() ? '<button class="btn ghost" id="lMic">' + (this.voice ? '🔇 ' + S.micOff : '🎤 ' + S.micOn) + '</button>' : '') + '</div></div>' +
@@ -376,6 +381,7 @@ var App = {
     if ($('lStart')) $('lStart').onclick = function () { Snd.fx('click'); t.post('start', {}); };
     if ($('lInvite')) $('lInvite').onclick = function () { self.inviteFromLobby(); };
     el.querySelectorAll('#lDiff [data-diff]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); if (!t.host || t.meta.phase !== 'lobby') return; t.meta.diff = +b.dataset.diff; t.broadcastLobby(); self.renderLobby(); }; });
+    if ($('lParty')) $('lParty').onclick = function () { Snd.fx('click'); if (!t.host || t.meta.phase !== 'lobby') return; t.meta.party = t.meta.party ? 0 : 1; t.broadcastLobby(); self.renderLobby(); };
     if ($('lMic')) $('lMic').onclick = function () { self.toggleMic(); };
     el.querySelectorAll('[data-seat]').forEach(function (s) { s.onclick = function () { self.playerCard(+s.dataset.seat); }; });
     this.paintAvatars(el);
@@ -422,6 +428,7 @@ var App = {
   myStatus: function () {
     var t = this.table; if (!t || !t.snap) return 0;
     var seat = t.mySeat(); if (seat < 0) return -1;
+    if (this.amMon()) return 0;
     var row = t.snap.P.filter(function (r) { return r[0] === seat; })[0];
     return row ? row[4] & 3 : 0;
   },
@@ -579,6 +586,11 @@ var App = {
   },
   useAction: function () {
     var t = this.table; if (!t || !t.snap || !this.me) return;
+    if (this.amMon()) {
+      if (t.snap.ph !== 'run') return;
+      if (t.snap.m[6] > 0 || t.snap.m[4] || t.snap.m[5] === 2) { Snd.fx('click'); return; }
+      t.post('act', { k: 'lunge' }); return;
+    }
     var st = this.myStatus();
     if (st === 1) { t.post('fx', { k: 'ping', x: r2(this.me.x), y: r2(this.me.y), s: t.mySeat() }); return; }
     if (st !== 0 || t.snap.ph !== 'run') return;
@@ -586,6 +598,7 @@ var App = {
     if (!row || ((row[4] >> 4) & 7) <= 0) { this.toast(S.noBells); return; }
     t.post('act', { k: 'bell', d: r2(this.me.d) });
   },
+  amMon: function () { var t = this.table, sn = t && t.snap; return !!(sn && sn.mp != null && sn.mp >= 0 && sn.mp === t.mySeat()); },
   myRow: function () {
     var t = this.table, seat = t && t.mySeat();
     if (!t || !t.snap || seat < 0) return null;
@@ -603,6 +616,7 @@ var App = {
       case 'dep': Snd.fx('dep'); this.toast(fmt(S.offered, { name: this.nameOf(e[1]), n: e[2], need: w ? w.need : 7 })); break;
       case 'gate': Snd.fx('gate'); this.toast(S.gateOpen, 'gold'); this.vibrate([60, 40, 60]); break;
       case 'caught':
+        if (this.amMon()) { Snd.fx('roar'); this.vibrate([60, 30, 120]); this.toast(fmt(S.youCatch, { name: this.nameOf(e[1]) }), 'red'); break; }
         if (e[1] === mine && w && diffOf(w.diff).scare > 0 && !this.jumpAt) {
           this.jumpAt = Date.now(); Snd.fx('scream'); this.vibrate([80, 40, 400]);
           $('jumpOv').classList.remove('on'); void $('jumpOv').offsetWidth; $('jumpOv').classList.add('on');
@@ -614,6 +628,14 @@ var App = {
       case 'rev': Snd.fx('rev'); this.toast(fmt(S.revived, { a: this.nameOf(e[2]), b: this.nameOf(e[1]) }), 'gold'); break;
       case 'esc': Snd.fx('esc'); this.toast(e[1] === mine ? S.youEscaped : fmt(S.escaped, { name: this.nameOf(e[1]) }), 'gold'); break;
       case 'bell': Snd.fx('bell'); this.flashes.push({ x: e[1], y: e[2], until: Date.now() + 1500 }); break;
+      case 'stun':
+        if (this.amMon()) { Snd.fx('bell'); this.vibrate(200); this.toast(S.monStunned, 'gold'); this.stunAt = Date.now(); }
+        else this.toast(S.monStunKids, 'gold');
+        break;
+      case 'lunge':
+        if (this.amMon()) { Snd.fx('roar'); this.vibrate(80); }
+        else if (this.me && t.snap) { var lm = t.snap.m; if (Math.pow(lm[0] - this.me.x, 2) + Math.pow(lm[1] - this.me.y, 2) < 100) Snd.fx('sting'); }
+        break;
       case 'itch': if (e[1] === mine) { Snd.fx('itch'); this.toast(S.itchy, 'red'); } break;
       case 'roar':
         if (this.me && t.snap) { var m = t.snap.m, dx = m[0] - this.me.x, dy = m[1] - this.me.y; if (dx * dx + dy * dy < 100) Snd.fx('roar'); }
@@ -708,17 +730,40 @@ var App = {
     if (!R3D.ready && !R3D.init(cv)) { if (!this.no3d) { this.no3d = true; this.toast(S.no3d, 'red'); } return; }
     if (!sn || !w) { this.updateHud(); return; }
     var seat = tb.mySeat(), row = this.myRow(), st = row ? row[4] & 3 : -1, car = row ? (row[4] >> 2) & 1 : 0;
-    if (this.yawSeed !== w.seed + ':' + seat && row) {
+    var amMon = sn.mp != null && sn.mp >= 0 && sn.mp === seat;
+    if (amMon) { st = 0; car = 0; row = null; }
+    var pos0 = amMon ? [seat, sn.m[0], sn.m[1]] : row;
+    if (this.yawSeed !== w.seed + ':' + seat + ':' + amMon && pos0) {
+      row = pos0;
       // Эхлэхэд овоо руу биш, гарц руу харуулна
       this.yawSeed = w.seed + ':' + seat;
       var best = 0, bd = -1;
       for (var a = 0; a < 4; a++) { var ang = a * Math.PI / 2, d = 0; while (d < 6 && !solid(w, row[1] + Math.cos(ang) * (d + 0.5), row[2] + Math.sin(ang) * (d + 0.5))) d++; if (d > bd) { bd = d; best = ang; } }
       this.yaw = best; this.pitch = 0;
+      row = amMon ? null : row;
     }
 
     // Өөрийн хөдөлгөөн (client prediction)
     var moving = false;
-    if (row) {
+    if (amMon) {
+      // Тоглогч-мангас: өөрийн хөдөлгөөнийг урьдчилан тооцно (хост хурдыг шалгана)
+      if (!this.me || this.meMon !== true) { this.me = { x: sn.m[0], y: sn.m[1], d: this.yaw }; this.meMon = true; }
+      var cdx = sn.m[0] - this.me.x, cdy = sn.m[1] - this.me.y;
+      if ((!tb.host && cdx * cdx + cdy * cdy > 1.3 * 1.3) || sn.m[4]) { this.me.x = sn.m[0]; this.me.y = sn.m[1]; }
+      if (sn.ph === 'run' && !sn.m[4]) {
+        var mv = this.inputVec();
+        if (mv) {
+          var Dm = diffOf(w.diff), msp = (SPD.hunt + Math.min(0.4, sn.off * 0.06) + (sn.go ? 0.2 : 0)) * Dm.mon * (sn.m[5] === 1 ? 1.75 : sn.m[5] === 2 ? 0.4 : 1);
+          var ox = this.me.x, oy = this.me.y;
+          moveCircle(w, this.me, mv.x * msp * dt, mv.y * msp * dt, 0.2, false);
+          if (inSafe(w, this.me.x, this.me.y)) { this.me.x = ox; this.me.y = oy; }
+          moving = true;
+        }
+      } else this.inputVec();
+      this.me.d = this.yaw;
+      this.localInput = { x: this.me.x, y: this.me.y, d: this.me.d, m: moving };
+    } else if (row) {
+      if (this.meMon) { this.me = null; this.meMon = false; }
       if (!this.me) this.me = { x: row[1], y: row[2], d: this.yaw };
       var ddx = row[1] - this.me.x, ddy = row[2] - this.me.y;
       if (!tb.host && ddx * ddx + ddy * ddy > 2.5 * 2.5) { this.me.x = row[1]; this.me.y = row[2]; }
@@ -733,6 +778,10 @@ var App = {
       this.me.d = this.yaw;
       this.localInput = { x: this.me.x, y: this.me.y, d: this.me.d, m: moving };
       if (st !== this.lastStatus) { if (this.voice && this.voiceChan !== this.chanName()) { this.voiceOff(); this.toggleMic(); } this.lastStatus = st; if ($('chatPanel').classList.contains('on')) this.openChat(); }
+    } else if (tb.meta.party && tb.meta.monSeat === seat && seat >= 0 && sn.ph !== 'end') {
+      this.meMon = false;
+      // Мангас тоглогчийг түр AI орлосон бол (тасалдал/хост солигдсон) буцааж авахын тулд оролт илгээнэ
+      this.localInput = { x: sn.m[0], y: sn.m[1], d: sn.m[3], m: false }; this.inputVec();
     } else { this.localInput = null; this.inputVec(); }
     this.bobT = moving ? (this.bobT || 0) + dt * 11 : 0;
 
@@ -749,10 +798,10 @@ var App = {
     if (!this.mdisp) this.mdisp = { x: sn.m[0], y: sn.m[1] };
     var mmx = sn.m[0] - this.mdisp.x, mmy = sn.m[1] - this.mdisp.y;
     if (mmx * mmx + mmy * mmy > 9) { this.mdisp.x = sn.m[0]; this.mdisp.y = sn.m[1]; } else { this.mdisp.x += mmx * k; this.mdisp.y += mmy * k; }
-    var mon = this.mdisp;
+    var mon = amMon ? this.me : this.mdisp;
 
     // Камер: амьд/сүнс бол эхний хүн, бусад үед амьд тоглогчийг ардаас нь харна
-    var tps = !(row && st !== 2), focus = this.me;
+    var tps = !amMon && !(row && st !== 2), focus = this.me;
     if (tps) {
       var alive = sn.P.filter(function (r) { return (r[4] & 3) === 0; })[0];
       focus = alive ? this.disp[alive[0]] : { x: w.ovoo.x, y: w.ovoo.y };
@@ -766,7 +815,12 @@ var App = {
     var jump = this.jumpAt ? (now - this.jumpAt) / 1300 : 0;
     if (jump >= 1) { this.jumpAt = 0; jump = 0; }
     // Мангасын чиглэлтэй дуу, хөөж эхлэхэд айдас төрүүлэх дуу
-    if (sn.ph === 'run' || sn.ph === 'intro') {
+    if (amMon) {
+      Snd.monUpdate(null);
+      Snd.chase = sn.ph === 'run' && sn.m[2] === 2;
+      if (sn.m[2] === 2 && this.lastMonSt !== 2) Snd.fx('sting');
+      this.lastMonSt = sn.m[2];
+    } else if (sn.ph === 'run' || sn.ph === 'intro') {
       var adx = sn.m[0] - focus.x, ady = sn.m[1] - focus.y, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
       var los = lineOfSight(w, focus.x, focus.y, sn.m[0], sn.m[1]);
       Snd.monUpdate({ x: adx * -sy + ady * cy, z: -(adx * cy + ady * sy), los: los, chase: sn.m[2] === 2, moving: !sn.m[4] && (Math.abs(mmx) + Math.abs(mmy) > 0.001 || sn.m[2] > 0) });
@@ -778,26 +832,29 @@ var App = {
     this.pings = this.pings.filter(function (p) { return p.until > now; });
     R3D.render({
       w: w, sn: sn, seat: seat, me: this.me, yaw: this.yaw, pitch: this.pitch, disp: this.disp, mdisp: mon,
-      st: st, car: car, tps: tps, focus: focus, moving: moving, t: t, dt: dt, jump: jump,
+      st: st, car: car, tps: tps, focus: focus, moving: moving, t: t, dt: dt, jump: amMon ? 0 : jump, amMon: amMon, stun: this.stunAt ? Math.max(0, 1 - (now - this.stunAt) / 900) : 0,
       bob: moving ? Math.sin(this.bobT) * 0.025 : 0,
       bubbles: this.bubbles, flashes: this.flashes, pings: this.pings,
       names: function (s) { return self.nameOf(s); },
       look: function (s) { var m = tb.memberBySeat(s); return m ? m.look || randomLook(s) : randomLook(s); }
     }, W, H);
 
-    this.drawMinimap(w, sn, seat, st, car, tps ? focus : this.me);
+    this.drawMinimap(w, sn, seat, st, car, tps ? focus : this.me, amMon);
 
     // Аюулын улаан хүрээ + зүрхний цохилт
     var md = Math.sqrt(Math.pow(mon.x - focus.x, 2) + Math.pow(mon.y - focus.y, 2));
-    var danger = st === 0 ? Math.max(0, Math.min(1, 1 - (md - 1.5) / 6)) : 0;
+    var danger = st === 0 && !amMon ? Math.max(0, Math.min(1, 1 - (md - 1.5) / 6)) : 0;
     Snd.danger = sn.ph === 'run' ? danger : 0;
     $('vign').style.opacity = danger > 0.05 ? Math.min(1, danger * (0.6 + D.scare * 0.5) * (0.8 + Math.sin(t * 10) * 0.2)).toFixed(2) : 0;
-    this.danger = danger; this.st = st; this.car = car; this.row = row;
+    this.danger = danger; this.st = st; this.car = car; this.row = row; this.isMon = amMon;
+    document.body.classList.toggle('monview', amMon);
     this.updateHud();
 
     if (sn.ph === 'intro' && !this.introShown) {
       this.introShown = true;
-      $('introOv').innerHTML = '<div class="intro-t">👹 ' + S.intro + '</div><div class="bsub">' + S.introSub + '</div><div class="bsub">' + (matchMedia('(pointer:fine)').matches ? S.ctrlDesk : S.ctrlTouch) + '</div>';
+      var fine = matchMedia('(pointer:fine)').matches;
+      if (amMon) $('introOv').innerHTML = '<div class="intro-t">👹 ' + S.youAreMonster + '</div><div class="bsub">' + S.monIntroSub + '</div><div class="bsub">' + S.monHint + '</div><div class="bsub">' + (fine ? S.monCtrlDesk : S.monCtrlTouch) + '</div>';
+      else $('introOv').innerHTML = '<div class="intro-t">👹 ' + S.intro + '</div><div class="bsub">' + S.introSub + '</div>' + (sn.mp >= 0 ? '<div class="bsub">' + fmt(S.monsterIs, { name: esc(this.nameOf(sn.mp)) }) + '</div>' : '') + '<div class="bsub">' + (fine ? S.ctrlDesk : S.ctrlTouch) + '</div>';
       $('introOv').classList.add('on'); Snd.fx('roar'); this.vibrate(200);
     }
     if (sn.ph !== 'intro') $('introOv').classList.remove('on');
@@ -805,8 +862,8 @@ var App = {
   },
 
   /* Жижиг газрын зураг: төөрдөг байшин, өөрийн байрлал/чиглэл, нөхөд, овоо, нээлттэй хаалга */
-  drawMinimap: function (w, sn, seat, st, car, me) {
-    var c = $('mini'), mode = diffOf(w.diff).map;
+  drawMinimap: function (w, sn, seat, st, car, me, amMon) {
+    var c = $('mini'), mode = amMon ? 3 : diffOf(w.diff).map;
     c.style.display = mode ? '' : 'none';
     if (!mode) return;
     var size = c.clientWidth;
@@ -854,6 +911,11 @@ var App = {
     sn.P.forEach(function (r) {
       if (r[0] === seat || (r[4] & 3) === 2) return;
       var p = self.disp[r[0]]; if (!p) return;
+      if (amMon) {
+        // Мангас зөвхөн ойрхон, нуугдаагүй амьд хүүхдийг мэдэрнэ
+        if ((r[4] & 3) !== 0 || (r[4] >> 3) & 1 || !me || Math.pow(p.x - me.x, 2) + Math.pow(p.y - me.y, 2) > 64) return;
+        ctx.fillStyle = '#ff3b30';
+      } else
       ctx.fillStyle = (r[4] & 3) === 1 ? 'rgba(200,230,255,0.8)' : SEAT_COLORS[r[0]];
       ctx.beginPath(); ctx.arc(p.x * s, p.y * s, s * 0.45, 0, 7); ctx.fill();
     });
@@ -869,12 +931,20 @@ var App = {
     var tb = this.table, sn = tb && tb.snap; if (!sn) return;
     var c = this.hudCache || (this.hudCache = {});
     var secs = Math.ceil(sn.tl / 1000), mm = Math.floor(secs / 60), ss = secs % 60;
-    var top = '<span class="pill">⏳ ' + mm + ':' + (ss < 10 ? '0' : '') + ss + '</span><span class="pill">🧀 ' + sn.off + '/' + (tb.world ? tb.world.need : 7) + '</span>' + (sn.go ? '<span class="pill" style="color:#ffe58a">🚪</span>' : '');
-    if (c.top !== top) { $('hudTop').innerHTML = top; c.top = top; }
+    var top = '<span class="pill">⏳ ' + mm + ':' + (ss < 10 ? '0' : '') + ss + '</span><span class="pill">🧀 ' + sn.off + '/' + (tb.world ? tb.world.need : 7) + '</span>' + (sn.go ? '<span class="pill" style="color:#ffe58a">🚪</span>' : '') +
+      (sn.mp >= 0 ? '<span class="pill red">' + (this.isMon ? '🦴 ' + (sn.m[7] || 0) : '👹 ' + esc(this.nameOf(sn.mp).slice(0, 8))) + '</span>' : '');
+    if (c.top !== top) { $('hudTop').innerHTML = top; c.top = top; $('hudTop').classList.toggle('many', sn.mp >= 0); }
     var st = this.st, row = this.row, msg = '';
     var inBush = row && this.me && tb.world && tileAt(tb.world, this.me.x, this.me.y) === T_BUSH;
     var inPlaza = row && this.me && tb.world && tileAt(tb.world, this.me.x, this.me.y) === T_PLAZA;
-    if (st === -1) msg = '👀 ' + S.spectating;
+    if (this.isMon) {
+      if (sn.ph !== 'run') msg = '';
+      else if (sn.m[4]) msg = '🍖 ' + S.monEating;
+      else if (sn.m[5] === 2) msg = '🔔 ' + S.monStunned;
+      else if (sn.m[5] === 1) msg = S.monLunge;
+      else if (sn.m[2] === 2) msg = '👁️ ' + S.monSees;
+      else msg = '💓 ' + S.monHint;
+    } else if (st === -1) msg = '👀 ' + S.spectating;
     else if (st === 2) msg = '🏃 ' + S.youEscaped;
     else if (st === 1) msg = '👻 ' + ((row[4] >> 7) & 1 ? S.ghostFinal : S.ghostHint);
     else if (sn.ph === 'run') {
@@ -889,7 +959,13 @@ var App = {
     var bells = row ? (row[4] >> 4) & 7 : 0;
     var btn = st === 1 ? '📍' : '🔔';
     var bKey = btn + bells + st;
-    if (c.b !== bKey) {
+    if (this.isMon) {
+      var cd = sn.m[6] || 0, mKey = 'm' + cd + sn.m[5] + sn.m[4];
+      if (c.b !== mKey) {
+        c.b = mKey;
+        var mb = $('hBell'); if (mb) { mb.firstChild.textContent = '⚡'; $('hBells').textContent = cd; $('hBells').style.display = cd > 0 ? 'flex' : 'none'; mb.disabled = cd > 0 || !!sn.m[4] || sn.m[5] === 2; }
+      }
+    } else if (c.b !== bKey) {
       c.b = bKey;
       var hb = $('hBell'); if (hb) { hb.firstChild.textContent = btn; $('hBells').textContent = bells; $('hBells').style.display = st === 1 ? 'none' : 'flex'; hb.disabled = st === 2 || st === -1 || (st === 0 && bells <= 0); }
     }
@@ -899,11 +975,15 @@ var App = {
   showEnd: function (sn) {
     var self = this, tb = this.table, seat = tb.mySeat(), res = sn.res || { win: 0, esc: [] };
     var row = this.myRow(), rw = null;
-    if (row && !tb.rewarded) {
+    var amMon = res.mp != null && res.mp >= 0 && res.mp === seat, monWin = !res.win;
+    if (amMon && !tb.rewarded) {
+      tb.rewarded = true;
+      rw = Meta.reward({ mon: 1, mc: res.mc || 0, win: monWin, online: Net.mode === 'online' && tb.humans().length > 1, diff: tb.world ? tb.world.diff : 0 });
+    } else if (row && !tb.rewarded) {
       tb.rewarded = true;
       var stt = row[6] || [0, 0, 0, 0, 0];
       var humans = tb.humans().length;
-      rw = Meta.reward({ a: stt[0], r: stt[1], b: stt[2], c: stt[3], hs: stt[4], esc: (row[4] & 3) === 2, win: !!res.win, online: Net.mode === 'online' && humans > 1, diff: tb.world ? tb.world.diff : 1 });
+      rw = Meta.reward({ a: stt[0], r: stt[1], b: stt[2], c: stt[3], hs: stt[4], esc: (row[4] & 3) === 2, win: !!res.win, online: Net.mode === 'online' && humans > 1, diff: tb.world ? tb.world.diff : 0 });
       // Найзуудын (хувийн) өрөөнд Game Center-д дүн мэдэгдэх
       if (tb.host && Net.mode === 'online' && !Net.isWorld && humans > 1 && res.win && Usion.game.reportResult) {
         var hum = tb.meta.members.filter(function (m) { return !m.bot; });
@@ -911,14 +991,18 @@ var App = {
         if (winner) Usion.game.reportResult({ winnerId: winner.id, standings: hum.map(function (m) { return m.id; }), displayScore: res.esc.length + '/' + sn.P.length, matchId: tb.id + '-' + (tb.meta.round || 0) }).catch(function () { });
       }
     }
-    Snd.fx(res.win ? 'win' : 'lose');
+    var good = amMon ? monWin : res.win;
+    Snd.fx(good ? 'win' : 'lose');
     var rows = sn.P.map(function (r) {
       var x = r[6] || [0, 0, 0, 0], stt = r[4] & 3;
       return '<div class="res-row"><span class="chip" style="background:' + SEAT_COLORS[r[0]] + '">' + (r[0] + 1) + '</span><span class="n">' + esc(self.nameOf(r[0])) + '</span>' +
         '<span>' + (stt === 2 ? '🏃' : '👻') + '</span><span title="' + S.statAaruul + '">🧀' + x[0] + '</span><span title="' + S.statRevive + '">💚' + x[1] + '</span></div>';
     }).join('');
-    $('endOv').innerHTML = '<div class="banner ' + (res.win ? '' : 'lose') + '">' + (res.win ? '🏆 ' + S.win : '👹 ' + S.lose) + '</div>' +
-      '<div class="bsub">' + (res.win ? fmt(S.winSub, { n: res.esc.length }) : (res.why === 'time' ? S.timeUp : S.loseSub)) + '</div>' +
+    if (res.mp >= 0) rows = '<div class="res-row mon"><span class="chip" style="background:#8a1010">👹</span><span class="n">' + esc(self.nameOf(res.mp)) + '</span><span>' + (monWin ? '🏆' : '') + '</span><span title="' + S.statCatches + '">🦴' + (res.mc || 0) + '</span><span></span></div>' + rows;
+    var head = amMon ? '<div class="banner ' + (monWin ? '' : 'lose') + '">' + (monWin ? '👹 ' + S.monWin : '🏃 ' + S.monLose) + '</div><div class="bsub">' + (monWin ? S.monWinSub : fmt(S.monLoseSub, { n: res.esc.length })) + '</div>'
+      : '<div class="banner ' + (res.win ? '' : 'lose') + '">' + (res.win ? '🏆 ' + S.win : '👹 ' + S.lose) + '</div>' +
+      '<div class="bsub">' + (res.win ? fmt(S.winSub, { n: res.esc.length }) : (res.why === 'time' ? S.timeUp : S.loseSub)) + '</div>';
+    $('endOv').innerHTML = head +
       (rw ? '<div class="rewards"><span class="pill">🪙 ' + fmt(S.rewardCoins, { n: rw.coins }) + '</span><span class="pill">⭐ ' + fmt(S.rewardXp, { n: rw.xp }) + '</span><span class="pill">📈 ' + S.rating + ' ' + (rw.rating >= 0 ? '+' : '') + rw.rating + '</span></div>' : '') +
       '<div class="results">' + rows + '</div><div class="row" style="gap:10px;margin-top:14px"><button class="btn ghost" id="eLeave">' + S.leave + '</button><button class="btn green" id="eAgain">' + (Net.mode === 'solo' ? S.playAgain : S.backToLobby) + '</button></div>';
     $('endOv').classList.add('on');

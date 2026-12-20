@@ -86,7 +86,7 @@ Table.prototype.broadcastLobby = function () {
 
 Table.prototype.announce = function () {
   var m = this.meta;
-  var a = { t: m.id, n: m.name, c: this.humans().length, s: m.size, p: m.phase, h: Net.me, a: m.auto ? 1 : 0, b: m.bots ? 1 : 0, inv: m.inv || [], pv: m.pv ? 1 : 0, d: m.diff == null ? 1 : m.diff };
+  var a = { t: m.id, n: m.name, c: this.humans().length, s: m.size, p: m.phase, h: Net.me, a: m.auto ? 1 : 0, b: m.bots ? 1 : 0, inv: m.inv || [], pv: m.pv ? 1 : 0, d: m.diff == null ? 0 : m.diff, pt: m.party ? 1 : 0 };
   Net.send('ann', a);
   Dir.add(a, Net.me);
 };
@@ -150,7 +150,17 @@ Table.prototype.syncSeatsToSim = function () {
   var byS = {};
   this.meta.members.forEach(function (x) { byS[x.seat] = x; });
   this.sim.seats.forEach(function (s) { var x = byS[s.seat]; if (x) { s.id = x.id; s.bot = !!x.bot; s.name = x.name; } });
+  // Үдэшлэг: мангас тоглогч гарвал AI мангас үргэлжлүүлнэ, буцаж ирвэл дахин удирдана
+  var ms = this.meta.monSeat;
+  if (this.meta.party && ms != null && ms >= 0) {
+    var mx = byS[ms];
+    this.sim.monSeat = mx && !mx.bot ? ms : -1;
+    if (this.sim.monSeat < 0) { this.sim.mon.path = null; this.sim.mon.lunge = 0; }
+  }
 };
+
+/* Үдэшлэгт хүүхдийн тоо (мангас тоглогчийг тооцохгүй) */
+function kidCount(m) { return m.members.length - (m.party && m.monSeat != null && m.monSeat >= 0 ? 1 : 0); }
 
 Table.prototype.startGame = function () {
   var m = this.meta;
@@ -164,6 +174,16 @@ Table.prototype.startGame = function () {
     }
   }
   m.members.sort(function (a, b) { return a.seat - b.seat; });
+  m.monSeat = -1;
+  if (m.party) {
+    // Ээлжээр мангас болно (хүн тоглогчдоос)
+    var hs = m.members.filter(function (x) { return !x.bot; });
+    if (hs.length && m.members.length >= 2) {
+      var pick = m.monPick != null ? hs.filter(function (x) { return x.id === m.monPick; })[0] : null;
+      if (!pick) pick = hs[(m.monRot || 0) % hs.length];
+      m.monSeat = pick.seat; m.monRot = (m.monRot || 0) + 1;
+    }
+  }
   m.seed = (Math.random() * 1e9) | 0;
   m.phase = 'play';
   m.cd = null;
@@ -173,9 +193,13 @@ Table.prototype.startGame = function () {
 
 Table.prototype.buildSim = function (snap, secret) {
   var m = this.meta;
-  this.world = makeWorld(m.seed, m.members.length, m.diff);
-  var seats = m.members.map(function (x) { return { seat: x.seat, id: x.id, name: x.name, bot: !!x.bot }; });
-  this.sim = snap ? Sim.restore(this.world, seats, snap, secret) : new Sim(this.world, seats);
+  this.world = makeWorld(m.seed, kidCount(m), m.diff);
+  if (!snap) { this.seenEv = {}; this.snap = null; this.prevSnap = null; }
+  var ms = m.party && m.monSeat != null ? m.monSeat : -1;
+  var seats = m.members.filter(function (x) { return x.seat !== ms; }).map(function (x) { return { seat: x.seat, id: x.id, name: x.name, bot: !!x.bot }; });
+  this.sim = snap ? Sim.restore(this.world, seats, snap, secret) : new Sim(this.world, seats, null, ms);
+  if (snap && ms >= 0) this.sim.monSeat = ms;
+  this.syncSeatsToSim();
 };
 
 Table.prototype.backToLobby = function () {
@@ -187,7 +211,7 @@ Table.prototype.backToLobby = function () {
     var s = self.freeSeat();
     if (s >= 0 && !self.memberById(id)) m.members.push({ id: id, name: (m.spectN || {})[id] || '?', look: null, seat: s, bot: 0 });
   });
-  m.spect = []; m.phase = 'lobby'; m.cd = null; m.round = (m.round || 0) + 1;
+  m.spect = []; m.phase = 'lobby'; m.cd = null; m.round = (m.round || 0) + 1; m.monSeat = -1; m.monPick = null;
   this.sim = null; this.world = null; this.snap = null;
   this.broadcastLobby();
 };
@@ -272,7 +296,7 @@ Table.prototype.fastTick = function () {
     if (now - this.lastSnapSent >= SNAP_MS) {
       this.lastSnapSent = now;
       var sn = this.sim.snap(true);
-      sn.ep = this.meta.ep || 0;
+      sn.ep = this.meta.ep || 0; sn.sd = this.meta.seed;
       this.post('snap', { s: sn });
     }
     if (now - this.lastEsc > 3000) { this.lastEsc = now; this.sendEscrow(); }
@@ -314,7 +338,7 @@ Table.prototype.handle = function (type, d, from) {
       var wasPhase = m.phase;
       this.meta = st; this.lastHost = now;
       if (st.phase === 'play' && (!this.world || this.world.seed !== st.seed)) {
-        this.world = makeWorld(st.seed, st.members.length, st.diff);
+        this.world = makeWorld(st.seed, kidCount(st), st.diff);
         this.snap = null; this.prevSnap = null; this.seenEv = {};
       }
       if (st.phase === 'lobby') { this.world = null; this.snap = null; }
@@ -332,6 +356,8 @@ Table.prototype.handle = function (type, d, from) {
         if (this.host) return;
         this.lastHost = now;
       }
+      // Өмнөх тойргийн хоцорсон snapshot-ыг үл тооно (шинэ тойрог дээр хуучин төгсгөл харагдахаас сэргийлнэ)
+      if (m.phase !== 'play' || (d.s.sd != null && d.s.sd !== m.seed)) return;
       this.prevSnap = this.snap; this.prevAt = this.snapAt;
       this.snap = d.s; this.snapAt = now;
       var evs = d.s.ev || [];
@@ -370,6 +396,7 @@ Table.prototype.handle = function (type, d, from) {
       if (this.host && this.sim) {
         var am = this.memberById(from);
         if (am && d.k === 'bell') this.sim.throwBell(am.seat, d.d);
+        if (am && d.k === 'lunge' && am.seat === this.sim.monSeat) this.sim.lunge();
       }
       break;
     case 'start': if (this.host && from === Net.me) this.startGame(); break;

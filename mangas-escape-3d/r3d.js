@@ -49,7 +49,7 @@ var R3D = {
     sc.add(new T.HemisphereLight(H ? '#4a5066' : '#6f7cc8', H ? '#100c0a' : '#1a1430', 0.55 * (1 - D.scare * 0.55)));
     var moon = new T.DirectionalLight('#9fb4ff', 0.35 * (1 - D.scare * 0.6)); moon.position.set(0.4, 1, 0.2); sc.add(moon);
     // Гарын гэрэл: ойрын зөөлөн гэрэл + сүүдэртэй гар чийдэн
-    this.lamp = new T.PointLight('#ffd9a0', 1.3, 4 * D.light, 1.4); sc.add(this.lamp);
+    this.lamp = new T.PointLight('#ffd9a0', 1.3, 4 * D.light, 1.4); sc.add(this.lamp); this.lamp.userData.d0 = this.lamp.distance; this.fpc = null;
     var spot = this.spot = new T.SpotLight('#fff0c8', 9, 11 * D.light, 0.6, 0.5, 1.3);
     spot.castShadow = true; spot.shadow.mapSize.set(512, 512); spot.shadow.camera.near = 0.1; spot.shadow.bias = -0.002;
     sc.add(spot); sc.add(spot.target);
@@ -335,11 +335,37 @@ var R3D = {
   },
 
   /* Аймшигт мангас: өндөр туранхай бие, газар хүрэх урт гар, сарвуу, гурван гавалтай толгой, ангайдаг эрүү */
+  senseMat: function () {
+    if (this._senseMat) return this._senseMat;
+    var c = document.createElement('canvas'); c.width = c.height = 64; var x = c.getContext('2d');
+    var gr = x.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(255,80,60,1)'); gr.addColorStop(0.35, 'rgba(255,30,20,0.7)'); gr.addColorStop(1, 'rgba(255,0,0,0)');
+    x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    var tx = new THREE.CanvasTexture(c);
+    this._senseMat = new THREE.SpriteMaterial({ map: tx, depthTest: false, depthWrite: false, fog: false, transparent: true, blending: THREE.AdditiveBlending });
+    return this._senseMat;
+  },
+  /* Мангас тоглогчийн өөрийн сарвуу (камерын өмнө) */
+  makeFpClaws: function () {
+    var T = THREE, g = new T.Group(), skin = this.mat('#2a2030'), claw = this.mat('#a89a84');
+    g.userData.hands = [-1, 1].map(function (sx) {
+      var h = new T.Group(); h.position.set(sx * 0.3, -0.34, -0.55); g.add(h);
+      var arm = new T.Mesh(new T.CylinderGeometry(0.016, 0.026, 0.4, 6), skin); arm.rotation.x = Math.PI / 2 - 0.35; arm.position.set(0, -0.05, 0.16); h.add(arm);
+      var palm = new T.Mesh(new T.BoxGeometry(0.07, 0.02, 0.05), skin); palm.position.z = -0.04; h.add(palm);
+      for (var c = 0; c < 4; c++) {
+        var fg = new T.Mesh(new T.CylinderGeometry(0.005, 0.007, 0.12, 4), skin); fg.rotation.x = -Math.PI / 2 + 0.25; fg.rotation.z = (c - 1.5) * 0.25; fg.position.set((c - 1.5) * 0.022, 0.01, -0.12); h.add(fg);
+        var cl = new T.Mesh(new T.ConeGeometry(0.007, 0.13, 4), claw); cl.rotation.x = -Math.PI / 2 + 0.5; cl.position.set((c - 1.5) * 0.032, 0.035, -0.22); h.add(cl);
+      }
+      return h;
+    });
+    g.traverse(function (o) { if (o.isMesh) { o.material = o.material.clone(); o.material.fog = false; o.renderOrder = 10; } });
+    return g;
+  },
+
   makeMangasHorror: function (scare) {
     var T = THREE, g = new T.Group(), self = this, U = g.userData;
-    var skin = this.mat('#17121b'), skin2 = this.mat('#231a26'), bone = this.mat('#5e564c'), claw = this.mat('#6e6252'), gum = this.mat('#3a0606', { emissive: '#2a0000' });
+    var skin = this.mat('#17121b'), skin2 = this.mat('#231a26'), bone = this.mat('#5e564c'), claw = this.mat('#6e6252'), gum = this.mat('#5a0808', { emissive: '#7a0000' }), felt = this.mat('#0b090c', { side: 2 });
     var cyl = function (r1, r2, len, m) { var geo = new T.CylinderGeometry(r1, r2, len, 6); geo.translate(0, -len / 2, 0); return new T.Mesh(geo, m); };
-    U.horror = true; U.base = 0.88; U.ph = 0; g.scale.setScalar(0.88); U.eyes = []; U.heads = []; U.jaws = []; U.tw = [];
+    U.horror = true; U.base = 1.04; U.ph = 0; U.frz = 0; U.owl = 0; g.scale.setScalar(1.04); U.eyes = []; U.heads = []; U.jaws = []; U.tw = [];
     // хөл (урвуу өвдөгтэй)
     U.legs = [-1, 1].map(function (sx) {
       var hip = new T.Group(); hip.position.set(sx * 0.13, 0.62, 0); g.add(hip);
@@ -361,12 +387,29 @@ var R3D = {
       var up = cyl(0.04, 0.03, 0.5, skin); up.rotation.z = sx * 0.12; sh.add(up);
       var el = new T.Group(); el.position.set(sx * 0.06, -0.48, 0); sh.add(el);
       var fo = cyl(0.03, 0.022, 0.5, skin2); el.add(fo);
-      for (var c = -1; c <= 1; c++) { var cl = new T.Mesh(new T.ConeGeometry(0.012, 0.2, 4), claw); cl.position.set(c * 0.025, -0.58, 0.03); cl.rotation.x = Math.PI + 0.25; el.add(cl); }
+      // дөрвөн урт ястай хуруу, үзүүртээ сарвуутай
+      var hand = new T.Group(); hand.position.set(0, -0.5, 0); el.add(hand); sh.userData.fingers = [];
+      for (var c = 0; c < 4; c++) {
+        var f1 = new T.Group(); f1.position.set((c - 1.5) * 0.022, 0, 0.01); f1.rotation.z = (c - 1.5) * 0.18; hand.add(f1);
+        var p1 = cyl(0.009, 0.007, 0.16, skin2); f1.add(p1);
+        var f2 = new T.Group(); f2.position.y = -0.16; f2.rotation.x = 0.35; f1.add(f2);
+        var p2 = cyl(0.007, 0.005, 0.13, bone); f2.add(p2);
+        var cl = new T.Mesh(new T.ConeGeometry(0.008, 0.11, 4), claw); cl.position.y = -0.18; cl.rotation.x = Math.PI + 0.3; f2.add(cl);
+        sh.userData.fingers.push(f2);
+      }
       sh.userData.el = el;
       return sh;
     });
     // урагдсан өөдөс
-    for (i = 0; i < 5; i++) { var rag = new T.Mesh(new T.PlaneGeometry(0.08, 0.35), this.mat('#0c0a0d', { side: 1 })); rag.position.set((i - 2) * 0.08, 0.15, 0.1 - (i % 2) * 0.2); rag.rotation.y = i; torso.add(rag); }
+    U.strips = [];
+    for (i = 0; i < 10; i++) {
+      var a0 = i / 10 * Math.PI * 2, st = new T.Group(); st.position.set(Math.cos(a0) * 0.2, 0.62 - (i % 3) * 0.12, Math.sin(a0) * 0.15); st.rotation.y = -a0; torso.add(st);
+      var geo = new T.PlaneGeometry(0.06 + (i % 2) * 0.03, 0.55 + (i % 4) * 0.15, 1, 3); geo.translate(0, -(0.55 + (i % 4) * 0.15) / 2, 0);
+      var rag = new T.Mesh(geo, felt); st.add(rag); U.strips.push(st);
+    }
+    // нурууны том өргөс ба хоёр дахь эгнээ хавирга
+    for (i = 0; i < 3; i++) { var sp2 = new T.Mesh(new T.ConeGeometry(0.035, 0.22, 4), bone); sp2.position.set(0, 0.72 - i * 0.15, -0.2); sp2.rotation.x = -1.0; torso.add(sp2); }
+    for (i = 0; i < 3; i++) { var rb2 = new T.Mesh(new T.TorusGeometry(0.15 - i * 0.02, 0.008, 3, 8, Math.PI), bone); rb2.position.set(0, 0.28 - i * 0.07, 0.02); rb2.rotation.x = Math.PI / 2; torso.add(rb2); }
     // гурван толгой
     var eyeA = new T.MeshBasicMaterial({ color: '#b3221a', fog: false }), eyeB = new T.MeshBasicMaterial({ color: '#ff2414', fog: false });
     U.eyeMats = [eyeA, eyeB];
@@ -383,6 +426,19 @@ var R3D = {
         var horn = new T.Group(); horn.position.set(sx * s * 0.6, s * 0.6, -s * 0.2); hd.add(horn);
         var h1 = new T.Mesh(new T.ConeGeometry(s * 0.18, s * 1.3, 5), bone); h1.position.y = s * 0.6; h1.rotation.z = -sx * 0.7; h1.rotation.x = -0.6; horn.add(h1);
       });
+      if (!h[3]) {
+        // төв толгойд мөчирлөсөн буга эвэр
+        [-1, 1].forEach(function (sx) {
+          var an = new T.Group(); an.position.set(sx * s * 0.45, s * 0.7, -s * 0.3); an.rotation.z = -sx * 0.5; hd.add(an);
+          var b0 = cyl(s * 0.07, s * 0.05, s * 1.6, bone); b0.rotation.x = Math.PI; an.add(b0);
+          for (var q = 0; q < 3; q++) {
+            var br = new T.Group(); br.position.y = s * (0.5 + q * 0.4); br.rotation.z = -sx * (0.7 + q * 0.2); br.rotation.x = -0.4; an.add(br);
+            var bm = cyl(s * 0.04, s * 0.02, s * (0.7 - q * 0.12), bone); bm.rotation.x = Math.PI; br.add(bm);
+          }
+        });
+        // урт зүүн шүд
+        for (var nt = 0; nt < 4; nt++) { var nd = new T.Mesh(new T.ConeGeometry(s * 0.03, s * 0.55, 3), claw); nd.position.set((nt - 1.5) * s * 0.18, -s * 0.6, s * 1.25); nd.rotation.x = Math.PI - 0.15; hd.add(nd); }
+      }
       // эрүү ба шүд
       var jaw = new T.Group(); jaw.position.set(0, -s * 0.45, s * 0.2); hd.add(jaw); U.jaws.push(jaw);
       var jb = new T.Mesh(new T.BoxGeometry(s * 0.85, s * 0.18, s * 1.3), bone); jb.position.z = s * 0.6; jaw.add(jb);
@@ -506,6 +562,10 @@ var R3D = {
       k.userData.legs[1].rotation.x = moving ? -Math.sin(t * 12 + s) * 0.6 : 0;
       k.userData.carry.visible = !!((fl >> 2) & 1);
       k.scale.setScalar(hidden ? 0.8 : 1);
+      // Мангас тоглогч: ойрхон амьд хүүхдийн зүрхний цохилтыг ханаар нэвт мэдэрнэ
+      var sense = v.amMon && stt === 0 && !hidden && v.me && Math.pow(p.x - v.me.x, 2) + Math.pow(p.y - v.me.y, 2) < 64;
+      if (sense && !k.userData.sense) { var sm = new T.Sprite(self.senseMat()); sm.position.y = 0.55; sm.renderOrder = 9; k.add(sm); k.userData.sense = sm; }
+      if (k.userData.sense) { k.userData.sense.visible = sense; if (sense) { var pz = 0.35 + Math.abs(Math.sin(t * 7 + s)) * 0.15; k.userData.sense.scale.set(pz, pz, 1); } }
       // Сэргээх явц
       if (ghost && r[5] > 0) k.userData.ghost.material = self.mat('#7fffa0', { emissive: '#2a8a3a', opacity: 0.45 + Math.round(r[5] * 8) / 20 });
       else if (ghost) k.userData.ghost.material = self.mat('#cfeaff', { emissive: '#3a5a7a', opacity: 0.55 });
@@ -527,7 +587,11 @@ var R3D = {
     mon.rotation.y += dr * Math.min(1, v.dt * 8);
     if (U.horror) {
       var chase = mst === 2;
-      U.ph += v.dt * (mMoving ? (chase ? 11 : 5.5) : 0);
+      // Гэнэт хэдэн агшин хөшиж, дараа нь тасхийн хөдөлнө (аймшигт гацалт)
+      if (U.frz > 0) { U.frz -= v.dt; if (U.frz > 0) { mon.visible = !v.amMon; } }
+      else if (Math.random() < v.dt * (chase ? 0.5 : 0.9)) U.frz = 0.08 + Math.random() * 0.22;
+      var frozen = U.frz > 0;
+      U.ph += frozen ? 0 : v.dt * (mMoving ? (chase ? 11 : 5.5) : 0);
       var sw = Math.sin(U.ph);
       U.legs[0].rotation.x = sw * 0.55; U.legs[1].rotation.x = -sw * 0.55;
       U.torso.rotation.x = (chase ? 0.75 : 0.42) + Math.sin(t * 1.3) * 0.04;
@@ -540,9 +604,16 @@ var R3D = {
       });
       mon.position.y = Math.abs(Math.sin(U.ph)) * 0.04;
       // толгойнууд гэнэт тасхийн эргэнэ
+      U.strips.forEach(function (st, i) { st.rotation.x = 0.15 + Math.sin(t * 2.3 + i * 1.7) * 0.12 + (mMoving ? 0.25 + Math.sin(U.ph + i) * 0.15 : 0); });
+      U.arms.forEach(function (a, i) { var cu = chase ? 0.9 + Math.sin(t * 8 + i) * 0.3 : 0.35 + Math.sin(t * 1.1 + i) * 0.15; a.userData.fingers.forEach(function (f, j) { f.rotation.x = cu + j * 0.05; }); });
+      // заримдаа төв толгой шар шувуу шиг ар тал руугаа эргэнэ
+      if (!chase && U.owl <= 0 && Math.random() < v.dt * 0.12) U.owl = 1.4;
+      U.owl -= v.dt;
       U.heads.forEach(function (h, i) {
         var tw = U.tw[i];
-        if (Math.random() < v.dt * (chase ? 4 : 1.6)) { tw.y = (Math.random() - 0.5) * (chase ? 0.6 : 1.6); tw.x = (Math.random() - 0.4) * 0.6; tw.z = (Math.random() - 0.5) * 0.9; }
+        if (frozen) return;
+        if (i === 1 && U.owl > 0) { tw.y = Math.PI * 0.95; tw.x = 0; tw.z = 0.2; }
+        else if (Math.random() < v.dt * (chase ? 4 : 1.6)) { tw.y = (Math.random() - 0.5) * (chase ? 0.6 : 1.6); tw.x = (Math.random() - 0.4) * 0.6; tw.z = (Math.random() - 0.5) * 0.9; }
         var k2 = Math.min(1, v.dt * 18);
         h.rotation.y += (tw.y - h.rotation.y) * k2; h.rotation.x += (tw.x - h.rotation.x) * k2; h.rotation.z += (tw.z - h.rotation.z) * k2;
         U.jaws[i].rotation.x = eating ? 0.5 + Math.abs(Math.sin(t * 14 + i)) * 0.4 : chase ? 0.35 + Math.abs(Math.sin(t * 9 + i * 2)) * 0.35 : 0.08 + Math.max(0, Math.sin(t * 1.5 + i * 2)) * 0.25;
@@ -616,9 +687,10 @@ var R3D = {
       return;
     }
     if (!v.tps) {
-      ey = (v.st === 1 ? this.EYE + 0.12 : this.EYE) + (v.bob || 0);
-      c.position.set(v.me.x, ey, v.me.y);
-      c.rotation.set(v.pitch, -v.yaw - Math.PI / 2, 0);
+      ey = (v.amMon ? 1.2 : v.st === 1 ? this.EYE + 0.12 : this.EYE) + (v.bob || 0) * (v.amMon ? 2.4 : 1);
+      var shk = v.stun ? v.stun * 0.06 : sn.m[5] === 1 && v.amMon ? 0.012 : 0;
+      c.position.set(v.me.x + (Math.random() - 0.5) * shk, ey + (Math.random() - 0.5) * shk, v.me.y + (Math.random() - 0.5) * shk);
+      c.rotation.set(v.pitch, -v.yaw - Math.PI / 2, v.amMon ? Math.sin(v.t * 5.5) * (v.moving ? 0.03 : 0.008) : 0);
       fx = v.me.x; fz = v.me.y;
     } else {
       var f = v.focus, ang = v.yaw;
@@ -631,7 +703,7 @@ var R3D = {
     this.lamp.position.set(fx, this.EYE + 0.25, fz); this.lamp.color.set('#ffd9a0');
     // Мангас ойртоход гэрэл анивчиж, хамгийн хэцүү түвшинд бүр унтарна
     var mdd = Math.sqrt(Math.pow(md.x - fx, 2) + Math.pow(md.y - fz, 2));
-    if (D.scare > 0 && mdd < 7 && sn.ph === 'run') {
+    if (D.scare > 0 && mdd < 7 && sn.ph === 'run' && !v.amMon) {
       var near = 1 - mdd / 7;
       if (Math.random() < v.dt * (3 + near * 14) * D.scare) {
         this.flkT = Math.random() < near * D.scare ? (mdd < 2.8 && D.scare > 0.6 && Math.random() < 0.5 ? 0 : 0.2) : 1;
@@ -641,6 +713,20 @@ var R3D = {
     var ghostBoost = v.st === 1 || v.tps ? 1.3 : 1;
     this.spot.intensity = 9 * this.flk * ghostBoost; this.lamp.intensity = (v.st === 1 ? 2 : 1.3) * (0.35 + this.flk * 0.65);
     this.scene.fog.density = this.fogBase * (v.st === 1 || v.tps ? 0.7 : 1);
+    mon.visible = !v.amMon;
+    if (v.amMon) {
+      // Мангасын нүд: улаан харанхуйд хардаг
+      this.lamp.color.set('#ff5a40'); this.lamp.intensity = 2.6; this.lamp.distance = 9;
+      this.spot.intensity = 4; this.scene.fog.density = this.fogBase * 0.55;
+      if (!this.fpc) { this.fpc = this.makeFpClaws(); this.scene.add(this.fpc); }
+      this.fpc.visible = true;
+      this.fpc.position.copy(c.position); this.fpc.quaternion.copy(c.quaternion);
+      var lg = sn.m[5] === 1 ? 1 : 0, fb = this.fpc.userData.hands;
+      fb.forEach(function (h, i) { var sw = v.moving ? Math.sin(v.t * 9 + i * Math.PI) * 0.04 : 0; h.position.set((i ? 1 : -1) * (0.32 - lg * 0.1), -0.3 + sw + lg * 0.08, -0.5 - lg * 0.18 + sw * 0.5); h.rotation.x = lg * -0.4; });
+    } else {
+      if (this.fpc) this.fpc.visible = false;
+      this.lamp.distance = this.lamp.userData.d0;
+    }
     this.r.render(this.scene, c);
   }
 };

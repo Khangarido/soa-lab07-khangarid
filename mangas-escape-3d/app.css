@@ -53,7 +53,7 @@ input, textarea, select { font-family: inherit; font-size: 16px; -webkit-user-se
   text-shadow: 0 4px 0 var(--ink), 3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 -3px 0 var(--ink), 0 8px 18px rgba(0,0,0,.5); letter-spacing: .5px; }
 .tagline { color: var(--muted); font-size: 15px; margin: 8px 0 4px; }
 .modes { display: grid; gap: 12px; grid-template-columns: 1fr; margin-top: 10px; }
-@media (min-width: 700px) { .modes { grid-template-columns: 1fr 1fr 1fr; } }
+@media (min-width: 700px) { .modes { grid-template-columns: 1fr 1fr; } }
 .mode { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 22px; border: 3px solid var(--ink); box-shadow: 0 6px 0 var(--ink); cursor: pointer; text-align: left; color: var(--ink); min-height: 76px; }
 .mode:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
 .mode .ic { font-size: 36px; }
@@ -304,7 +304,7 @@ body.scary .mini { opacity: .7; }
 }
 @media (orientation: landscape) and (max-height: 600px) {
   #scr-home .wrap { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr); }
-  #scr-home .modes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #scr-home .modes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   #scr-home .mode { flex-direction: column; justify-content: center; gap: 2px; min-height: 0; padding: 8px 4px; text-align: center; border-radius: 18px; }
   #scr-home .mode b { font-size: 15px; }
   #scr-home .mode .ic { font-size: 26px; }
@@ -321,3 +321,20 @@ body.scary .mini { opacity: .7; }
 @media (orientation: portrait) and (max-width: 560px) {
   body.ingame .hud-top { justify-content: flex-end; padding-left: 124px; }
 }
+
+/* Үдэшлэг горим: мангас тоглогч */
+.mode.m4 { background: linear-gradient(135deg, #ff7a6b, #b3221a); color: #fff; }
+.pill.red { background: rgba(140,10,10,.75); color: #fff; }
+.tag.r { background: #b3221a; color: #fff; }
+.toggle.lparty { margin: 4px 0 8px; font-size: 15px; }
+.toggle.lparty small { display: block; opacity: .7; font-size: 12px; }
+.res-row.mon { background: rgba(140,10,10,.35); }
+body.monview .vign { opacity: .55 !important; background: radial-gradient(ellipse at center, rgba(120,0,0,0) 35%, rgba(90,0,0,.75) 100%); }
+body.monview .hud-act .bigbtn { background: rgba(120,10,10,.75); color: #fff; }
+@media (orientation: landscape) and (max-height: 600px) {
+  #scr-home .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  #scr-home .mode { flex-direction: row; justify-content: flex-start; gap: 6px; padding: 4px 8px; min-height: 44px; text-align: left; overflow: hidden; }
+  #scr-home .mode .ic { font-size: 24px; }
+  #scr-home .mode b { font-size: 12.5px; white-space: normal; line-height: 1.1; }
+}
+.hud-top.many .pill { font-size: 13px; padding: 3px 8px; }

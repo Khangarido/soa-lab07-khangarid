@@ -1,16 +1,14 @@
 /* Тодорхойлогдсон (seed-ээс) төөрдөг: бүх клиент ижил газрын зураг гаргана. */
-/* Хүндрэлийн 5 түвшин. mon — мангасын хурдны үржвэр, vis — харах зай, hear — гүйж буй хүүхдийг
+/* Хүндрэлийн 3 түвшин: Энгийн, Хэцүү, Хар дарсан зүүд. mon — мангасын хурдны үржвэр, vis — харах зай, hear — гүйж буй хүүхдийг
    хананы цаанаас сонсох зай, ignore — хонхонд төөрөхгүй байх магадлал, hide — бутанд нуугдах
    дээд хугацаа, maxD — хэд дэх баригдалтаас хойш сэргэхгүй, map — газрын зураг (3 бүтэн, 2 явсан газар, 1 ойр орчим, 0 байхгүй),
    light — гэрлийн хүрээ, scare — аймшгийн хэмжээ (0 хүүхэлдэйн, 1 жинхэнэ аймшиг), mul — шагналын үржвэр */
 var DIFFS = [
-  { need: 5, time: 7, mon: 0.72, vis: 4.2, hear: 0, ignore: 0, hide: 12, maxD: 99, map: 3, beacon: 1, light: 1.15, scare: 0.3, mul: 0.7 },
   { need: 7, time: 6, mon: 1, vis: 6.5, hear: 0, ignore: 0, hide: 8, maxD: 3, map: 2, beacon: 1, light: 0.85, scare: 0.85, mul: 1 },
-  { need: 8, time: 5, mon: 1.08, vis: 7.5, hear: 2, ignore: 0.3, hide: 6, maxD: 3, map: 2, beacon: 1, light: 0.8, scare: 0.92, mul: 1.3 },
-  { need: 9, time: 5, mon: 1.15, vis: 8.5, hear: 3.5, ignore: 0.45, hide: 5, maxD: 3, map: 1, beacon: 0, light: 0.74, scare: 1, mul: 1.6 },
+  { need: 8, time: 5, mon: 1.12, vis: 8, hear: 3, ignore: 0.4, hide: 6, maxD: 3, map: 1, beacon: 0, light: 0.76, scare: 1, mul: 1.4 },
   { need: 10, time: 4, mon: 1.22, vis: 10, hear: 5, ignore: 0.6, hide: 4, maxD: 2, map: 0, beacon: 0, light: 0.68, scare: 1, mul: 2 }
 ];
-function diffOf(d) { d = d == null ? 1 : d | 0; return DIFFS[Math.max(0, Math.min(4, d))]; }
+function diffOf(d) { d = d == null ? 0 : d | 0; return DIFFS[Math.max(0, Math.min(DIFFS.length - 1, d))]; }
 
 var T_FLOOR = 0, T_WALL = 1, T_BUSH = 2, T_PLAZA = 3, T_GATE = 4;
 
@@ -111,7 +109,7 @@ function makeWorld(seed, nPlayers, diff) {
   for (i = 0; i < floors.length; i++) { var dd = dist[idx(floors[i][0], floors[i][1])]; if (dd > bd) { bd = dd; best = floors[i]; } }
 
   return {
-    seed: seed, W: W, H: H, g: g, cx: cx, cy: cy, diff: diff == null ? 1 : diff,
+    seed: seed, W: W, H: H, g: g, cx: cx, cy: cy, diff: diff == null ? 0 : diff,
     ovoo: { x: cx + 0.5, y: cy + 0.5 },
     gate: { x: gx + 0.5, y: gy + 0.5, tx: gx, ty: gy },
     items: items, need: need,

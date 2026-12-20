@@ -65,12 +65,13 @@ var Meta = {
   /* Тоглолтын дараах шагнал */
   reward: function (r) {
     var mul = diffOf(r.diff).mul;
+    if (r.mon) return this.monReward(r, mul);
     var coins = Math.round((15 + r.a * 10 + r.r * 12 + (r.esc ? 40 : 0) + (r.win ? 20 : 0)) * mul);
     var xp = Math.round((20 + r.a * 10 + r.r * 15 + (r.esc ? 30 : 0)) * mul);
     var st = this.p.stats;
     st.games++; if (r.online) st.onlineGames++;
     st.aaruul += r.a; st.revives += r.r; st.bells += r.b; st.caught += r.c; st.hideSec += r.hs;
-    if (r.esc && r.diff === 4) st.hellEscapes = (st.hellEscapes || 0) + 1;
+    if (r.esc && r.diff === DIFFS.length - 1) st.hellEscapes = (st.hellEscapes || 0) + 1;
     if (r.esc) st.escapes++; if (r.win) st.wins++;
     this.p.coins += coins;
     var ups = this.addXp(xp);
@@ -81,6 +82,22 @@ var Meta = {
     this.save();
     this.submitRating();
     this.publishFriend();
+    return { coins: coins, xp: xp, ups: ups, rating: delta };
+  },
+
+  /* Мангас болж тоглосны шагнал */
+  monReward: function (r, mul) {
+    var st = this.p.stats;
+    var coins = Math.round((20 + r.mc * 15 + (r.win ? 40 : 0)) * mul);
+    var xp = Math.round((25 + r.mc * 12 + (r.win ? 30 : 0)) * mul);
+    st.games++; if (r.online) st.onlineGames++;
+    st.monCatches = (st.monCatches || 0) + r.mc; if (r.win) { st.monWins = (st.monWins || 0) + 1; st.wins++; }
+    this.p.coins += coins;
+    var ups = this.addXp(xp);
+    var delta = Math.round((r.win ? 14 : -5) + r.mc * 3);
+    if (!r.online) delta = Math.round(delta / 3);
+    this.p.rating = Math.max(0, this.p.rating + delta);
+    this.checkMissions(); this.checkAch(); this.save(); this.submitRating(); this.publishFriend();
     return { coins: coins, xp: xp, ups: ups, rating: delta };
   },
 
