@@ -1466,6 +1466,8 @@ var R3D = {
     this.spot.intensity = 9 * this.flk * ghostBoost; this.lamp.intensity = (v.st === 1 ? 2 : 1.3) * (0.35 + this.flk * 0.65);
     this.scene.fog.density = this.fogBase * (v.st === 1 || v.tps ? 0.7 : 1);
     mon.visible = !v.amMon && !(U.blink > 0);
+    if (!v.amMon && sn.m[11] && !(v.me && Math.hypot(md.x - v.me.x, md.y - v.me.y) < 1.4)) mon.visible = false; // Хар сүүдэр үл үзэгдэнэ
+    if (v.dark && !v.amMon) { this.spot.intensity *= 0.06; this.lamp.intensity *= 0.3; } // Тийрэн гэрэл унтраав
     if (v.amMon) {
       // Мангасын нүд: улаан харанхуйд хардаг
       this.lamp.color.set('#ff5a40'); this.lamp.intensity = 2.6; this.lamp.distance = 9;

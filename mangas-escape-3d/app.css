@@ -702,3 +702,4 @@ body.endon .stabar, body.monview .stabar, body.jumping .stabar { display: none !
 .roleic { width: 92px; height: 92px; margin: 0 auto; display: flex; align-items: center; justify-content: center; font-size: 52px; border-radius: 16px; background: radial-gradient(#3a2a08, #0e0804); border: 1px solid rgba(242,198,65,.5); }
 .roleic .svgi { width: 58px; height: 58px; }
 @media (max-height: 420px) { .bigbtn.sm { width: 54px; height: 54px; } .hud-act { gap: 8px; } }
+.bigbtn.mskill { background: radial-gradient(#5a0a3a, #1a0210) !important; border-color: #ff4ac0 !important; }

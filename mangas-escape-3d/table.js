@@ -204,6 +204,10 @@ Table.prototype.buildSim = function (snap, secret) {
   var seats = m.members.filter(function (x) { return x.seat !== ms; }).map(function (x) { return { seat: x.seat, id: x.id, name: x.name, bot: !!x.bot, role: seatRole(x) }; });
   this.sim = snap ? Sim.restore(this.world, seats, snap, secret) : new Sim(this.world, seats, null, ms);
   if (snap && ms >= 0) this.sim.monSeat = ms;
+  if (!snap || !snap.m || !snap.m[9]) {
+    var mx = ms >= 0 && m.members.filter(function (x) { return x.seat === ms; })[0], mk = mx && mx.look && mx.look.mon;
+    this.sim.mon.kind = mk && MONSTERS.some(function (q) { return q.id === mk; }) ? mk : MONSTERS[(m.seed >>> 0) % MONSTERS.length].id;
+  }
   this.syncSeatsToSim();
 };
 
@@ -428,6 +432,7 @@ Table.prototype.handle = function (type, d, from) {
         if (am && d.k === 'lunge' && am.seat === this.sim.monSeat) this.sim.lunge();
         if (am && d.k === 'howl' && am.seat === this.sim.monSeat) this.sim.howl();
         if (am && d.k === 'skill') this.sim.skill(am.seat);
+        if (am && d.k === 'mskill' && am.seat === this.sim.monSeat) this.sim.monSkill(false);
       }
       break;
     case 'start': if (this.host && from === Net.me) this.startGame(); break;

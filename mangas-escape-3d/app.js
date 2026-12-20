@@ -615,7 +615,7 @@ var App = {
     $('hudRight').innerHTML = '<button class="iconbtn" id="hChat">💬<span class="badge" id="hUnread" style="display:none"></span></button><button class="iconbtn" id="hEmo">😀</button>' +
       (this.micAvailable() ? '<button class="iconbtn ' + (this.voice ? 'on' : '') + '" id="hMic">🎤</button>' : '') + '<button class="iconbtn" id="hLeave">🚪</button>';
     $('hudAct').innerHTML = '<div class="actrow" id="actRow"><button class="bigbtn sm skill" id="hSkill">' + roleOf(this.myRole()).icon + '<span class="badge" id="hSkillCd" style="display:none"></span></button><button class="bigbtn sm run" id="hRun">🏃</button></div><button class="bigbtn" id="hBell">🔔<span class="badge" id="hBells">1</span></button>';
-    this.sta = sprintOf(this.myRole()).max; this.staLock = 0; this.sprintOn = false; this.xrayUntil = 0;
+    this.sta = sprintOf(this.myRole()).max; this.staLock = 0; this.sprintOn = false; this.xrayUntil = 0; this.darkUntil = 0; this.slowUntil = 0; this.slowF = 1; this.revealUntil = 0;
     $('joyHint').textContent = matchMedia('(pointer:fine)').matches ? '' : S.joyHint; $('joyHint').style.display = '';
     this.yawSeed = null; this.look = { on: false }; this.joy = { on: false }; this.jumpAt = 0; this.lastMonSt = 0; if ($('clipFab')) $('clipFab').classList.remove('on');
     $('emoPanel').innerHTML = S.emotes.map(function (e) { return '<button data-e="' + e + '">' + e + '</button>'; }).join('');
@@ -630,6 +630,8 @@ var App = {
     setTimeout(function () { if (self.table && !self.amMon()) self.toast(fmt(S.roleNow, { name: roleOf(self.myRole()).name })); }, 4200);
     var hw = document.createElement('button'); hw.className = 'bigbtn howl'; hw.id = 'hHowl'; hw.innerHTML = '📢<span class="badge" id="hHowlCd"></span>'; hw.style.display = 'none';
     $('hudAct').insertBefore(hw, $('hBell')); hw.onclick = function () { self.doHowl(); };
+    var mk = document.createElement('button'); mk.className = 'bigbtn sm mskill'; mk.id = 'hMSk'; mk.innerHTML = '💀<span class="badge" id="hMSkCd"></span>'; mk.style.display = 'none';
+    $('hudAct').insertBefore(mk, hw); mk.onclick = function () { self.useSkill(); };
     Snd.play('play');
   },
   openChat: function () {
@@ -661,7 +663,9 @@ var App = {
     return 0;
   },
   useSkill: function () {
-    var t = this.table; if (!t || !t.snap || this.amMon() || this.myStatus() !== 0 || t.snap.ph !== 'run') return;
+    var t = this.table; if (!t || !t.snap) return;
+    if (this.amMon()) { if (t.snap.ph !== 'run' || t.snap.m[10] > 0 || t.snap.m[4]) { Snd.fx('click'); return; } t.post('act', { k: 'mskill' }); return; }
+    if (this.myStatus() !== 0 || t.snap.ph !== 'run') return;
     if (this.mySkillCd() > 0) { Snd.fx('click'); return; }
     t.post('act', { k: 'skill' });
   },
@@ -681,7 +685,7 @@ var App = {
     if (t !== this.table) return;
     var mine = t.mySeat(), w = t.world;
     switch (e[0]) {
-      case 'run': $('introOv').classList.remove('on'); break;
+      case 'run': $('introOv').classList.remove('on'); if (!this.amMon() && t.snap && t.snap.m[9]) { var MI = monOf(t.snap.m[9]); this.toast(fmt(S.monIs, { name: MI.name, skill: MI.skill }), 'red'); } break;
       case 'pick': if (e[1] === mine) { Snd.fx('key'); this.vibrate(30); } break;
       case 'pickb': if (e[1] === mine) Snd.fx('pickb'); break;
       case 'dep': Snd.fx('dep'); this.toast(fmt(S.offered, { name: this.nameOf(e[1]), n: e[2], need: w ? w.need : 7 })); break;
@@ -732,6 +736,15 @@ var App = {
         break;
       }
       case 'smiss': if (e[1] === mine) this.toast(S.skillMiss); break;
+      case 'msk': {
+        var MK = monOf(e[1]), hits = e.slice(2), am2 = this.amMon();
+        Snd.fx({ m0: 'slam', m1: 'roar', m2: 'whisper', m3: 'creak', m4: 'clang', m5: 'roar' }[e[1]] || 'roar');
+        if (am2) { this.toast(fmt(S.mskMine, { skill: MK.skill }), 'red'); if (e[1] === 'm5') this.revealUntil = Date.now() + 5000; break; }
+        if (e[1] === 'm0') { this.darkUntil = Date.now() + 4000; this.toast(S.darkNow, 'red'); }
+        else if (hits.indexOf(mine) >= 0) { var dur = e[1] === 'm3' ? 3000 : 1600; this.slowUntil = Date.now() + dur; this.slowF = e[1] === 'm3' ? 0.45 : 0; this.sprintOn = false; this.toast(e[1] === 'm3' ? S.webbed : S.stoned, 'red'); this.vibrate(e[1] === 'm3' ? 120 : [80, 40, 300]); }
+        else if (e[1] !== 'm5') this.toast(fmt(S.mskUsed, { name: MK.name, skill: MK.skill }), 'red');
+        break;
+      }
       case 'bell': Snd.fx('bell'); this.flashes.push({ x: e[1], y: e[2], until: Date.now() + 1500 }); break;
       case 'howl': {
         var hm = t.memberBySeat(e[1]), sid = hm && hm.look && hm.look.msnd || 'v0';
@@ -892,6 +905,7 @@ var App = {
             sp *= SPr.mul; sprinting = true; this.sta -= dt;
             if (this.sta <= 0) { this.sta = 0; this.staLock = 1; this.sprintOn = false; this.toast(S.tired); Snd.fx('breath'); }
           }
+          if (this.slowUntil > Date.now()) sp *= this.slowF;
           moveCircle(w, this.me, v.x * sp * dt, v.y * sp * dt, 0.28, !!sn.go);
           moving = true;
         } else this.sprintOn = false;
@@ -959,7 +973,7 @@ var App = {
     this.pings = this.pings.filter(function (p) { return p.until > now; });
     R3D.render({
       w: w, sn: sn, seat: seat, me: this.me, yaw: this.yaw, pitch: this.pitch, disp: this.disp, mdisp: mon, xray: this.xrayUntil > Date.now(),
-      monSkin: sn.mp >= 0 ? ((tb.memberBySeat(sn.mp) || {}).look || {}).mon : 'm0',
+      monSkin: sn.m[9] || (sn.mp >= 0 ? ((tb.memberBySeat(sn.mp) || {}).look || {}).mon : 'm0'), dark: this.darkUntil > Date.now(),
       st: st, car: car, tps: tps, focus: focus, moving: moving, t: t, dt: dt, jump: amMon ? 0 : jump, amMon: amMon, stun: this.stunAt ? Math.max(0, 1 - (now - this.stunAt) / 900) : 0,
       bob: moving ? Math.sin(this.bobT) * 0.025 : 0,
       bubbles: this.bubbles, flashes: this.flashes, pings: this.pings,
@@ -1061,7 +1075,7 @@ var App = {
       var p = self.disp[r[0]]; if (!p) return;
       if (amMon) {
         // Мангас зөвхөн ойрхон, нуугдаагүй амьд хүүхдийг мэдэрнэ
-        if ((r[4] & 3) !== 0 || (r[4] >> 3) & 1 || !me || Math.pow(p.x - me.x, 2) + Math.pow(p.y - me.y, 2) > 64) return;
+        if ((r[4] & 3) !== 0 || (r[4] >> 3) & 1 || !me || (Math.pow(p.x - me.x, 2) + Math.pow(p.y - me.y, 2) > 64 && !(self.revealUntil > Date.now()))) return;
         ctx.fillStyle = '#ff3b30';
       } else
       ctx.fillStyle = (r[4] & 3) === 1 ? 'rgba(200,230,255,0.8)' : SEAT_COLORS[r[0]];
@@ -1185,6 +1199,8 @@ var App = {
       var hb = $('hBell'); if (hb) { hb.firstChild.textContent = btn; $('hBells').textContent = bells; $('hBells').style.display = st === 1 ? 'none' : 'flex'; hb.disabled = st === 2 || st === -1 || (st === 0 && bells <= 0); }
     }
     var u = $('hUnread'); if (u) { u.style.display = this.unread ? 'flex' : 'none'; u.textContent = this.unread; }
+    var mkb = $('hMSk');
+    if (mkb) { mkb.style.display = this.isMon ? '' : 'none'; if (this.isMon) { var mkk = 'k' + sn.m[9] + (sn.m[10] || 0); if (c.mk !== mkk) { c.mk = mkk; mkb.firstChild.textContent = monOf(sn.m[9]).icon; Iconize.node(mkb); $('hMSkCd').textContent = sn.m[10] || 0; $('hMSkCd').style.display = sn.m[10] > 0 ? 'flex' : 'none'; mkb.disabled = sn.m[10] > 0; } } }
     var ar = $('actRow');
     if (ar) {
       ar.style.display = this.isMon || st !== 0 ? 'none' : '';

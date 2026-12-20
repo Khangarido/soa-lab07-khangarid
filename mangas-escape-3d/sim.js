@@ -20,13 +20,13 @@ function Sim(world, seats, rngState, monSeat) {
       x: world.ovoo.x + Math.cos(a) * 0.75, y: world.ovoo.y + Math.sin(a) * 0.75, d: a, m: 0,
       st: 0, car: 0, bells: 1, rev: 0, hide: 0, itch: 0, deaths: 0, hidden: 0, hp: 100, inv: 0,
       s: { a: 0, r: 0, b: 0, hs: 0, c: 0 }, path: null, pi: 0, think: 0, lastIn: 0,
-      role: s.role || 'r0', scd: 6, sta: 3
+      role: s.role || 'r0', scd: 6, sta: 3, slow: 0, slowF: 1
     };
   });
   this.items = world.items.map(function (it) { return { id: it.id, x: it.x, y: it.y, k: it.k }; });
   this.nextItemId = 100;
   this.off = 0; this.go = 0;
-  this.mon = { x: world.monSpawn.x, y: world.monSpawn.y, d: 0, st: 0, path: null, pi: 0, repath: 0, target: -1, pause: 0, last: null, search: 0, noise: null, stun: 0, lunge: 0, lcd: 0, lastIn: 0, catches: 0 };
+  this.mon = { x: world.monSpawn.x, y: world.monSpawn.y, d: 0, st: 0, path: null, pi: 0, repath: 0, target: -1, pause: 0, last: null, search: 0, noise: null, stun: 0, lunge: 0, lcd: 0, lastIn: 0, catches: 0, kind: 'm0', scd: 12, inv: 0 };
   this.tl = Math.round(this.D.time * 60000 * Math.max(1, world.W / 21)); this.intro = INTRO_MS; this.ph = 'intro';
   this.evId = 0; this.events = []; this.res = null;
 }
@@ -48,7 +48,7 @@ Sim.restore = function (world, seats, snap, secret) {
   sim.off = snap.off; sim.go = snap.go; sim.evId = snap.evId || 0;
   sim.items = (snap.it || []).map(function (a) { return { id: a[0], x: a[1], y: a[2], k: a[3] }; });
   sim.nextItemId = 1000 + sim.evId;
-  sim.mon.x = snap.m[0]; sim.mon.y = snap.m[1]; sim.mon.st = snap.m[2]; sim.mon.d = snap.m[3]; sim.mon.lcd = snap.m[6] || 0; sim.mon.catches = snap.m[7] || 0;
+  sim.mon.x = snap.m[0]; sim.mon.y = snap.m[1]; sim.mon.st = snap.m[2]; sim.mon.d = snap.m[3]; sim.mon.lcd = snap.m[6] || 0; sim.mon.catches = snap.m[7] || 0; if (snap.m[9]) sim.mon.kind = snap.m[9]; sim.mon.scd = snap.m[10] || 0;
   if (secret && secret.mon) Object.assign(sim.mon, secret.mon);
   (snap.P || []).forEach(function (p) {
     var q = sim.P[p[0]]; if (!q) return;
@@ -76,7 +76,7 @@ Sim.prototype.setInput = function (seat, x, y, d, m, now) {
   if (p.st === 2) return;
   var dx = x - p.x, dy = y - p.y, dist = Math.sqrt(dx * dx + dy * dy);
   var dt = p.lastIn ? Math.min(1, (now - p.lastIn) / 1000) : 0.2;
-  var maxD = (p.st === 1 ? SPD.ghost : SPD.run) * (m === 2 ? sprintOf(p.role).mul : 1) * dt * 1.8 + 0.6;
+  var maxD = (p.st === 1 ? SPD.ghost : SPD.run) * (m === 2 ? sprintOf(p.role).mul : 1) * (p.slow > 0 ? Math.max(0.15, p.slowF) : 1) * dt * 1.8 + 0.6;
   var rx = x, ry = y;
   if (dist > maxD && dist > 0) { x = p.x + dx / dist * maxD; y = p.y + dy / dist * maxD; }
   if (hitCircle(this.w, x, y, 0.2, this.go)) {
@@ -128,6 +128,25 @@ Sim.prototype.throwBell = function (seat, d) {
   this.ev(['bell', r2(x), r2(y), seat]);
 };
 
+/* Мангасын төрлийн чадвар. ai: AI мангас өөрөө хэрэглэв */
+Sim.prototype.monSkill = function (ai) {
+  var m = this.mon, w = this.w, self = this, k = m.kind || 'm0', hit = [];
+  if (this.ph !== 'run' || m.scd > 0 || m.pause > 0 || m.stun > 0) return false;
+  if (k === 'm1') m.lunge = 2.2;
+  else if (k === 'm2') m.inv = 5;
+  else if (k === 'm3' || k === 'm4') {
+    var R = k === 'm3' ? 2.8 : 4.5, dur = k === 'm3' ? 3 : 1.6, f = k === 'm3' ? 0.45 : 0;
+    this.seats.forEach(function (s) {
+      var p = self.P[s.seat]; if (p.st !== 0 || p.hidden || inSafe(w, p.x, p.y)) return;
+      var dx = p.x - m.x, dy = p.y - m.y;
+      if (dx * dx + dy * dy < R * R && (k === 'm3' || lineOfSight(w, m.x, m.y, p.x, p.y))) { p.slow = dur; p.slowF = f; hit.push(s.seat); }
+    });
+  }
+  m.scd = (typeof monOf === 'function' ? monOf(k).cd : 25) * (ai && this.w.diff === 0 ? 1.6 : 1);
+  this.ev(['msk', k].concat(hit));
+  return true;
+};
+
 /* Дүрийн чадвар (хост шалгана) */
 Sim.prototype.skill = function (seat) {
   var p = this.P[seat], m = this.mon, w = this.w, self = this;
@@ -167,6 +186,7 @@ Sim.prototype.tick = function (dt) {
     var p = self.P[s.seat];
     if (p.inv > 0) p.inv -= dt;
     if (p.scd > 0) p.scd = Math.max(0, p.scd - dt);
+    if (p.slow > 0) p.slow = Math.max(0, p.slow - dt);
     if (p.st === 0) {
       if (inSafe(w, p.x, p.y) && p.hp < 100) p.hp = Math.min(100, p.hp + dt * (100 / (self.D.hearts || 3)) / 6); // аюулгүй өрөөнд 6 сек тутам 1 зүрх
       var t = tileAt(w, p.x, p.y);
@@ -231,13 +251,15 @@ Sim.prototype.monSpeed = function () {
   var m = this.mon, base = m.st === 2 ? SPD.chase : m.st === 1 || m.st === 3 ? SPD.invest : SPD.patrol;
   var boost = Math.min(0.4, this.off * 0.06) + (this.go ? 0.2 : 0);
   if (this.monSeat >= 0) return (SPD.hunt + boost) * this.D.mon * (m.lunge > 0 ? 1.75 : 1) * (m.stun > 0 ? 0.4 : 1);
-  return (base + (m.st === 2 ? boost : boost * 0.5)) * this.D.mon;
+  return (base + (m.st === 2 ? boost : boost * 0.5)) * this.D.mon * (m.lunge > 0 ? 1.45 : 1);
 };
 
 /* Мангасын төлөв: 0 эргүүл, 1 чимээ шалгах, 2 хөөх, 3 хайх */
 Sim.prototype.monTick = function (dt) {
   var m = this.mon, w = this.w, self = this;
+  m.scd = Math.max(0, (m.scd || 0) - dt); m.inv = Math.max(0, (m.inv || 0) - dt);
   if (this.monSeat >= 0) { this.humanMonTick(dt); return; }
+  m.lunge = Math.max(0, (m.lunge || 0) - dt);
   if (m.noise) m.noise.t += dt;
   if (m.pause > 0) { m.pause -= dt; return; }
   m.safeCd = Math.max(0, (m.safeCd || 0) - dt);
@@ -248,8 +270,8 @@ Sim.prototype.monTick = function (dt) {
   var nearSafeM = Math.abs(m.x - w.ovoo.x) < 4 && Math.abs(m.y - w.ovoo.y) < 4;
   if (nearSafeM && m.st !== 0) { m.campT = (m.campT || 0) + dt; if (m.campT > 3) { m.campT = 0; m.safeCd = 9; m.st = 0; m.target = -1; this.monFar(); } }
   else if (!nearSafeM) m.campT = 0;
-  // vision
-  var best = -1, bd = 1e9;
+  // vision (Гурван толгойт хол хардаг)
+  var best = -1, bd = 1e9, vis2 = Math.pow(this.D.vis * (m.kind === 'm5' ? 1.35 : 1), 2);
   this.seats.forEach(function (s) {
     var p = self.P[s.seat];
     if (p.st !== 0 || p.hidden) return;
@@ -258,7 +280,7 @@ Sim.prototype.monTick = function (dt) {
     var dx = p.x - m.x, dy = p.y - m.y, d = dx * dx + dy * dy;
     var hr = p.m === 2 ? Math.max(4.5, self.D.hear * 1.7) : self.D.hear; // гүйвэл хөлийн чимээ хол сонсогдоно
     if (hr > 0 && p.m && d < hr * hr && d < bd) { bd = d; best = s.seat; }
-    else if (d < self.D.vis * self.D.vis && d < bd && lineOfSight(w, m.x, m.y, p.x, p.y)) { bd = d; best = s.seat; }
+    else if (d < vis2 && d < bd && lineOfSight(w, m.x, m.y, p.x, p.y)) { bd = d; best = s.seat; }
   });
   if (best >= 0) {
     if (m.st !== 2) this.ev(['roar']);
@@ -287,6 +309,12 @@ Sim.prototype.monTick = function (dt) {
       if (m.search <= 0) { m.st = 0; m.path = null; } else if (!m.path || m.pi >= m.path.length) this.monWander(3);
     } else this.monWander(0);
   }
+  // төрлийн чадвар
+  if (m.scd <= 0) {
+    var k = m.kind, tp2 = m.target >= 0 ? this.P[m.target] : null, td = tp2 ? Math.hypot(tp2.x - m.x, tp2.y - m.y) : 99, nd = 99;
+    this.seats.forEach(function (s) { var p = self.P[s.seat]; if (p.st === 0 && !p.hidden && !inSafe(w, p.x, p.y)) nd = Math.min(nd, Math.hypot(p.x - m.x, p.y - m.y)); });
+    if ((k === 'm0' && m.st === 2 && td > 2) || (k === 'm1' && m.st === 2 && td > 2.5 && td < 8) || (k === 'm2' && m.st !== 2 && nd < 9) || (k === 'm3' && nd < 2.6) || (k === 'm4' && m.st === 2 && td < 4.2)) this.monSkill(true);
+  }
   // catch (at most one per tick)
   var ate = m.pause > 0;
   this.seats.forEach(function (s) {
@@ -308,7 +336,7 @@ Sim.prototype.monTick = function (dt) {
 /* Мангас цохилоо: амь багасна, тэг болбол баригдана. true = баригдсан */
 Sim.prototype.hit = function (seat) {
   var p = this.P[seat], m = this.mon, w = this.w;
-  p.hp -= this.D.dmg; p.inv = 1.6;
+  p.hp -= this.D.dmg; p.inv = 1.6; m.inv = 0;
   if (p.hp > 0) {
     // түлхэгдэж холдоно
     var dx = p.x - m.x, dy = p.y - m.y, l = Math.sqrt(dx * dx + dy * dy) || 1, o = { x: p.x, y: p.y };
@@ -457,7 +485,7 @@ Sim.prototype.botTick = function (seat, dt) {
   }
   if (!p.path || p.pi >= p.path.length) { p.m = 0; return; }
   var n = p.path[p.pi], dx = n[0] - p.x, dy = n[1] - p.y, d = Math.sqrt(dx * dx + dy * dy);
-  var sp = (p.st === 1 ? SPD.ghost : p.car ? SPD.carry : SPD.run) * 0.9 * dt * (sprint ? SPr.mul : 1);
+  var sp = (p.st === 1 ? SPD.ghost : p.car ? SPD.carry : SPD.run) * 0.9 * dt * (sprint ? SPr.mul : 1) * (p.slow > 0 ? p.slowF : 1);
   if (d < 0.08) { p.pi++; return; }
   p.d = Math.atan2(dy, dx); p.m = sprint ? 2 : 1;
   if (d <= sp) { p.x = n[0]; p.y = n[1]; p.pi++; }
@@ -470,7 +498,7 @@ Sim.prototype.snap = function (withStats) {
   return {
     ph: this.ph, tl: Math.max(0, Math.round(this.tl)), off: this.off, go: this.go, evId: this.evId,
     it: this.items.map(function (it) { return [it.id, r2(it.x), r2(it.y), it.k]; }),
-    m: [r2(this.mon.x), r2(this.mon.y), this.mon.st, r2(this.mon.d), this.mon.pause > 0 ? 1 : 0, this.mon.lunge > 0 ? 1 : this.mon.stun > 0 ? 2 : 0, Math.ceil(this.mon.lcd), this.mon.catches, Math.ceil(this.mon.hcd || 0)],
+    m: [r2(this.mon.x), r2(this.mon.y), this.mon.st, r2(this.mon.d), this.mon.pause > 0 ? 1 : 0, this.mon.lunge > 0 ? 1 : this.mon.stun > 0 ? 2 : 0, Math.ceil(this.mon.lcd), this.mon.catches, Math.ceil(this.mon.hcd || 0), this.mon.kind, Math.ceil(this.mon.scd || 0), this.mon.inv > 0 ? 1 : 0],
     mp: this.monSeat,
     P: this.seats.map(function (s) {
       var p = self.P[s.seat];
