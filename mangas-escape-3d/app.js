@@ -1,0 +1,1077 @@
+/* Мангасаас Зугтаа — UI, удирдлага, зураглал */
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function fmt(str, o) { return String(str).replace(/\{(\w+)\}/g, function (_, k) { return o[k] != null ? o[k] : ''; }); }
+var SEAT_COLORS = ['#ff6b5e', '#4fc3f7', '#ffd54f', '#81c784', '#ba68c8', '#ff9f43', '#f06292', '#a1887f'];
+var HAS_SDK = typeof Usion !== 'undefined';
+
+function filterBad(t) {
+  var out = t;
+  BAD_WORDS.forEach(function (w) {
+    var re = new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+    out = out.replace(re, S.filtered);
+  });
+  return out;
+}
+
+var App = {
+  embedded: false, scr: 'home', prevScr: [], table: null, chat: [], chatTab: 'all', localInput: null,
+  me: null, keys: {}, joy: { on: false }, disp: {}, mdisp: null, mapC: null, mapKey: '', fogC: null,
+  bubbles: {}, pings: [], flashes: [], endShown: false, introShown: false, voice: false, voiceChan: null,
+  storeCat: 'hat', rankTab: 'friends', lastT: 0, unread: 0,
+
+  init: function () {
+    var self = this;
+    $('scr-home').innerHTML = '<div class="empty" style="margin-top:40vh">' + S.loading + '</div>';
+    var p = HAS_SDK ? Usion.init({ timeout: 2500 }) : Promise.reject(new Error('no sdk'));
+    p.then(function (cfg) { self.embedded = !!(cfg && (cfg.userId || cfg.serviceId)); })
+      .catch(function () { self.embedded = false; })
+      .then(function () { Meta.online = self.embedded; return Meta.load(); })
+      .then(function () { return Crypt.init(); })
+      .then(function () { self.boot(); });
+  },
+
+  boot: function () {
+    var self = this, st = Meta.p.settings;
+    Snd.music = st.music; Snd.sfx = st.sfx; Snd.vol = st.vol;
+    Meta.rollMissions();
+    this.wireNet();
+    this.wireInput();
+    this.renderHome();
+    this.show('home');
+    requestAnimationFrame(function (t) { self.frame(t); });
+    document.addEventListener('pointerdown', function () { Snd.unlock(); }, { capture: true });
+    document.addEventListener('keydown', function () { Snd.unlock(); }, { capture: true });
+    document.addEventListener('visibilitychange', function () { Snd.pause(document.hidden); });
+    setTimeout(function () { if (Meta.dailyAvailable() && self.scr === 'home' && !self.table) self.dailyModal(); }, 900);
+    if (this.embedded) {
+      Meta.publishFriend();
+      var lp = Usion.getLaunchParams ? Usion.getLaunchParams() : {};
+      if (lp.mode === 'multiplayer' && lp.roomId) this.joinPrivate(lp.roomId, []);
+      if (Usion.game.onRoomAssigned) Usion.game.onRoomAssigned(function (d) { if (!self.table) self.joinPrivate(d.roomId, []); });
+    }
+  },
+
+  /* ---------- Дэлгэц солих ---------- */
+  show: function (id) {
+    if (id !== 'game') document.body.classList.remove('endon');
+    var self = this;
+    ['home', 'rooms', 'create', 'lobby', 'game', 'page'].forEach(function (s) { $('scr-' + s).classList.toggle('on', s === id); });
+    this.scr = id;
+    document.body.classList.toggle('ingame', id === 'game');
+    if (this.embedded && Usion.setHeaderTitle) {
+      var titles = { home: '', rooms: S.rooms, create: S.createRoom.replace('➕ ', ''), lobby: S.lobby, game: S.gameName };
+      Usion.setHeaderTitle(id === 'page' ? (this.pageTitle || '') : titles[id]);
+    }
+    if (this.embedded && Usion.claimBackButton) {
+      if (id === 'home') Usion.releaseBackButton(); else Usion.claimBackButton(function () { self.back(); });
+    }
+    if (id === 'home') this.renderHome();
+  },
+  back: function () {
+    Snd.fx('click');
+    if ($('modal').classList.contains('on')) { this.closeModal(); return; }
+    if (this.scr === 'page' && this.pageParent) { var pp = this.pageParent; this.pageParent = null; this.page(pp); return; }
+    if (this.scr === 'page' || this.scr === 'rooms') { if (this.scr === 'rooms') this.leaveOnline(); this.show('home'); return; }
+    if (this.scr === 'create') { this.show('rooms'); this.renderRooms(); return; }
+    if (this.scr === 'lobby' || this.scr === 'game') this.confirmLeave();
+  },
+
+  toast: function (txt, cls) {
+    var d = document.createElement('div');
+    d.className = 'toast ' + (cls || ''); d.textContent = txt;
+    $('toasts').appendChild(d);
+    setTimeout(function () { d.remove(); }, 3200);
+    while ($('toasts').children.length > 4) $('toasts').firstChild.remove();
+  },
+  vibrate: function (ms) { if (Meta.p.settings.vib && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { } },
+  modal: function (html) { $('modalBox').innerHTML = html; $('modal').classList.add('on'); },
+  closeModal: function () { $('modal').classList.remove('on'); },
+
+  myProfile: function () { return { name: Meta.name(), look: Meta.p.look, lvl: Meta.p.level }; },
+
+  topbar: function () {
+    var p = Meta.p, pct = Math.round(p.xp / xpNeed(p.level) * 100);
+    return '<div class="topbar"><div class="who" data-go="profile"><canvas class="avc" width="46" height="46"></canvas><div style="min-width:0"><div class="nm">' + esc(Meta.name()) + '</div>' +
+      '<div class="lvl">' + S.level + ' ' + p.level + '</div><div class="xpbar"><i style="width:' + pct + '%"></i></div></div></div>' +
+      '<div class="wallet"><span class="pill" title="' + S.coins + '">🪙 <span class="wc">' + p.coins + '</span></span><span class="pill" title="' + S.gems + '">💎 <span class="wg">' + p.gems + '</span></span></div></div>';
+  },
+  refreshWallet: function () {
+    document.querySelectorAll('.wc').forEach(function (e) { e.textContent = Meta.p.coins; });
+    document.querySelectorAll('.wg').forEach(function (e) { e.textContent = Meta.p.gems; });
+  },
+  paintAvatars: function (root) {
+    (root || document).querySelectorAll('canvas.avc').forEach(function (c) { drawAvatar(c, c.dataset.look ? JSON.parse(c.dataset.look) : Meta.p.look); });
+  },
+  bindGo: function (root) {
+    var self = this;
+    root.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); self.page(b.dataset.go); }; });
+  },
+  nav: function () {
+    var md = (Meta.p.missions.list || []).some(function (m) { return m.done && !m.claimed; }) || Meta.dailyAvailable();
+    return '<nav class="nav"><button data-go="profile"><span class="e">🧒</span>' + S.navProfile + '</button><button data-go="store"><span class="e">🛍️</span>' + S.navStore + '</button>' +
+      '<button data-go="missions"><span class="e">📜</span>' + S.navMissions + (md ? '<span class="dot"></span>' : '') + '</button><button data-go="rank"><span class="e">🏆</span>' + S.navRank + '</button>' +
+      '<button data-go="more"><span class="e">☰</span>' + S.navMore + '</button></nav>';
+  },
+
+  /* ---------- Нүүр ---------- */
+  renderHome: function () {
+    var self = this, el = $('scr-home');
+    el.innerHTML = this.topbar() + '<div class="scroll"><div class="wrap"><div class="hero"><canvas id="heroCv"></canvas><h1 class="title">' + S.gameName + '</h1><p class="tagline">' + S.tagline + '</p></div>' +
+      '<div class="modes"><button class="mode m1" id="bOnline"><span class="ic">🌐</span><div><b>' + S.playOnline + '</b><span>' + S.playOnlineSub + '</span></div></button>' +
+      '<button class="mode m2" id="bSolo"><span class="ic">🤖</span><div><b>' + S.playSolo + '</b><span>' + S.playSoloSub + '</span></div></button>' +
+      '<button class="mode m3" id="bFriends"><span class="ic">👫</span><div><b>' + S.playFriends + '</b><span>' + S.playFriendsSub + '</span></div></button></div>' +
+      '<p class="ver">' + S.version + ' ' + VERSION + '</p></div></div>' + this.nav();
+    $('bOnline').onclick = function () { Snd.fx('click'); self.goOnline(); };
+    $('bSolo').onclick = function () { Snd.fx('click'); self.goSolo(); };
+    $('bFriends').onclick = function () { Snd.fx('click'); self.goFriends(); };
+    this.bindGo(el); this.paintAvatars(el);
+    Snd.play('lobby');
+  },
+
+  drawHero: function (t) {
+    var c = $('heroCv'); if (!c || this.scr !== 'home') return;
+    var w = c.clientWidth, h = c.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+    if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    var x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#141a3a'); g.addColorStop(1, '#3a2f6b');
+    x.fillStyle = g; rr(x, 0, 0, w, h, 22); x.fill();
+    x.fillStyle = '#fff'; for (var i = 0; i < 24; i++) { var a = 0.4 + 0.6 * Math.abs(Math.sin(t * 1.5 + i)); x.globalAlpha = a; x.fillRect((i * 53) % w, (i * 29) % (h * 0.55), 2, 2); }
+    x.globalAlpha = 1;
+    x.fillStyle = '#f6efc9'; x.beginPath(); x.arc(w * 0.85, h * 0.2, h * 0.09, 0, 7); x.fill();
+    x.fillStyle = '#26203f'; x.beginPath(); x.moveTo(0, h * 0.75); x.quadraticCurveTo(w * 0.25, h * 0.55, w * 0.5, h * 0.72); x.quadraticCurveTo(w * 0.75, h * 0.58, w, h * 0.7); x.lineTo(w, h); x.lineTo(0, h); x.fill();
+    x.fillStyle = '#2b4a2f'; x.fillRect(0, h * 0.8, w, h * 0.2);
+    var s = h * 0.32;
+    drawOvoo(x, w * 0.5, h * 0.72, s * 0.9, t);
+    drawMangas(x, w * 0.8 + Math.sin(t) * 6, h * 0.62, s * 1.2, t, Math.PI, 2, false);
+    drawKid(x, w * 0.2 + Math.sin(t * 2) * 4, h * 0.78, s, { deel: 'd2', hat: 'n2', hair: 'h2', skin: 's2' }, 0, t, { moving: true, carry: true });
+    drawKid(x, w * 0.33, h * 0.82, s * 0.9, { deel: 'd1', hat: 'n1', hair: 'h1', skin: 's3' }, 0, t + 1, { moving: true, scared: true });
+    drawAaruul(x, w * 0.62, h * 0.86, s * 0.5, t);
+  },
+
+  /* ---------- Онлайн ---------- */
+  goOnline: function () {
+    var self = this;
+    if (!this.embedded) { this.toast(S.connectFail, 'red'); return; }
+    this.show('rooms'); this.renderRooms(S.connecting);
+    if (Net.mode === 'online') { this.renderRooms(); return; }
+    Net.startOnline({}).then(function () { self.renderRooms(); })
+      .catch(function (e) { console.warn(e); self.toast(S.connectFail, 'red'); self.show('home'); });
+  },
+  leaveOnline: function () { if (this.table) this.leaveTable(true); Net.stop(); Dir.tables = {}; },
+
+  goSolo: function () {
+    if (Net.mode === 'online') this.leaveOnline();
+    Net.startSolo(this.embedded && Usion.user.getId() || 'me');
+    this.createTable({ name: S.soloRoomName, size: 4, auto: true, bots: true, solo: true });
+  },
+
+  goFriends: function () {
+    var self = this;
+    if (!this.embedded) { this.toast(S.inviteUnavailable, 'red'); return; }
+    Usion.game.invite({ maxPlayers: 8 }).then(function (r) {
+      if (!r || !r.success || !r.roomId) return;
+      self.toast(S.invited, 'gold');
+      self.joinPrivate(r.roomId, r.invited || []);
+    });
+  },
+
+  /* Урилгаар орсон хувийн өрөө: тэнд ширээ байвал орно, үгүй бол үүсгэнэ */
+  joinPrivate: function (roomId, invited) {
+    var self = this;
+    if (this.table) this.leaveTable(true);
+    Net.stop(); Dir.tables = {};
+    this.show('rooms'); this.renderRooms(S.connecting);
+    Net.startOnline({ roomId: roomId }).then(function () {
+      setTimeout(function () {
+        var list = Dir.list().filter(function (a) { return a.p === 'lobby' || a.p === 'play'; });
+        if (list.length) self.joinTable(list[0].t);
+        else self.createTable({ name: S.friendsRoomName, size: 8, auto: false, bots: true, inv: invited, pv: 1 });
+      }, 2600);
+    }).catch(function () { self.toast(S.connectFail, 'red'); self.show('home'); });
+  },
+
+  wireNet: function () {
+    var self = this;
+    Net.on(function (type, d, from) {
+      if (type === 'ann') {
+        if (from !== Net.me) Dir.add(d, from);
+        // Хувийн өрөөнд хоёр ширээ зэрэг үүссэн бол жижиг id-тай руу нэгдэнэ
+        var mt = self.table;
+        if (mt && mt.host && mt.meta.pv && d.pv && d.p === 'lobby' && d.t < mt.id && mt.humans().length === 1 && from !== Net.me) { self.joinTable(d.t); return; }
+        if (Dir.invitedTo && !self.table && Net.mode === 'online') { var t = Dir.invitedTo; Dir.invitedTo = null; self.joinTable(t); }
+        return;
+      }
+      if (self.table && d && d.t === self.table.id) self.table.handle(type, d, from);
+    });
+    Net.onPresence(function (state, id) {
+      var t = self.table; if (!t) return;
+      if (state !== 'gone' && state !== 'left') return;
+      if (t.host) t.seen[id] = 0;
+      else if (id === t.meta.host) t.lastHost = Date.now() - HOST_TIMEOUT;
+    });
+    Net.onConn(function (st) {
+      $('connOv').textContent = S.reconnecting;
+      $('connOv').classList.toggle('on', st === 'disconnected' || st === 'rejoining');
+    });
+    Dir.onChange = function () { if (self.scr === 'rooms') self.renderRooms(); };
+    setInterval(function () { if (self.scr === 'rooms' && Net.mode === 'online') self.renderRooms(); }, 1500);
+  },
+
+  renderRooms: function (status) {
+    var self = this, el = $('scr-rooms');
+    var list = Dir.list();
+    var html = '<div class="phead"><button class="btn ghost small" id="rBack">← ' + S.back + '</button><h2>' + S.rooms + '</h2><span class="pill">🌐 ' + (Net.mode === 'online' ? S.online : '…') + '</span></div><div class="scroll"><div class="wrap">';
+    if (status) html += '<div class="empty">' + status + '</div>';
+    else {
+      html += '<div class="row" style="gap:10px;margin-bottom:14px"><button class="btn wide" id="rQuick">' + S.quickPlay + '</button><button class="btn blue wide" id="rCreate">' + S.createRoom + '</button></div>';
+      if (!list.length) html += '<div class="empty">' + S.noRooms + '</div>';
+      list.forEach(function (a) {
+        var full = a.c >= a.s, play = a.p !== 'lobby';
+        html += '<div class="room"><div class="info"><b>' + esc(a.n) + '</b><span class="tag ' + (play ? 'r' : 'g') + '">' + (play ? S.inGame : S.waiting) + '</span><span class="tag">👥 ' + a.c + '/' + a.s + '</span>' +
+          (a.b ? '<span class="tag">🤖</span>' : '') + (a.a ? '<span class="tag y">⏱️</span>' : '<span class="tag y">👑</span>') + '</div>' +
+          '<button class="btn small ' + (play || full ? 'ghost' : 'green') + '" data-join="' + esc(a.t) + '">' + (play ? S.watch : full ? S.full : S.join) + '</button></div>';
+      });
+    }
+    html += '</div></div>';
+    el.innerHTML = html;
+    $('rBack').onclick = function () { self.back(); };
+    if (!status) {
+      $('rQuick').onclick = function () { Snd.fx('click'); self.quickPlay(); };
+      $('rCreate').onclick = function () { Snd.fx('click'); self.renderCreate(); self.show('create'); };
+      el.querySelectorAll('[data-join]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); self.joinTable(b.dataset.join); }; });
+    }
+  },
+
+  quickPlay: function () {
+    var c = Dir.list().filter(function (a) { return a.p === 'lobby' && a.c < a.s && !a.pv; });
+    if (c.length) this.joinTable(c[0].t);
+    else this.createTable({ name: fmt(S.defaultRoomName, { name: Meta.name() }), size: 6, auto: true, bots: true });
+  },
+
+  renderCreate: function () {
+    var self = this, el = $('scr-create');
+    var o = this.createOpts = this.createOpts || { name: fmt(S.defaultRoomName, { name: Meta.name() }), size: 6, auto: true, bots: true };
+    var sizes = '';
+    for (var i = 2; i <= 8; i++) sizes += '<button data-size="' + i + '" class="' + (o.size === i ? 'on' : '') + '">' + i + '</button>';
+    el.innerHTML = '<div class="phead"><button class="btn ghost small" id="cBack">← ' + S.back + '</button><h2>' + S.createRoom.replace('➕ ', '') + '</h2></div><div class="scroll"><div class="wrap"><div class="card">' +
+      '<div class="field"><label>' + S.roomName + '</label><input class="input" id="cName" maxlength="24" value="' + esc(o.name) + '"></div>' +
+      '<div class="field"><label>' + S.roomSize + '</label><div class="seg" id="cSize">' + sizes + '</div></div>' +
+      '<div class="field"><div class="seg" id="cMode"><button data-auto="1" class="' + (o.auto ? 'on' : '') + '">⏱️ ' + S.roomAuto + '</button><button data-auto="0" class="' + (!o.auto ? 'on' : '') + '">👑 ' + S.roomHostStart + '</button></div></div>' +
+      '<div class="toggle"><span>🤖 ' + S.roomBots + '</span><div class="sw ' + (o.bots ? 'on' : '') + '" id="cBots"></div></div>' +
+      '<button class="btn green wide" style="margin-top:16px" id="cGo">' + S.create + '</button></div></div></div>';
+    $('cBack').onclick = function () { self.back(); };
+    $('cName').oninput = function () { o.name = this.value; };
+    el.querySelectorAll('[data-size]').forEach(function (b) { b.onclick = function () { o.size = +b.dataset.size; self.renderCreate(); }; });
+    el.querySelectorAll('[data-auto]').forEach(function (b) { b.onclick = function () { o.auto = b.dataset.auto === '1'; self.renderCreate(); }; });
+    $('cBots').onclick = function () { o.bots = !o.bots; self.renderCreate(); };
+    $('cGo').onclick = function () { Snd.fx('click'); o.name = filterBad(($('cName').value || '').trim()) || fmt(S.defaultRoomName, { name: Meta.name() }); self.createTable(o); };
+  },
+
+  /* ---------- Ширээ ---------- */
+  createTable: function (o) {
+    var meta = {
+      id: rid(6), name: o.name, size: o.size, auto: !!o.auto, bots: !!o.bots, host: Net.me, ep: 0,
+      members: [{ id: Net.me, name: Meta.name(), look: Meta.p.look, lvl: Meta.p.level, seat: 0, bot: 0 }],
+      phase: 'lobby', cd: null, inv: o.inv || [], solo: !!o.solo, pv: o.pv ? 1 : 0, spect: []
+    };
+    this.enterTable(new Table(meta, true));
+  },
+  joinTable: function (id) {
+    var self = this;
+    if (this.table) { if (this.table.id === id) return; this.leaveTable(true); }
+    var t = new Table({ id: id, name: '', members: [], size: 8, phase: 'lobby', spect: [] }, false);
+    this.enterTable(t);
+    this.renderLobby();
+    t.sendOthers('jn', { prof: this.myProfile() });
+    setTimeout(function () {
+      if (self.table === t && !t.me() && (t.meta.spect || []).indexOf(Net.me) < 0) {
+        t.sendOthers('jn', { prof: self.myProfile() });
+        setTimeout(function () {
+          if (self.table === t && !t.me() && (t.meta.spect || []).indexOf(Net.me) < 0) { self.toast(S.tableGone, 'red'); self.leaveTable(); }
+        }, 3500);
+      }
+    }, 3000);
+  },
+  enterTable: function (t) {
+    this.table = t; this.chat = []; this.unread = 0; this.endShown = false; this.introShown = false;
+    t.start();
+    if (t.meta.phase === 'play') this.startGameView(); else { this.show('lobby'); this.renderLobby(); }
+  },
+  leaveTable: function (silent) {
+    var t = this.table; if (!t) return;
+    t.sendOthers('lv', {});
+    t.stop();
+    Dir.remove(t.id);
+    this.table = null; this.localInput = null;
+    this.voiceOff();
+    if (silent) return;
+    if (Net.mode === 'online') { this.show('rooms'); this.renderRooms(); }
+    else { Net.stop(); this.show('home'); }
+  },
+  confirmLeave: function () {
+    var self = this;
+    this.modal('<h3>' + S.leave + '?</h3><div class="row" style="justify-content:center;gap:10px;margin-top:14px"><button class="btn ghost" id="mNo">' + S.no + '</button><button class="btn red" id="mYes">' + S.yes + '</button></div>');
+    $('mNo').onclick = function () { self.closeModal(); };
+    $('mYes').onclick = function () { self.closeModal(); self.leaveTable(); };
+  },
+  onDenied: function () { this.toast(S.full, 'red'); this.leaveTable(); },
+
+  onLobby: function (t, wasPhase) {
+    if (t !== this.table) return;
+    var m = t.meta;
+    if (m.phase === 'lobby') {
+      if (this.scr === 'game') {
+        if (this.endShown && $('endOv').classList.contains('on')) { $('endOv').classList.remove('on'); document.body.classList.remove('endon'); }
+        this.show('lobby');
+      } else if (this.scr !== 'lobby' && this.scr !== 'page') this.show('lobby');
+      if (this.scr === 'lobby') this.renderLobby();
+      Snd.play('lobby');
+    } else if (m.phase === 'play') {
+      if (this.scr !== 'game') this.startGameView();
+    }
+  },
+
+  renderLobby: function () {
+    var self = this, t = this.table, el = $('scr-lobby');
+    if (!t) return;
+    var m = t.meta, me = t.me();
+    var seats = '';
+    for (var i = 0; i < (m.size || 8); i++) {
+      var x = t.memberBySeat(i);
+      if (!x) { seats += '<div class="seatc empty">' + S.emptySeat + '</div>'; continue; }
+      seats += '<div class="seatc ' + (x.id === Net.me ? 'me' : '') + '" data-seat="' + i + '"><span class="num" style="background:' + SEAT_COLORS[i] + '">' + (i + 1) + '</span>' +
+        (x.id === m.host ? '<span class="crown">👑</span>' : '') + '<canvas class="avc" width="58" height="58" data-look=\'' + esc(JSON.stringify(x.look || randomLook(i))) + '\'></canvas>' +
+        '<div class="sn">' + esc(x.name) + '</div><div class="lvl">' + (x.bot ? '🤖 ' + S.bot : S.level + ' ' + (x.lvl || 1)) + '</div></div>';
+    }
+    var status;
+    if (!m.members.length) status = S.connecting;
+    else if (!me) status = S.spectating;
+    else if (m.auto) status = m.cd != null ? fmt(S.startsIn, { s: m.cd }) : S.waitPlayers;
+    else status = t.host ? '' : S.waitHost;
+    var canStart = t.host && !m.auto;
+    var keepInput = $('chatInL') ? $('chatInL').value : '';
+    var focused = document.activeElement && document.activeElement.id === 'chatInL';
+    el.innerHTML = '<div class="phead"><button class="btn ghost small" id="lBack">← ' + S.leave + '</button><h2>' + esc(m.name || S.lobby) + '</h2><span class="pill">👥 ' + t.humans().length + '/' + (m.size || '?') + '</span></div>' +
+      '<div class="lobby-main"><div class="lobby-left"><div class="seats">' + seats + '</div><div class="lobby-status">' + esc(status) + '</div>' +
+      '<div class="lobby-actions">' + (canStart ? '<button class="btn green" id="lStart">▶ ' + S.start + '</button>' : '') +
+      (Net.mode === 'online' && this.embedded ? '<button class="btn blue" id="lInvite">✉️ ' + S.invite + '</button>' : '') +
+      (this.micAvailable() ? '<button class="btn ghost" id="lMic">' + (this.voice ? '🔇 ' + S.micOff : '🎤 ' + S.micOn) + '</button>' : '') + '</div></div>' +
+      '<div class="lobby-chat">' + this.chatInner('L') + '</div></div>';
+    $('lBack').onclick = function () { self.back(); };
+    if ($('lStart')) $('lStart').onclick = function () { Snd.fx('click'); t.post('start', {}); };
+    if ($('lInvite')) $('lInvite').onclick = function () { self.inviteFromLobby(); };
+    if ($('lMic')) $('lMic').onclick = function () { self.toggleMic(); };
+    el.querySelectorAll('[data-seat]').forEach(function (s) { s.onclick = function () { self.playerCard(+s.dataset.seat); }; });
+    this.paintAvatars(el);
+    this.bindChat('L');
+    if (keepInput) $('chatInL').value = keepInput;
+    if (focused) $('chatInL').focus();
+  },
+
+  inviteFromLobby: function () {
+    var self = this, t = this.table;
+    Usion.game.invite({ maxPlayers: 32 }).then(function (r) {
+      if (!r || !r.success) return;
+      self.toast(S.invited, 'gold');
+      if (r.roomId && r.roomId !== Net.roomId) { self.joinPrivate(r.roomId, r.invited || []); return; }
+      if (t && t.host) { t.meta.inv = (t.meta.inv || []).concat(r.invited || []).slice(-30); t.broadcastLobby(); }
+    });
+  },
+
+  /* ---------- Чат ---------- */
+  chatInner: function (k) {
+    var tabs = '<div class="tabs"><button data-ct="all" class="' + (this.chatTab === 'all' ? 'on' : '') + '">' + S.chatAll + '</button>' +
+      (this.canGhostChat() ? '<button data-ct="ghost" class="' + (this.chatTab === 'ghost' ? 'on' : '') + '">👻 ' + S.chatGhost + '</button>' : '') + '</div>';
+    var q = S.quick.map(function (x) { return '<button data-q="' + esc(x) + '">' + esc(x) + '</button>'; }).join('') + S.emotes.map(function (e) { return '<button class="emo" data-e="' + e + '">' + e + '</button>'; }).join('');
+    return tabs + '<div class="chat-log" id="chatLog' + k + '">' + this.chatHtml() + '</div><div class="quick">' + q + '</div>' +
+      '<div class="chat-in"><input id="chatIn' + k + '" maxlength="120" placeholder="' + S.chatPlaceholder + '" enterkeyhint="send"><button class="btn small" id="chatSend' + k + '">' + S.send + '</button></div>';
+  },
+  bindChat: function (k) {
+    var self = this, inp = $('chatIn' + k);
+    var send = function () { self.sendChat(inp.value); inp.value = ''; };
+    $('chatSend' + k).onclick = send;
+    inp.onkeydown = function (e) { e.stopPropagation(); if (e.key === 'Enter') send(); if (e.key === 'Escape') inp.blur(); };
+    inp.onkeyup = function (e) { e.stopPropagation(); };
+    var root = inp.closest('.lobby-chat, .chat-panel');
+    root.querySelectorAll('[data-q]').forEach(function (b) { b.onclick = function () { self.sendChat(b.dataset.q); }; });
+    root.querySelectorAll('[data-e]').forEach(function (b) { b.onclick = function () { self.sendEmote(b.dataset.e); }; });
+    root.querySelectorAll('[data-ct]').forEach(function (b) { b.onclick = function () { self.chatTab = b.dataset.ct; self.refreshChat(true); }; });
+    var log = $('chatLog' + k); log.scrollTop = log.scrollHeight;
+  },
+  canGhostChat: function () {
+    var t = this.table; if (!t || t.meta.phase !== 'play') return false;
+    var st = this.myStatus();
+    return st === 1 || st === 2 || st === -1;
+  },
+  myStatus: function () {
+    var t = this.table; if (!t || !t.snap) return 0;
+    var seat = t.mySeat(); if (seat < 0) return -1;
+    var row = t.snap.P.filter(function (r) { return r[0] === seat; })[0];
+    return row ? row[4] & 3 : 0;
+  },
+  chatHtml: function () {
+    var self = this, tab = this.chatTab;
+    if (tab === 'ghost' && !this.canGhostChat()) tab = this.chatTab = 'all';
+    return this.chat.filter(function (m) { return m.sys || m.ch === tab; }).slice(-60).map(function (m) {
+      if (m.sys) return '<div class="m sys">' + esc(m.tx) + '</div>';
+      var c = m.s >= 0 ? SEAT_COLORS[m.s] : '#ccc';
+      return '<div class="m ' + (m.ch === 'ghost' ? 'gh' : '') + '"><b style="color:' + c + '">' + (m.s >= 0 ? (m.s + 1) + '. ' : '') + esc(m.n) + ':</b> ' + self.highlight(esc(m.tx)) + '</div>';
+    }).join('') + (tab === 'ghost' ? '<div class="m sys">' + S.ghostChatNote + '</div>' : '');
+  },
+  highlight: function (html) {
+    var t = this.table;
+    return html.replace(/(^|[^\d])#?([1-8])(?!\d)/g, function (all, pre, n) {
+      var mem = t && t.memberBySeat(+n - 1);
+      if (!mem) return all;
+      return pre + '<span class="chip" style="background:' + SEAT_COLORS[+n - 1] + '" title="' + esc(mem.name) + '">' + n + '·' + esc(mem.name) + '</span>';
+    });
+  },
+  refreshChat: function (rebuild) {
+    if (this.scr === 'lobby' && $('chatLogL')) {
+      if (rebuild) this.renderLobby(); else { var l = $('chatLogL'); l.innerHTML = this.chatHtml(); l.scrollTop = l.scrollHeight; }
+    }
+    if (this.scr === 'game' && $('chatPanel').classList.contains('on')) {
+      if (rebuild) this.openChat(true); else { var g = $('chatLogG'); if (g) { g.innerHTML = this.chatHtml(); g.scrollTop = g.scrollHeight; } }
+    }
+  },
+  sendChat: function (text) {
+    var t = this.table; if (!t) return;
+    text = filterBad(String(text || '').trim()).slice(0, 120);
+    if (!text) return;
+    var ch = this.chatTab === 'ghost' && this.canGhostChat() ? 'ghost' : 'all';
+    t.post('chat', { ch: ch, tx: text, s: t.mySeat(), n: Meta.name() });
+  },
+  sendEmote: function (e) {
+    var t = this.table; if (!t) return;
+    t.post('fx', { k: 'emo', e: e, s: t.mySeat() });
+    $('emoPanel').classList.remove('on');
+  },
+  sysMsg: function (tx) { this.chat.push({ sys: 1, tx: tx }); this.refreshChat(); },
+
+  onSocial: function (t, type, d, from) {
+    if (t !== this.table) return;
+    if (type === 'chat') {
+      var ch = d.ch === 'ghost' ? 'ghost' : 'all';
+      // Сүнснүүдийн мессежийг амьд тоглогч харахгүй
+      if (ch === 'ghost' && !this.canGhostChat()) return;
+      var msg = { ch: ch, tx: filterBad(String(d.tx || '')).slice(0, 120), s: typeof d.s === 'number' ? d.s : -1, n: String(d.n || '?').slice(0, 24) };
+      this.chat.push(msg); if (this.chat.length > 120) this.chat.shift();
+      if (msg.s >= 0) this.bubbles[msg.s] = { tx: msg.tx, until: Date.now() + 4000 };
+      if (from !== Net.me) { Snd.fx('chat'); if (this.scr === 'game' && !$('chatPanel').classList.contains('on')) { this.unread++; this.updateHud(true); } }
+      this.refreshChat();
+    } else if (type === 'fx') {
+      if (d.k === 'toast') { this.sysMsg(d.tx); if (this.scr === 'lobby') this.toast(d.tx); }
+      else if (d.k === 'emo' && S.emotes.indexOf(d.e) >= 0) this.bubbles[d.s] = { emo: d.e, until: Date.now() + 3000 };
+      else if (d.k === 'ping') this.pings.push({ x: d.x, y: d.y, s: d.s, until: Date.now() + 5000 });
+    } else if (type === 'gift') {
+      var g = S.gifts.filter(function (x) { return x.id === d.g; })[0]; if (!g) return;
+      var toMem = t.memberById(d.to);
+      this.sysMsg(fmt(S.giftSent, { name: (toMem ? toMem.name : '?'), g: g.icon + ' ' + g.name }).replace(/^/, (d.fn || '') + ': '));
+      if (d.to === Net.me && from !== Net.me) {
+        Meta.p.stats.giftsRecv++; Meta.p.giftBox[g.id] = (Meta.p.giftBox[g.id] || 0) + 1; Meta.save();
+        this.toast(fmt(S.giftRecv, { name: d.fn || '?', g: g.icon + ' ' + g.name }), 'gold');
+        this.flyGift(g.icon); Snd.fx('coin');
+      }
+    }
+  },
+  flyGift: function (icon) {
+    var d = document.createElement('div'); d.className = 'gift-fly'; d.textContent = icon;
+    d.style.left = (innerWidth / 2 - 30) + 'px'; d.style.top = (innerHeight / 2 - 30) + 'px';
+    document.body.appendChild(d); setTimeout(function () { d.remove(); }, 1700);
+  },
+
+  playerCard: function (seat) {
+    var self = this, t = this.table, x = t && t.memberBySeat(seat);
+    if (!x) return;
+    var isMe = x.id === Net.me, real = !x.bot && !/^guest-|^me$|^bot-/.test(x.id);
+    var gifts = (!isMe && !x.bot) ? '<h3 style="margin-top:14px">' + S.sendGift + '</h3><div class="row" style="justify-content:center;flex-wrap:wrap;gap:8px">' + S.gifts.map(function (g) {
+      return '<button class="btn small" data-g="' + g.id + '">' + g.icon + ' ' + g.name + ' · 🪙' + g.cost + '</button>';
+    }).join('') + '</div>' : '';
+    this.modal('<canvas class="avc" width="120" height="120" style="width:120px;height:120px" data-look=\'' + esc(JSON.stringify(x.look || randomLook(seat))) + '\'></canvas>' +
+      '<h3>' + (seat + 1) + '. ' + esc(x.name) + '</h3><div class="muted">' + (x.bot ? '🤖 ' + S.bot : S.level + ' ' + (x.lvl || 1)) + (x.id === t.meta.host ? ' · 👑 ' + S.host : '') + '</div>' + gifts +
+      '<div class="row" style="justify-content:center;gap:8px;margin-top:16px">' + (real && this.embedded && !isMe ? '<button class="btn blue small" id="pcProf">👤 ' + S.openUsionsProfile + '</button>' : '') +
+      '<button class="btn ghost small" id="pcClose">' + S.close + '</button></div>');
+    this.paintAvatars($('modalBox'));
+    $('pcClose').onclick = function () { self.closeModal(); };
+    if ($('pcProf')) $('pcProf').onclick = function () { Usion.user.openProfile(x.id); };
+    $('modalBox').querySelectorAll('[data-g]').forEach(function (b) {
+      b.onclick = function () {
+        var g = S.gifts.filter(function (q) { return q.id === b.dataset.g; })[0];
+        if (Meta.p.coins < g.cost) { self.toast(S.notEnough, 'red'); return; }
+        Meta.addCoins(-g.cost); Meta.stat('giftsSent', 1); Meta.save();
+        t.post('gift', { to: x.id, g: g.id, fn: Meta.name() });
+        self.toast(fmt(S.giftSent, { name: x.name, g: g.icon + ' ' + g.name }), 'gold');
+        self.closeModal();
+      };
+    });
+  },
+
+  /* ---------- Дуут чат ---------- */
+  micAvailable: function () { return this.embedded && Usion.call && Usion.call.isAvailable && Usion.call.isAvailable(); },
+  chanName: function () {
+    var t = this.table; if (!t) return 'main';
+    var g = this.myStatus() === 1 || this.myStatus() === 2 ? '-g' : '';
+    return ('me-' + t.id + g).toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 48);
+  },
+  toggleMic: function () {
+    var self = this;
+    if (this.voice) { this.voiceOff(); return; }
+    var ch = this.chanName();
+    Usion.call.micOn({ channel: ch, scope: 'room' }).then(function () { self.voice = true; self.voiceChan = ch; self.updateMicUi(); })
+      .catch(function () { self.toast(S.voiceFail, 'red'); });
+  },
+  voiceOff: function () {
+    if (!this.voice) return;
+    this.voice = false; this.voiceChan = null;
+    try { Usion.call.micOff(); } catch (e) { }
+    this.updateMicUi();
+  },
+  updateMicUi: function () {
+    if (this.scr === 'lobby') this.renderLobby();
+    var b = $('hMic'); if (b) b.classList.toggle('on', this.voice);
+  },
+
+  /* ---------- Тоглоом ---------- */
+  startGameView: function () {
+    var self = this;
+    this.show('game');
+    this.me = null; this.disp = {}; this.mdisp = null; this.mapC = null; this.endShown = false; this.introShown = false;
+    this.pings = []; this.flashes = []; this.bubbles = {}; this.unread = 0; this.lastStatus = 0; this.hudCache = {};
+    $('endOv').classList.remove('on'); $('introOv').classList.remove('on'); document.body.classList.remove('endon');
+    $('chatPanel').classList.remove('on'); $('emoPanel').classList.remove('on');
+    $('hudRight').innerHTML = '<button class="iconbtn" id="hChat">💬<span class="badge" id="hUnread" style="display:none"></span></button><button class="iconbtn" id="hEmo">😀</button>' +
+      (this.micAvailable() ? '<button class="iconbtn ' + (this.voice ? 'on' : '') + '" id="hMic">🎤</button>' : '') + '<button class="iconbtn" id="hLeave">🚪</button>';
+    $('hudAct').innerHTML = '<button class="bigbtn" id="hBell">🔔<span class="badge" id="hBells">1</span></button>';
+    $('joyHint').textContent = matchMedia('(pointer:fine)').matches ? '' : S.joyHint; $('joyHint').style.display = '';
+    this.yawSeed = null; this.look = { on: false }; this.joy = { on: false };
+    $('emoPanel').innerHTML = S.emotes.map(function (e) { return '<button data-e="' + e + '">' + e + '</button>'; }).join('');
+    $('emoPanel').querySelectorAll('[data-e]').forEach(function (b) { b.onclick = function () { self.sendEmote(b.dataset.e); }; });
+    $('hChat').onclick = function () { Snd.fx('click'); if ($('chatPanel').classList.contains('on')) $('chatPanel').classList.remove('on'); else self.openChat(); };
+    $('hEmo').onclick = function () { Snd.fx('click'); $('emoPanel').classList.toggle('on'); };
+    if ($('hMic')) $('hMic').onclick = function () { self.toggleMic(); };
+    $('hLeave').onclick = function () { self.confirmLeave(); };
+    $('hBell').onclick = function () { self.useAction(); };
+    Snd.play('play');
+  },
+  openChat: function () {
+    var self = this;
+    this.unread = 0; this.updateHud(true);
+    $('chatPanel').innerHTML = '<button class="iconbtn x" id="cpX">✕</button>' + this.chatInner('G');
+    $('chatPanel').classList.add('on');
+    $('cpX').onclick = function () { $('chatPanel').classList.remove('on'); };
+    this.bindChat('G');
+  },
+  useAction: function () {
+    var t = this.table; if (!t || !t.snap || !this.me) return;
+    var st = this.myStatus();
+    if (st === 1) { t.post('fx', { k: 'ping', x: r2(this.me.x), y: r2(this.me.y), s: t.mySeat() }); return; }
+    if (st !== 0 || t.snap.ph !== 'run') return;
+    var row = this.myRow();
+    if (!row || ((row[4] >> 4) & 7) <= 0) { this.toast(S.noBells); return; }
+    t.post('act', { k: 'bell', d: r2(this.me.d) });
+  },
+  myRow: function () {
+    var t = this.table, seat = t && t.mySeat();
+    if (!t || !t.snap || seat < 0) return null;
+    return t.snap.P.filter(function (r) { return r[0] === seat; })[0];
+  },
+  nameOf: function (seat) { var m = this.table && this.table.memberBySeat(seat); return m ? m.name : '?'; },
+
+  onEvent: function (t, e) {
+    if (t !== this.table) return;
+    var mine = t.mySeat(), w = t.world;
+    switch (e[0]) {
+      case 'run': $('introOv').classList.remove('on'); break;
+      case 'pick': if (e[1] === mine) { Snd.fx('pick'); this.vibrate(30); } break;
+      case 'pickb': if (e[1] === mine) Snd.fx('pickb'); break;
+      case 'dep': Snd.fx('dep'); this.toast(fmt(S.offered, { name: this.nameOf(e[1]), n: e[2], need: w ? w.need : 7 })); break;
+      case 'gate': Snd.fx('gate'); this.toast(S.gateOpen, 'gold'); this.vibrate([60, 40, 60]); break;
+      case 'caught':
+        Snd.fx('caught');
+        if (e[1] === mine) { this.toast(S.youCaught, 'red'); this.vibrate(300); }
+        else this.toast(fmt(S.caught, { name: this.nameOf(e[1]) }), 'red');
+        break;
+      case 'rev': Snd.fx('rev'); this.toast(fmt(S.revived, { a: this.nameOf(e[2]), b: this.nameOf(e[1]) }), 'gold'); break;
+      case 'esc': Snd.fx('esc'); this.toast(e[1] === mine ? S.youEscaped : fmt(S.escaped, { name: this.nameOf(e[1]) }), 'gold'); break;
+      case 'bell': Snd.fx('bell'); this.flashes.push({ x: e[1], y: e[2], until: Date.now() + 1500 }); break;
+      case 'itch': if (e[1] === mine) { Snd.fx('itch'); this.toast(S.itchy, 'red'); } break;
+      case 'roar':
+        if (this.me && t.snap) { var m = t.snap.m, dx = m[0] - this.me.x, dy = m[1] - this.me.y; if (dx * dx + dy * dy < 100) Snd.fx('roar'); }
+        break;
+    }
+  },
+
+  wireInput: function () {
+    var self = this;
+    this.yaw = 0; this.pitch = 0; this.look = { on: false };
+    window.addEventListener('keydown', function (e) {
+      if (self.scr !== 'game') return;
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      self.keys[e.key.toLowerCase()] = 1;
+      if (e.key === ' ') { e.preventDefault(); self.useAction(); }
+      if (e.key === 'Enter') { e.preventDefault(); if (document.pointerLockElement) document.exitPointerLock(); self.openChat(); setTimeout(function () { var i = $('chatInG'); if (i) i.focus(); }, 30); }
+      if (e.key.indexOf('Arrow') === 0) e.preventDefault();
+    });
+    window.addEventListener('keyup', function (e) { self.keys[e.key.toLowerCase()] = 0; });
+    window.addEventListener('blur', function () { self.keys = {}; });
+    var cv = $('cv'), joy = $('joy'), knob = joy.firstChild;
+    var turn = function (dx, dy) {
+      self.yaw += dx; self.pitch = Math.max(-0.7, Math.min(0.6, self.pitch - dy));
+    };
+    // Компьютер: хулганаар эргэх (pointer lock)
+    document.addEventListener('mousemove', function (e) {
+      if (document.pointerLockElement === cv) turn(e.movementX * 0.0025, e.movementY * 0.0025);
+    });
+    cv.addEventListener('pointerdown', function (e) {
+      $('emoPanel').classList.remove('on');
+      if (e.pointerType === 'mouse') {
+        if (cv.requestPointerLock && document.pointerLockElement !== cv) try { cv.requestPointerLock(); } catch (er) { }
+        return;
+      }
+      // Утас: зүүн хагас — чиглүүлэгч, баруун хагас — харах
+      if (e.clientX < cv.clientWidth * 0.45 && !self.joy.on) {
+        self.joy = { on: true, id: e.pointerId, bx: e.clientX, by: e.clientY, dx: 0, dy: 0 };
+        joy.style.left = e.clientX + 'px'; joy.style.top = e.clientY + 'px'; joy.style.display = 'block';
+        knob.style.transform = '';
+        $('joyHint').style.display = 'none';
+      } else if (!self.look.on) {
+        self.look = { on: true, id: e.pointerId, x: e.clientX, y: e.clientY };
+      }
+      try { cv.setPointerCapture(e.pointerId); } catch (er) { }
+    });
+    cv.addEventListener('pointermove', function (e) {
+      if (self.look.on && e.pointerId === self.look.id) {
+        turn((e.clientX - self.look.x) * 0.006, (e.clientY - self.look.y) * 0.006);
+        self.look.x = e.clientX; self.look.y = e.clientY; return;
+      }
+      if (!self.joy.on || e.pointerId !== self.joy.id) return;
+      var dx = e.clientX - self.joy.bx, dy = e.clientY - self.joy.by, d = Math.sqrt(dx * dx + dy * dy), max = 55;
+      if (d > max) { dx = dx / d * max; dy = dy / d * max; }
+      self.joy.dx = dx / max; self.joy.dy = dy / max;
+      knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    });
+    var end = function (e) {
+      if (self.look.on && e.pointerId === self.look.id) self.look = { on: false };
+      if (self.joy.on && e.pointerId === self.joy.id) { self.joy = { on: false }; joy.style.display = 'none'; }
+    };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    window.addEventListener('resize', function () { self.mapC = null; });
+  },
+
+  /* Харж буй чиглэлд харьцангуй хөдөлгөөн: f — урагш, s — баруун тийш */
+  inputVec: function () {
+    var k = this.keys, f = 0, s = 0, dt = this.lastDt || 0.016;
+    if (k.w || k['ц'] || k.arrowup) f += 1; if (k.s || k['ы'] || k.arrowdown) f -= 1;
+    if (k.d || k['в']) s += 1; if (k.a || k['ф']) s -= 1;
+    if (k.arrowleft) this.yaw -= 2.4 * dt; if (k.arrowright) this.yaw += 2.4 * dt;
+    if (this.joy.on) { f -= this.joy.dy; s += this.joy.dx; }
+    var l = Math.sqrt(f * f + s * s);
+    if (l < 0.15) return null;
+    if (l > 1) { f /= l; s /= l; }
+    var c = Math.cos(this.yaw), n = Math.sin(this.yaw);
+    return { x: c * f - n * s, y: n * f + c * s };
+  },
+
+  frame: function (ts) {
+    var self = this;
+    var t = ts / 1000, dt = Math.min(0.05, t - (this.lastT || t)); this.lastT = t; this.lastDt = dt;
+    try {
+      if (this.scr === 'home') this.drawHero(t);
+      if (this.scr === 'game' && this.table) this.gameFrame(t, dt);
+    } catch (e) { console.error(e); }
+    requestAnimationFrame(function (n) { self.frame(n); });
+  },
+
+  gameFrame: function (t, dt) {
+    var tb = this.table, sn = tb.snap, w = tb.world, self = this;
+    var cv = $('cv'), W = cv.clientWidth, H = cv.clientHeight;
+    if (!R3D.ready && !R3D.init(cv)) { if (!this.no3d) { this.no3d = true; this.toast(S.no3d, 'red'); } return; }
+    if (!sn || !w) { this.updateHud(); return; }
+    var seat = tb.mySeat(), row = this.myRow(), st = row ? row[4] & 3 : -1, car = row ? (row[4] >> 2) & 1 : 0;
+    if (this.yawSeed !== w.seed + ':' + seat && row) {
+      // Эхлэхэд овоо руу биш, гарц руу харуулна
+      this.yawSeed = w.seed + ':' + seat;
+      var best = 0, bd = -1;
+      for (var a = 0; a < 4; a++) { var ang = a * Math.PI / 2, d = 0; while (d < 6 && !solid(w, row[1] + Math.cos(ang) * (d + 0.5), row[2] + Math.sin(ang) * (d + 0.5))) d++; if (d > bd) { bd = d; best = ang; } }
+      this.yaw = best; this.pitch = 0;
+    }
+
+    // Өөрийн хөдөлгөөн (client prediction)
+    var moving = false;
+    if (row) {
+      if (!this.me) this.me = { x: row[1], y: row[2], d: this.yaw };
+      var ddx = row[1] - this.me.x, ddy = row[2] - this.me.y;
+      if (!tb.host && ddx * ddx + ddy * ddy > 2.5 * 2.5) { this.me.x = row[1]; this.me.y = row[2]; }
+      if (sn.ph === 'run' && st !== 2) {
+        var v = this.inputVec();
+        if (v) {
+          var sp = st === 1 ? SPD.ghost : car ? SPD.carry : SPD.run;
+          moveCircle(w, this.me, v.x * sp * dt, v.y * sp * dt, 0.28, !!sn.go);
+          moving = true;
+        }
+      } else this.inputVec();
+      this.me.d = this.yaw;
+      this.localInput = { x: this.me.x, y: this.me.y, d: this.me.d, m: moving };
+      if (st !== this.lastStatus) { if (this.voice && this.voiceChan !== this.chanName()) { this.voiceOff(); this.toggleMic(); } this.lastStatus = st; if ($('chatPanel').classList.contains('on')) this.openChat(); }
+    } else { this.localInput = null; this.inputVec(); }
+    this.bobT = moving ? (this.bobT || 0) + dt * 11 : 0;
+
+    // Бусдын байрлалыг зөөлрүүлэх
+    var k = Math.min(1, dt * 12);
+    sn.P.forEach(function (r) {
+      var d = self.disp[r[0]];
+      if (!d) d = self.disp[r[0]] = { x: r[1], y: r[2], d: r[3], m: 0 };
+      var mx = r[1] - d.x, my = r[2] - d.y;
+      d.m = mx * mx + my * my > 0.0004 ? 1 : 0;
+      if (mx * mx + my * my > 9) { d.x = r[1]; d.y = r[2]; } else { d.x += mx * k; d.y += my * k; }
+      d.d = r[3];
+    });
+    if (!this.mdisp) this.mdisp = { x: sn.m[0], y: sn.m[1] };
+    var mmx = sn.m[0] - this.mdisp.x, mmy = sn.m[1] - this.mdisp.y;
+    if (mmx * mmx + mmy * mmy > 9) { this.mdisp.x = sn.m[0]; this.mdisp.y = sn.m[1]; } else { this.mdisp.x += mmx * k; this.mdisp.y += mmy * k; }
+    var mon = this.mdisp;
+
+    // Камер: амьд/сүнс бол эхний хүн, бусад үед амьд тоглогчийг ардаас нь харна
+    var tps = !(row && st !== 2), focus = this.me;
+    if (tps) {
+      var alive = sn.P.filter(function (r) { return (r[4] & 3) === 0; })[0];
+      focus = alive ? this.disp[alive[0]] : { x: w.ovoo.x, y: w.ovoo.y };
+      if (!this.look.on && !document.pointerLockElement && alive) {
+        var dd = Math.atan2(Math.sin(focus.d - this.yaw), Math.cos(focus.d - this.yaw)); this.yaw += dd * Math.min(1, dt * 1.5);
+      }
+    }
+    var now = Date.now();
+    this.flashes = this.flashes.filter(function (fl) { return fl.until > now; });
+    this.pings = this.pings.filter(function (p) { return p.until > now; });
+    R3D.render({
+      w: w, sn: sn, seat: seat, me: this.me, yaw: this.yaw, pitch: this.pitch, disp: this.disp, mdisp: mon,
+      st: st, car: car, tps: tps, focus: focus, moving: moving, t: t, dt: dt,
+      bob: moving ? Math.sin(this.bobT) * 0.025 : 0,
+      bubbles: this.bubbles, flashes: this.flashes, pings: this.pings,
+      names: function (s) { return self.nameOf(s); },
+      look: function (s) { var m = tb.memberBySeat(s); return m ? m.look || randomLook(s) : randomLook(s); }
+    }, W, H);
+
+    this.drawMinimap(w, sn, seat, st, car, tps ? focus : this.me);
+
+    // Аюулын улаан хүрээ + зүрхний цохилт
+    var md = Math.sqrt(Math.pow(mon.x - focus.x, 2) + Math.pow(mon.y - focus.y, 2));
+    var danger = st === 0 ? Math.max(0, Math.min(1, 1 - (md - 1.5) / 6)) : 0;
+    Snd.danger = sn.ph === 'run' ? danger : 0;
+    $('vign').style.opacity = danger > 0.05 ? (danger * (0.8 + Math.sin(t * 10) * 0.2)).toFixed(2) : 0;
+    this.danger = danger; this.st = st; this.car = car; this.row = row;
+    this.updateHud();
+
+    if (sn.ph === 'intro' && !this.introShown) {
+      this.introShown = true;
+      $('introOv').innerHTML = '<div class="intro-t">👹 ' + S.intro + '</div><div class="bsub">' + S.introSub + '</div><div class="bsub">' + (matchMedia('(pointer:fine)').matches ? S.ctrlDesk : S.ctrlTouch) + '</div>';
+      $('introOv').classList.add('on'); Snd.fx('roar'); this.vibrate(200);
+    }
+    if (sn.ph !== 'intro') $('introOv').classList.remove('on');
+    if (sn.ph === 'end' && !this.endShown) { this.endShown = true; if (document.pointerLockElement) document.exitPointerLock(); document.body.classList.add('endon'); this.showEnd(sn); }
+  },
+
+  /* Жижиг газрын зураг: төөрдөг байшин, өөрийн байрлал/чиглэл, нөхөд, овоо, нээлттэй хаалга */
+  drawMinimap: function (w, sn, seat, st, car, me) {
+    var c = $('mini'), size = c.clientWidth;
+    if (!size) return;
+    var dpr = Math.min(2, window.devicePixelRatio || 1), px = Math.round(size * dpr);
+    if (c.width !== px) { c.width = c.height = px; this.miniBase = null; }
+    var s = px / w.W;
+    if (!this.miniBase || this.miniSeed !== w.seed) {
+      var b = this.miniBase = document.createElement('canvas'); b.width = b.height = px; this.miniSeed = w.seed;
+      var x = b.getContext('2d');
+      x.fillStyle = 'rgba(30,60,40,0.85)'; x.fillRect(0, 0, px, px);
+      for (var ty = 0; ty < w.H; ty++) for (var tx = 0; tx < w.W; tx++) {
+        var tt = w.g[ty * w.W + tx];
+        if (tt === T_WALL) { x.fillStyle = '#d9c9b0'; x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); }
+        else if (tt === T_BUSH) { x.fillStyle = '#46b863'; x.fillRect(tx * s + s * 0.2, ty * s + s * 0.2, s * 0.6, s * 0.6); }
+        else if (tt === T_PLAZA) { x.fillStyle = '#9cc7ff'; x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); }
+      }
+    }
+    var ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, px, px); ctx.drawImage(this.miniBase, 0, 0);
+    if (sn.go) { ctx.fillStyle = '#ffe58a'; ctx.fillRect(w.gate.tx * s - s * 0.3, w.gate.ty * s - s * 0.3, s * 1.6, s * 1.6); }
+    var self = this;
+    sn.P.forEach(function (r) {
+      if (r[0] === seat || (r[4] & 3) === 2) return;
+      var p = self.disp[r[0]]; if (!p) return;
+      ctx.fillStyle = (r[4] & 3) === 1 ? 'rgba(200,230,255,0.8)' : SEAT_COLORS[r[0]];
+      ctx.beginPath(); ctx.arc(p.x * s, p.y * s, s * 0.45, 0, 7); ctx.fill();
+    });
+    if (me) {
+      ctx.save(); ctx.translate(me.x * s, me.y * s); ctx.rotate(this.yaw);
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1, s * 0.15);
+      ctx.beginPath(); ctx.moveTo(s * 0.9, 0); ctx.lineTo(-s * 0.55, -s * 0.6); ctx.lineTo(-s * 0.25, 0); ctx.lineTo(-s * 0.55, s * 0.6); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+  },
+
+  updateHud: function (force) {
+    var tb = this.table, sn = tb && tb.snap; if (!sn) return;
+    var c = this.hudCache || (this.hudCache = {});
+    var secs = Math.ceil(sn.tl / 1000), mm = Math.floor(secs / 60), ss = secs % 60;
+    var top = '<span class="pill">⏳ ' + mm + ':' + (ss < 10 ? '0' : '') + ss + '</span><span class="pill">🧀 ' + sn.off + '/' + (tb.world ? tb.world.need : 7) + '</span>' + (sn.go ? '<span class="pill" style="color:#ffe58a">🚪</span>' : '');
+    if (c.top !== top) { $('hudTop').innerHTML = top; c.top = top; }
+    var st = this.st, row = this.row, msg = '';
+    var inBush = row && this.me && tb.world && tileAt(tb.world, this.me.x, this.me.y) === T_BUSH;
+    var inPlaza = row && this.me && tb.world && tileAt(tb.world, this.me.x, this.me.y) === T_PLAZA;
+    if (st === -1) msg = '👀 ' + S.spectating;
+    else if (st === 2) msg = '🏃 ' + S.youEscaped;
+    else if (st === 1) msg = '👻 ' + ((row[4] >> 7) & 1 ? S.ghostFinal : S.ghostHint);
+    else if (sn.ph === 'run') {
+      if (row && (row[4] >> 3) & 1) msg = '🌿 ' + S.hiding;
+      else if (this.danger > 0.5) msg = '⚠️ ' + S.mangasNear;
+      else if (sn.go) msg = '🚪 ' + S.gateOpen;
+      else if (this.car) msg = '🧀 ' + S.carrying;
+      else if (inPlaza) msg = '🪨 ' + S.safeZone;
+      else if (inBush) msg = '🌿 ' + S.itchy;
+    }
+    if (c.msg !== msg) { $('hudMsg').textContent = msg; c.msg = msg; }
+    var bells = row ? (row[4] >> 4) & 7 : 0;
+    var btn = st === 1 ? '📍' : '🔔';
+    var bKey = btn + bells + st;
+    if (c.b !== bKey) {
+      c.b = bKey;
+      var hb = $('hBell'); if (hb) { hb.firstChild.textContent = btn; $('hBells').textContent = bells; $('hBells').style.display = st === 1 ? 'none' : 'flex'; hb.disabled = st === 2 || st === -1 || (st === 0 && bells <= 0); }
+    }
+    var u = $('hUnread'); if (u) { u.style.display = this.unread ? 'flex' : 'none'; u.textContent = this.unread; }
+  },
+
+  showEnd: function (sn) {
+    var self = this, tb = this.table, seat = tb.mySeat(), res = sn.res || { win: 0, esc: [] };
+    var row = this.myRow(), rw = null;
+    if (row && !tb.rewarded) {
+      tb.rewarded = true;
+      var stt = row[6] || [0, 0, 0, 0, 0];
+      var humans = tb.humans().length;
+      rw = Meta.reward({ a: stt[0], r: stt[1], b: stt[2], c: stt[3], hs: stt[4], esc: (row[4] & 3) === 2, win: !!res.win, online: Net.mode === 'online' && humans > 1 });
+      // Найзуудын (хувийн) өрөөнд Game Center-д дүн мэдэгдэх
+      if (tb.host && Net.mode === 'online' && !Net.isWorld && humans > 1 && res.win && Usion.game.reportResult) {
+        var hum = tb.meta.members.filter(function (m) { return !m.bot; });
+        var winner = hum.filter(function (m) { return res.esc.indexOf(m.seat) >= 0; })[0];
+        if (winner) Usion.game.reportResult({ winnerId: winner.id, standings: hum.map(function (m) { return m.id; }), displayScore: res.esc.length + '/' + sn.P.length, matchId: tb.id + '-' + (tb.meta.round || 0) }).catch(function () { });
+      }
+    }
+    Snd.fx(res.win ? 'win' : 'lose');
+    var rows = sn.P.map(function (r) {
+      var x = r[6] || [0, 0, 0, 0], stt = r[4] & 3;
+      return '<div class="res-row"><span class="chip" style="background:' + SEAT_COLORS[r[0]] + '">' + (r[0] + 1) + '</span><span class="n">' + esc(self.nameOf(r[0])) + '</span>' +
+        '<span>' + (stt === 2 ? '🏃' : '👻') + '</span><span title="' + S.statAaruul + '">🧀' + x[0] + '</span><span title="' + S.statRevive + '">💚' + x[1] + '</span></div>';
+    }).join('');
+    $('endOv').innerHTML = '<div class="banner ' + (res.win ? '' : 'lose') + '">' + (res.win ? '🏆 ' + S.win : '👹 ' + S.lose) + '</div>' +
+      '<div class="bsub">' + (res.win ? fmt(S.winSub, { n: res.esc.length }) : (res.why === 'time' ? S.timeUp : S.loseSub)) + '</div>' +
+      (rw ? '<div class="rewards"><span class="pill">🪙 ' + fmt(S.rewardCoins, { n: rw.coins }) + '</span><span class="pill">⭐ ' + fmt(S.rewardXp, { n: rw.xp }) + '</span><span class="pill">📈 ' + S.rating + ' ' + (rw.rating >= 0 ? '+' : '') + rw.rating + '</span></div>' : '') +
+      '<div class="results">' + rows + '</div><div class="row" style="gap:10px;margin-top:14px"><button class="btn ghost" id="eLeave">' + S.leave + '</button><button class="btn green" id="eAgain">' + (Net.mode === 'solo' ? S.playAgain : S.backToLobby) + '</button></div>';
+    $('endOv').classList.add('on');
+    $('eLeave').onclick = function () { self.leaveTable(); };
+    $('eAgain').onclick = function () {
+      $('endOv').classList.remove('on'); document.body.classList.remove('endon');
+      if (tb.host && tb.meta.phase === 'play') { tb.endAt = Date.now(); }
+      else if (tb.meta.phase === 'lobby') self.show('lobby'), self.renderLobby();
+    };
+  },
+
+  /* ---------- Хуудсууд ---------- */
+  page: function (name) {
+    var self = this, el = $('scr-page'), body = '', title = '';
+    var p = Meta.p;
+    switch (name) {
+      case 'profile': {
+        title = S.profile;
+        var st = p.stats;
+        var achs = ACHIEVEMENTS.map(function (a) { return '<div class="stat" style="opacity:' + (p.ach[a.id] ? 1 : 0.35) + '"><b>' + a.icon + '</b><span>' + esc(a.title) + '</span></div>'; }).join('');
+        var gb = S.gifts.map(function (g) { return '<span class="pill">' + g.icon + ' ' + (p.giftBox[g.id] || 0) + '</span>'; }).join(' ');
+        body = '<div class="card"><div class="prof-top"><canvas class="avc" width="130" height="130"></canvas><div style="flex:1;min-width:180px">' +
+          '<div class="field"><label>' + S.name + '</label><div class="row"><input class="input" id="pName" maxlength="18" value="' + esc(Meta.name()) + '"><button class="btn small" id="pSave">' + S.saveName + '</button></div></div>' +
+          '<div class="muted">' + S.level + ' ' + p.level + ' · ' + S.xp + ' ' + p.xp + '/' + xpNeed(p.level) + ' · ' + S.rating + ' ' + p.rating + '</div>' +
+          '<div class="xpbar" style="width:100%"><i style="width:' + Math.round(p.xp / xpNeed(p.level) * 100) + '%"></i></div></div></div>' +
+          '<button class="btn blue wide" style="margin-top:12px" id="pCust">👘 ' + S.customize + '</button></div>' +
+          '<div class="card"><h3>' + S.stats + '</h3><div class="stats">' +
+          [[S.games, st.games], [S.statEscape, st.escapes], [S.statAaruul, st.aaruul], [S.statRevive, st.revives], [S.statCaught, st.caught], [S.giftsRecv, st.giftsRecv]].map(function (x) { return '<div class="stat"><b>' + x[1] + '</b><span>' + x[0] + '</span></div>'; }).join('') +
+          '</div></div><div class="card"><h3>🎁 ' + S.giftsRecv + '</h3><div class="row" style="flex-wrap:wrap;gap:6px">' + gb + '</div></div>' +
+          '<div class="card"><h3>🏅 ' + S.achievements + '</h3><div class="stats">' + achs + '</div></div>';
+        break;
+      }
+      case 'store': {
+        title = S.store;
+        var cats = ['hat', 'deel', 'hair', 'hairColor', 'skin', 'acc', 'bg', 'frame'];
+        var catBar = '<div class="cats">' + cats.map(function (c) { return '<button data-cat="' + c + '" class="' + (self.storeCat === c ? 'on' : '') + '">' + S[c] + '</button>'; }).join('') + '</div>';
+        var items = COSMETICS[this.storeCat].map(function (it, i) {
+          var owned = p.owned[it.id] || (!it.price && !it.gem), eq = p.look[self.storeCat] === it.id;
+          var look = Object.assign({}, p.look); look[self.storeCat] = it.id;
+          var btn = eq ? '<button class="btn small ghost" disabled>✓ ' + S.equipped + '</button>' : owned ? '<button class="btn small green" data-eq="' + i + '">' + S.equip + '</button>' :
+            '<button class="btn small" data-buy="' + i + '">' + (it.gem ? '💎 ' + it.gem : '🪙 ' + it.price) + '</button>';
+          return '<div class="item ' + (eq ? 'eq' : '') + '"><canvas class="avc" width="92" height="92" data-look=\'' + esc(JSON.stringify(look)) + '\'></canvas><div class="nm">' + esc(it.name) + '</div>' + btn + '</div>';
+        }).join('');
+        body = '<p class="muted" style="margin-top:0">' + S.storeNote + '</p><div class="grid">' + items + '</div>' +
+          '<div class="card" style="margin-top:14px"><div class="row"><div style="flex:1"><b>💎 ' + S.exchange + '</b><div class="muted">' + S.exchangeDesc + '</div></div><button class="btn small" id="sEx">💎 → 🪙</button></div></div>';
+        el.innerHTML = this.pageHead(title) + catBar + '<div class="scroll" style="padding-top:0"><div class="wrap">' + body + '</div></div>';
+        this.pageWire(el, name);
+        el.querySelectorAll('[data-cat]').forEach(function (b) { b.onclick = function () { self.storeCat = b.dataset.cat; self.page('store'); }; });
+        el.querySelectorAll('[data-eq]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); Meta.equip(self.storeCat, COSMETICS[self.storeCat][+b.dataset.eq]); self.page('store'); }; });
+        el.querySelectorAll('[data-buy]').forEach(function (b) {
+          b.onclick = function () {
+            var it = COSMETICS[self.storeCat][+b.dataset.buy];
+            if (Meta.buy(self.storeCat, it)) { Snd.fx('coin'); self.toast(S.bought, 'gold'); Meta.equip(self.storeCat, it); self.page('store'); }
+            else self.toast(S.notEnough, 'red');
+          };
+        });
+        $('sEx').onclick = function () { if (Meta.exchange()) { Snd.fx('coin'); } else self.toast(S.notEnough, 'red'); };
+        return;
+      }
+      case 'missions': {
+        title = S.navMissions;
+        Meta.rollMissions();
+        var ms = p.missions.list.map(function (m, i) {
+          var d = Meta.missionDef(m.id); if (!d) return '';
+          var pr = Meta.missionProg(m);
+          return '<div class="mission"><div class="t"><b>' + esc(fmt(d.text, { n: d.n })) + '</b><div class="muted">' + S.bounty + ': 🪙' + d.coins + (d.gems ? ' 💎' + d.gems : '') + '</div><div class="prog"><i style="width:' + Math.round(pr / d.n * 100) + '%"></i></div></div>' +
+            (m.claimed ? '<span class="tag g">✓ ' + S.claimed + '</span>' : '<button class="btn small ' + (m.done ? 'green' : 'ghost') + '" data-claim="' + i + '" ' + (m.done ? '' : 'disabled') + '>' + (m.done ? S.claim : pr + '/' + d.n) + '</button>') + '</div>';
+        }).join('');
+        body = '<div class="card"><h3>🎁 ' + S.daily + '</h3>' + this.dailyRow() + (Meta.dailyAvailable() ? '<button class="btn green wide" id="mDaily">' + S.claim + '</button>' : '<div class="muted" style="text-align:center">' + S.dailyCome + '</div>') + '</div>' +
+          '<div class="card"><h3>📜 ' + S.missions + '</h3>' + ms + '<p class="muted">' + S.missionsReset + '</p></div>';
+        break;
+      }
+      case 'rank': {
+        title = S.ranking;
+        body = '<div class="tabs" style="padding:0 0 10px"><button data-rt="friends" class="' + (this.rankTab === 'friends' ? 'on' : '') + '">' + S.rankFriends + '</button><button data-rt="global" class="' + (this.rankTab === 'global' ? 'on' : '') + '">' + S.rankGlobal + '</button></div>' +
+          '<div class="card" id="rankList"><div class="empty">' + S.loading + '</div></div><div class="card" id="friendList" style="display:none"></div>';
+        break;
+      }
+      case 'more': {
+        title = S.more;
+        body = '<div class="menu">' + [['howto', '📖', S.howTo], ['library', '📚', S.library], ['ach', '🏅', S.achievements], ['settings', '⚙️', S.settings], ['feedback', '✉️', S.feedback]].map(function (x) {
+          return '<button data-sub="' + x[0] + '"><span class="e">' + x[1] + '</span>' + x[2] + '</button>';
+        }).join('') + '</div><p class="ver">' + S.gameName + ' · ' + S.version + ' ' + VERSION + '</p>';
+        break;
+      }
+      case 'howto':
+        title = S.howTo; this.pageParent = 'more';
+        body = '<div class="card">' + S.howToSteps.map(function (x) { return '<div class="howto"><span class="e">' + x[0] + '</span><div><b>' + x[1] + '</b><p>' + x[2] + '</p></div></div>'; }).join('') + '</div>';
+        break;
+      case 'library':
+        title = S.library; this.pageParent = 'more';
+        body = '<div class="card">' + S.libItems.map(function (x) { return '<div class="howto"><span class="e">' + x[0] + '</span><div><b>' + x[1] + '</b><p>' + x[2] + '</p></div></div>'; }).join('') + '</div>';
+        break;
+      case 'ach':
+        title = S.achievements; this.pageParent = 'more';
+        body = '<div class="card">' + ACHIEVEMENTS.map(function (a) { return '<div class="howto" style="opacity:' + (p.ach[a.id] ? 1 : 0.45) + '"><span class="e">' + a.icon + '</span><div><b>' + esc(a.title) + (p.ach[a.id] ? ' ✓' : '') + '</b><p>' + esc(a.description) + '</p></div></div>'; }).join('') + '</div>';
+        break;
+      case 'settings': {
+        title = S.settings; this.pageParent = 'more';
+        var se = p.settings;
+        var tg = function (k, label) { return '<div class="toggle"><span>' + label + '</span><div class="sw ' + (se[k] ? 'on' : '') + '" data-tg="' + k + '"></div></div>'; };
+        body = '<div class="card">' + tg('music', '🎵 ' + S.music) + tg('sfx', '🔊 ' + S.sound) + tg('vib', '📳 ' + S.vibration) +
+          '<div class="field" style="margin-top:12px"><label>🔉 ' + S.volume + '</label><input type="range" min="0" max="100" id="sVol" value="' + Math.round(se.vol * 100) + '"></div></div>' +
+          '<p class="ver">' + S.version + ' ' + VERSION + '</p>';
+        break;
+      }
+      case 'feedback':
+        title = S.feedback; this.pageParent = 'more';
+        body = '<div class="card"><textarea class="input" id="fbText" maxlength="800" placeholder="' + S.feedbackPh + '"></textarea><button class="btn green wide" style="margin-top:12px" id="fbSend">' + S.send + '</button></div>';
+        break;
+    }
+    el.innerHTML = this.pageHead(title) + '<div class="scroll"><div class="wrap">' + body + '</div></div>';
+    this.pageWire(el, name);
+  },
+  pageHead: function (title) {
+    this.pageTitle = title;
+    return '<div class="phead"><button class="btn ghost small" id="pgBack">← ' + S.back + '</button><h2>' + esc(title) + '</h2><div class="wallet"><span class="pill">🪙 <span class="wc">' + Meta.p.coins + '</span></span><span class="pill">💎 <span class="wg">' + Meta.p.gems + '</span></span></div></div>';
+  },
+  pageWire: function (el, name) {
+    var self = this;
+    if (['howto', 'library', 'ach', 'settings', 'feedback'].indexOf(name) < 0) this.pageParent = null;
+    this.show('page');
+    $('pgBack').onclick = function () { self.back(); };
+    this.paintAvatars(el);
+    el.querySelectorAll('[data-sub]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); self.page(b.dataset.sub); }; });
+    if (name === 'profile') {
+      $('pSave').onclick = function () { var n = filterBad(($('pName').value || '').trim()).slice(0, 18); if (n) { Meta.p.name = n; Meta.save(); self.toast('✓'); } };
+      $('pCust').onclick = function () { self.page('store'); };
+    }
+    if (name === 'missions') {
+      if ($('mDaily')) $('mDaily').onclick = function () { var r = Meta.claimDaily(); if (r) { Snd.fx('coin'); self.toast('🪙 +' + r.coins + (r.gems ? ' 💎 +' + r.gems : ''), 'gold'); } self.page('missions'); };
+      el.querySelectorAll('[data-claim]').forEach(function (b) { b.onclick = function () { Meta.claimMission(+b.dataset.claim); self.page('missions'); }; });
+    }
+    if (name === 'rank') {
+      el.querySelectorAll('[data-rt]').forEach(function (b) { b.onclick = function () { self.rankTab = b.dataset.rt; self.page('rank'); }; });
+      this.loadRank();
+    }
+    if (name === 'settings') {
+      el.querySelectorAll('[data-tg]').forEach(function (b) {
+        b.onclick = function () { var k = b.dataset.tg; Meta.p.settings[k] = !Meta.p.settings[k]; Meta.save(); Snd.music = Meta.p.settings.music; Snd.sfx = Meta.p.settings.sfx; Snd.apply(); b.classList.toggle('on'); Snd.fx('click'); };
+      });
+      $('sVol').oninput = function () { Meta.p.settings.vol = this.value / 100; Snd.vol = Meta.p.settings.vol; Snd.apply(); };
+      $('sVol').onchange = function () { Meta.save(); Snd.fx('click'); };
+    }
+    if (name === 'feedback') {
+      $('fbSend').onclick = function () {
+        var tx = ($('fbText').value || '').trim().slice(0, 800);
+        if (!tx) { self.toast(S.feedbackEmpty, 'red'); return; }
+        var rec = { tx: tx, v: VERSION, lvl: Meta.p.level, at: new Date().toISOString() };
+        var done = function () { self.toast(S.feedbackSent, 'gold'); $('fbText').value = ''; };
+        if (Meta.online) {
+          Usion.cloud.shared.incr('fb-n').then(function (n) { return Usion.cloud.shared.set('fb-' + (n % 150), rec); }).then(done).catch(function () { self.toast(S.errorGeneric, 'red'); });
+        } else {
+          try { var a = JSON.parse(localStorage.getItem('mangas-fb') || '[]'); a.push(rec); localStorage.setItem('mangas-fb', JSON.stringify(a.slice(-20))); } catch (e) { }
+          done();
+        }
+      };
+    }
+  },
+
+  loadRank: function () {
+    var self = this, box = $('rankList');
+    var mine = function () { return '<div class="rank-row me"><span class="rk">—</span><canvas class="avc av" width="42" height="42"></canvas><span class="n">' + esc(Meta.name()) + '</span><span class="pill">📈 ' + Meta.p.rating + '</span></div>'; };
+    if (!Meta.online) { box.innerHTML = mine() + '<div class="empty">' + S.noRank + '</div>'; this.paintAvatars(box); return; }
+    var q = this.rankTab === 'friends' ? Usion.leaderboard.friends({ limit: 50 }) : Usion.leaderboard.top({ limit: 50 });
+    Promise.all([q, Usion.leaderboard.me().catch(function () { return null; })]).then(function (res) {
+      var rows = res[0] || [], me = res[1];
+      if (!rows.length) { box.innerHTML = mine() + '<div class="empty">' + S.noRank + '</div>'; self.paintAvatars(box); return; }
+      box.innerHTML = (me && me.rank ? '<div class="muted" style="margin-bottom:8px">' + fmt(S.myRank, { r: me.rank }) + '</div>' : '') + rows.map(function (r) {
+        var av = r.metadata && r.metadata.look ? '<canvas class="avc av" width="42" height="42" data-look=\'' + esc(JSON.stringify(r.metadata.look)) + '\'></canvas>' : (r.avatar ? '<img src="' + esc(r.avatar) + '" alt="">' : '<div class="av"></div>');
+        return '<div class="rank-row ' + (r.is_me ? 'me' : '') + '" data-uid="' + esc(r.user_id) + '"><span class="rk">' + r.rank + '</span>' + av + '<span class="n">' + esc(r.name || '?') + '</span><span class="pill">📈 ' + r.score + '</span></div>';
+      }).join('');
+      self.paintAvatars(box);
+      box.querySelectorAll('[data-uid]').forEach(function (e) { e.onclick = function () { Usion.user.openProfile(e.dataset.uid); }; });
+    }).catch(function () { box.innerHTML = mine() + '<div class="empty">' + S.noRank + '</div>'; self.paintAvatars(box); });
+    if (this.rankTab === 'friends') {
+      Usion.cloud.friends.list('st').then(function (list) {
+        if (!list || !list.length) return;
+        var fl = $('friendList'); if (!fl) return;
+        fl.style.display = 'block';
+        fl.innerHTML = '<h3>👫 ' + S.friendsPlaying + '</h3>' + list.map(function (f) {
+          var v = f.value || {};
+          return '<div class="rank-row" data-uid="' + esc(f.userId) + '"><canvas class="avc av" width="42" height="42" data-look=\'' + esc(JSON.stringify(v.look || {})) + '\'></canvas><span class="n">' + esc(f.name || '?') + '</span><span class="pill">' + S.level + ' ' + (v.lvl || 1) + '</span></div>';
+        }).join('');
+        self.paintAvatars(fl);
+        fl.querySelectorAll('[data-uid]').forEach(function (e) { e.onclick = function () { Usion.user.openProfile(e.dataset.uid); }; });
+      }).catch(function () { });
+    }
+  },
+
+  dailyRow: function () {
+    var d = Meta.p.daily, avail = Meta.dailyAvailable();
+    var y = new Date(); y.setDate(y.getDate() - 1);
+    var yest = y.getFullYear() + '-' + (y.getMonth() + 1) + '-' + y.getDate();
+    var streak = (d.last === today() || d.last === yest) ? d.streak : 0;
+    var next = avail ? (streak % 7) + 1 : streak;
+    return '<div class="days">' + DAILY_REWARDS.map(function (r, i) {
+      var n = i + 1, cls = (!avail && n <= streak) || (avail && n <= streak % 7 && streak % 7 !== 0) ? 'got' : (avail && n === next ? 'now' : '');
+      return '<div class="day ' + cls + '" title="' + fmt(S.dailyDay, { n: n }) + '"><b>' + n + '</b>🪙<br>' + r.coins + (r.gems ? '<br>💎' + r.gems : '') + '</div>';
+    }).join('') + '</div>';
+  },
+  dailyModal: function () {
+    var self = this;
+    this.modal('<h3>🎁 ' + S.daily + '</h3>' + this.dailyRow() + '<button class="btn green wide" id="dClaim">' + S.claim + '</button>');
+    $('dClaim').onclick = function () {
+      var r = Meta.claimDaily(); self.closeModal();
+      if (r) { Snd.unlock(); Snd.fx('coin'); self.toast('🪙 +' + r.coins + (r.gems ? ' 💎 +' + r.gems : ''), 'gold'); }
+      if (self.scr === 'home') self.renderHome();
+    };
+  }
+};
+
+window.addEventListener('load', function () { App.init(); });

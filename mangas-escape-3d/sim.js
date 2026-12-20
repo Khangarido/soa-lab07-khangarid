@@ -1,0 +1,342 @@
+/* Хост талын тоглоомын симуляц. Хост ямар ч тоглогч байж болно. */
+var SPD = { run: 3.2, carry: 2.5, ghost: 3.7, patrol: 1.9, invest: 2.4, chase: 2.75 };
+var VISION = 6.5, EAT_PAUSE = 3, MAX_DEATHS = 3;
+var GAME_MS = 6 * 60 * 1000, INTRO_MS = 3500, HIDE_MAX = 8, ITCH_CD = 5;
+
+function Sim(world, seats, rngState) {
+  this.w = world;
+  this.rnd = rngFrom(rngState || (world.seed ^ 0x5bd1e995));
+  this.seats = seats; // [{seat,id,name,bot}]
+  this.P = {};
+  var self = this;
+  seats.forEach(function (s, i) {
+    var a = (i / Math.max(1, seats.length)) * Math.PI * 2;
+    self.P[s.seat] = {
+      x: world.ovoo.x + Math.cos(a) * 1.6, y: world.ovoo.y + Math.sin(a) * 1.6, d: a, m: 0,
+      st: 0, car: 0, bells: 1, rev: 0, hide: 0, itch: 0, deaths: 0, hidden: 0,
+      s: { a: 0, r: 0, b: 0, hs: 0, c: 0 }, path: null, pi: 0, think: 0, lastIn: 0
+    };
+  });
+  this.items = world.items.map(function (it) { return { id: it.id, x: it.x, y: it.y, k: it.k }; });
+  this.nextItemId = 100;
+  this.off = 0; this.go = 0;
+  this.mon = { x: world.monSpawn.x, y: world.monSpawn.y, d: 0, st: 0, path: null, pi: 0, repath: 0, target: -1, pause: 0, last: null, search: 0, noise: null };
+  this.tl = GAME_MS; this.intro = INTRO_MS; this.ph = 'intro';
+  this.evId = 0; this.events = []; this.res = null;
+}
+
+Sim.prototype.ev = function (arr) {
+  this.evId++;
+  this.events.push({ id: this.evId, e: arr, ttl: 4 });
+};
+
+Sim.prototype.secret = function () {
+  var m = this.mon;
+  return { rng: this.rnd.state(), mon: { st: m.st, target: m.target, last: m.last, search: m.search, noise: m.noise, pause: m.pause } };
+};
+
+/* Шинэ хост сүүлийн snapshot (+ нууц escrow)-оос сэргээнэ */
+Sim.restore = function (world, seats, snap, secret) {
+  var sim = new Sim(world, seats, secret ? secret.rng : (snap.tl | 0) ^ world.seed);
+  sim.ph = snap.ph; sim.tl = snap.tl; sim.intro = snap.ph === 'intro' ? 500 : 0;
+  sim.off = snap.off; sim.go = snap.go; sim.evId = snap.evId || 0;
+  sim.items = (snap.it || []).map(function (a) { return { id: a[0], x: a[1], y: a[2], k: a[3] }; });
+  sim.nextItemId = 1000 + sim.evId;
+  sim.mon.x = snap.m[0]; sim.mon.y = snap.m[1]; sim.mon.st = snap.m[2]; sim.mon.d = snap.m[3];
+  if (secret && secret.mon) Object.assign(sim.mon, secret.mon);
+  (snap.P || []).forEach(function (p) {
+    var q = sim.P[p[0]]; if (!q) return;
+    q.x = p[1]; q.y = p[2]; q.d = p[3];
+    var f = p[4];
+    q.st = f & 3; q.car = (f >> 2) & 1; q.hidden = (f >> 3) & 1; q.bells = (f >> 4) & 7;
+    q.rev = p[5] || 0;
+    if (p[6]) { q.s.a = p[6][0]; q.s.r = p[6][1]; q.s.b = p[6][2]; q.s.c = p[6][3]; q.deaths = p[6][3]; }
+  });
+  if (snap.res) sim.res = snap.res;
+  return sim;
+};
+
+Sim.prototype.alive = function () {
+  var out = [], P = this.P;
+  this.seats.forEach(function (s) { if (P[s.seat].st === 0) out.push(s.seat); });
+  return out;
+};
+
+Sim.prototype.setInput = function (seat, x, y, d, m, now) {
+  var p = this.P[seat]; if (!p) return;
+  if (p.st === 2) return;
+  var dx = x - p.x, dy = y - p.y, dist = Math.sqrt(dx * dx + dy * dy);
+  var dt = p.lastIn ? Math.min(1, (now - p.lastIn) / 1000) : 0.2;
+  var maxD = (p.st === 1 ? SPD.ghost : SPD.run) * dt * 1.8 + 0.6;
+  if (dist > maxD && dist > 0) { x = p.x + dx / dist * maxD; y = p.y + dy / dist * maxD; }
+  if (hitCircle(this.w, x, y, 0.2, this.go)) return; // ignore impossible positions
+  p.x = x; p.y = y; p.d = d; p.m = m ? 1 : 0; p.lastIn = now;
+};
+
+Sim.prototype.throwBell = function (seat, d) {
+  var p = this.P[seat]; if (!p || p.st !== 0 || p.bells <= 0 || this.ph !== 'run') return;
+  p.bells--; p.s.b++;
+  var x = p.x, y = p.y, step = 0.25;
+  for (var i = 0; i < 24; i++) {
+    var nx = x + Math.cos(d) * step, ny = y + Math.sin(d) * step;
+    if (solid(this.w, nx, ny, this.go)) break;
+    x = nx; y = ny;
+  }
+  this.mon.noise = { x: x, y: y, t: 0 };
+  this.ev(['bell', r2(x), r2(y), seat]);
+};
+
+Sim.prototype.tick = function (dt) {
+  if (this.ph === 'end') { this.ageEvents(); return; }
+  if (this.ph === 'intro') {
+    this.intro -= dt * 1000;
+    if (this.intro <= 0) { this.ph = 'run'; this.ev(['run']); }
+    this.ageEvents();
+    return;
+  }
+  this.tl -= dt * 1000;
+  var self = this, w = this.w;
+  // Bots
+  this.seats.forEach(function (s) { if (s.bot) self.botTick(s.seat, dt); });
+  // Per-player rules
+  this.seats.forEach(function (s) {
+    var p = self.P[s.seat];
+    if (p.st === 0) {
+      var t = tileAt(w, p.x, p.y);
+      if (t === T_BUSH) {
+        p.hide += dt;
+        if (p.itch > 0) p.itch -= dt;
+        if (p.hide > HIDE_MAX && p.itch <= 0) { p.itch = ITCH_CD; p.hide = 0; self.ev(['itch', s.seat]); }
+        p.hidden = p.itch > 0 ? 0 : 1;
+        if (p.hidden) p.s.hs += dt;
+      } else { p.hide = 0; p.hidden = 0; if (p.itch > 0) p.itch -= dt; }
+      // pickups
+      for (var i = self.items.length - 1; i >= 0; i--) {
+        var it = self.items[i];
+        if (Math.abs(it.x - p.x) < 0.6 && Math.abs(it.y - p.y) < 0.6) {
+          if (it.k === 'a' && !p.car) { p.car = 1; self.items.splice(i, 1); self.ev(['pick', s.seat]); }
+          else if (it.k === 'b' && p.bells < 3) { p.bells++; self.items.splice(i, 1); self.ev(['pickb', s.seat]); }
+        }
+      }
+      // deposit
+      if (p.car && Math.abs(p.x - w.ovoo.x) < 1.7 && Math.abs(p.y - w.ovoo.y) < 1.7) {
+        p.car = 0; self.off++; p.s.a++;
+        self.ev(['dep', s.seat, self.off]);
+        if (self.off >= w.need && !self.go) { self.go = 1; self.ev(['gate']); }
+      }
+      // escape
+      if (self.go && Math.abs(p.x - w.gate.x) < 0.8 && Math.abs(p.y - w.gate.y) < 0.8) {
+        p.st = 2; p.car = 0; self.ev(['esc', s.seat]);
+      }
+    } else if (p.st === 1) {
+      // revive by a nearby living player
+      var saver = -1;
+      self.seats.forEach(function (o) {
+        var q = self.P[o.seat];
+        if (q.st === 0 && Math.abs(q.x - p.x) < 1.0 && Math.abs(q.y - p.y) < 1.0) saver = o.seat;
+      });
+      if (saver >= 0 && p.deaths < MAX_DEATHS) {
+        p.rev += dt / (3 + 2 * (p.deaths - 1));
+        if (p.rev >= 1) { p.st = 0; p.rev = 0; self.P[saver].s.r++; self.ev(['rev', s.seat, saver]); }
+      } else p.rev = Math.max(0, p.rev - dt * 0.5);
+    }
+  });
+  this.monTick(dt);
+  // End conditions
+  var alive = this.alive().length;
+  if (alive === 0 || this.tl <= 0) this.finish(this.tl <= 0 && alive > 0 ? 'time' : 'all');
+  this.ageEvents();
+};
+
+Sim.prototype.ageEvents = function () {
+  for (var i = this.events.length - 1; i >= 0; i--) if (--this.events[i].ttl < 0) this.events.splice(i, 1);
+};
+
+Sim.prototype.finish = function (why) {
+  var self = this, esc = [];
+  this.seats.forEach(function (s) { if (self.P[s.seat].st === 2) esc.push(s.seat); });
+  this.ph = 'end';
+  this.res = { win: esc.length > 0 ? 1 : 0, why: why, esc: esc };
+  this.ev(['end']);
+};
+
+Sim.prototype.monSpeed = function () {
+  var m = this.mon, base = m.st === 2 ? SPD.chase : m.st === 1 || m.st === 3 ? SPD.invest : SPD.patrol;
+  var boost = Math.min(0.4, this.off * 0.06) + (this.go ? 0.2 : 0);
+  return base + (m.st === 2 ? boost : boost * 0.5);
+};
+
+/* Мангасын төлөв: 0 эргүүл, 1 чимээ шалгах, 2 хөөх, 3 хайх */
+Sim.prototype.monTick = function (dt) {
+  var m = this.mon, w = this.w, self = this;
+  if (m.noise) m.noise.t += dt;
+  if (m.pause > 0) { m.pause -= dt; return; }
+  // vision
+  var best = -1, bd = 1e9;
+  this.seats.forEach(function (s) {
+    var p = self.P[s.seat];
+    if (p.st !== 0 || p.hidden) return;
+    if (inSafe(w, p.x, p.y)) return;
+    var dx = p.x - m.x, dy = p.y - m.y, d = dx * dx + dy * dy;
+    if (d < VISION * VISION && d < bd && lineOfSight(w, m.x, m.y, p.x, p.y)) { bd = d; best = s.seat; }
+  });
+  if (best >= 0) {
+    if (m.st !== 2) this.ev(['roar']);
+    m.st = 2; m.target = best;
+    var tp = this.P[best];
+    m.last = { x: tp.x, y: tp.y };
+    m.repath -= dt;
+    if (Math.floor(tp.x) === Math.floor(m.x) && Math.floor(tp.y) === Math.floor(m.y)) {
+      m.path = null;
+      this.monStep(tp.x, tp.y, dt);
+    } else if (m.repath <= 0 || !m.path) {
+      m.path = findPath(w, m.x, m.y, tp.x, tp.y, true, false); m.pi = 0; m.repath = 0.25;
+    }
+  } else if (m.st === 2) {
+    m.st = 3; m.target = -1; m.search = 2.5;
+    m.path = m.last ? findPath(w, m.x, m.y, m.last.x, m.last.y, true, false) : null; m.pi = 0;
+  } else if (m.noise && m.noise.t < 6 && m.st !== 1) {
+    m.st = 1; m.path = findPath(w, m.x, m.y, m.noise.x, m.noise.y, true, false); m.pi = 0; m.noise = null;
+  }
+  if (m.path && m.pi < m.path.length) {
+    var n = m.path[m.pi];
+    if (this.monStep(n[0], n[1], dt)) m.pi++;
+  } else if (m.st !== 2) {
+    if (m.st === 3 || m.st === 1) {
+      m.search -= dt;
+      if (m.search <= 0) { m.st = 0; m.path = null; } else if (!m.path || m.pi >= m.path.length) this.monWander(3);
+    } else this.monWander(0);
+  }
+  // catch (at most one per tick)
+  var ate = m.pause > 0;
+  this.seats.forEach(function (s) {
+    var p = self.P[s.seat];
+    if (ate || p.st !== 0 || p.hidden || inSafe(w, p.x, p.y)) return;
+    var dx = p.x - m.x, dy = p.y - m.y;
+    if (dx * dx + dy * dy < 0.62 * 0.62) {
+      p.st = 1; p.deaths++; p.s.c++; p.hidden = 0; p.rev = 0;
+      if (p.car) { p.car = 0; self.items.push({ id: self.nextItemId++, x: r2(p.x), y: r2(p.y), k: 'a' }); }
+      m.pause = EAT_PAUSE; m.st = 0; m.target = -1; ate = true;
+      // after eating, the Mangas wanders off somewhere far
+      var far = w.floors[Math.floor(self.rnd() * w.floors.length)];
+      m.path = findPath(w, m.x, m.y, far[0], far[1], true, false); m.pi = 0;
+      self.ev(['caught', s.seat]);
+    }
+  });
+};
+
+Sim.prototype.monWander = function (st) {
+  var m = this.mon, w = this.w, rnd = this.rnd, tx, ty;
+  var alive = this.alive();
+  if (st === 3 && m.last) {
+    tx = m.last.x + (rnd() * 6 - 3); ty = m.last.y + (rnd() * 6 - 3);
+  } else if (alive.length && rnd() < 0.35) {
+    var p = this.P[alive[Math.floor(rnd() * alive.length)]];
+    tx = p.x + (rnd() * 12 - 6); ty = p.y + (rnd() * 12 - 6);
+  } else {
+    var f = w.floors[Math.floor(rnd() * w.floors.length)];
+    tx = f[0]; ty = f[1];
+  }
+  tx = Math.max(1, Math.min(w.W - 2, tx)); ty = Math.max(1, Math.min(w.H - 2, ty));
+  var t = tileAt(w, tx, ty);
+  if (t === T_WALL || t === T_GATE || inSafe(w, tx, ty)) { var f2 = w.floors[Math.floor(rnd() * w.floors.length)]; tx = f2[0]; ty = f2[1]; }
+  m.path = findPath(w, m.x, m.y, tx, ty, true, false); m.pi = 0;
+  if (st === 0) m.st = 0;
+};
+
+Sim.prototype.monStep = function (tx, ty, dt) {
+  var m = this.mon, dx = tx - m.x, dy = ty - m.y, d = Math.sqrt(dx * dx + dy * dy);
+  var s = this.monSpeed() * dt;
+  if (d < 0.001) return true;
+  m.d = Math.atan2(dy, dx);
+  if (d <= s) { m.x = tx; m.y = ty; return true; }
+  var o = { x: m.x, y: m.y };
+  moveCircle(this.w, o, dx / d * s, dy / d * s, 0.3, false);
+  if (inSafe(this.w, o.x, o.y)) return true;
+  m.x = o.x; m.y = o.y;
+  return false;
+};
+
+/* ---- Роботын ухаан ---- */
+Sim.prototype.botTick = function (seat, dt) {
+  var p = this.P[seat], w = this.w, m = this.mon, self = this;
+  if (p.st === 2) return;
+  p.think -= dt;
+  var mdx = m.x - p.x, mdy = m.y - p.y, mdist = Math.sqrt(mdx * mdx + mdy * mdy);
+  var danger = p.st === 0 && mdist < 6 && lineOfSight(w, p.x, p.y, m.x, m.y) && !inSafe(w, p.x, p.y);
+  if (danger && !p.danger) p.think = 0;
+  p.danger = danger;
+  if (p.think <= 0 || !p.path || p.pi >= p.path.length) {
+    p.think = danger ? 0.25 : 0.45;
+    var tgt = null;
+    if (p.st === 1) {
+      var bd = 1e9;
+      this.seats.forEach(function (s) {
+        var q = self.P[s.seat]; if (q.st !== 0) return;
+        var d = Math.abs(q.x - p.x) + Math.abs(q.y - p.y); if (d < bd) { bd = d; tgt = [q.x, q.y]; }
+      });
+    } else if (danger) {
+      if (p.bells > 0 && mdist < 3.5 && this.rnd() < 0.5) this.throwBell(seat, Math.atan2(-mdy, -mdx) + (this.rnd() - 0.5));
+      var selfD = bfsDist(w.g, w.W, w.H, Math.floor(p.x), Math.floor(p.y), false);
+      var monD = bfsDist(w.g, w.W, w.H, Math.floor(m.x), Math.floor(m.y), true);
+      var bestS = -1e9;
+      for (var ti = 0; ti < selfD.length; ti++) {
+        var sd = selfD[ti]; if (sd < 1 || sd > 10) continue;
+        var tt = w.g[ti], md2 = monD[ti];
+        var sc = (md2 === -1 ? 30 : md2) - sd * 0.5 + (safeIdx(w.W, ti) ? 15 : tt === T_BUSH ? 4 : 0);
+        if (md2 !== -1 && md2 <= sd) sc -= 20;
+        if (sc > bestS) { bestS = sc; tgt = [ti % w.W + 0.5, Math.floor(ti / w.W) + 0.5]; }
+      }
+    } else if (this.go) tgt = [w.gate.x, w.gate.y];
+    else if (p.car) tgt = [w.ovoo.x, w.ovoo.y];
+    else {
+      var ghost = null, gd = 1e9;
+      this.seats.forEach(function (s) {
+        var q = self.P[s.seat]; if (q.st !== 1 || q.deaths >= MAX_DEATHS) return;
+        var d = Math.abs(q.x - p.x) + Math.abs(q.y - p.y); if (d < 10 && d < gd) { gd = d; ghost = [q.x, q.y]; }
+      });
+      if (ghost && mdist > 8) tgt = ghost;
+      else {
+        var bi = 1e9;
+        this.items.forEach(function (it) {
+          var d = Math.abs(it.x - p.x) + Math.abs(it.y - p.y) + (it.k === 'b' ? (p.bells >= 2 ? 99 : 4) : 0);
+          // spread bots out: prefer items nobody else is close to
+          if (d < bi) { bi = d; tgt = [it.x, it.y]; }
+        });
+      }
+    }
+    if (!danger && p.st === 0 && this.rnd() < 0.12) tgt = null;
+    if (!tgt) { var f3 = w.floors[Math.floor(this.rnd() * w.floors.length)]; tgt = [f3[0] + 0.5, f3[1] + 0.5]; }
+    p.path = findPath(w, p.x, p.y, tgt[0], tgt[1], false, this.go);
+    p.pi = 0;
+    if (p.path && p.path.length === 0) p.path.push([tgt[0], tgt[1]]);
+  }
+  if (!p.path || p.pi >= p.path.length) { p.m = 0; return; }
+  var n = p.path[p.pi], dx = n[0] - p.x, dy = n[1] - p.y, d = Math.sqrt(dx * dx + dy * dy);
+  var sp = (p.st === 1 ? SPD.ghost : p.car ? SPD.carry : SPD.run) * 0.9 * dt;
+  if (d < 0.08) { p.pi++; return; }
+  p.d = Math.atan2(dy, dx); p.m = 1;
+  if (d <= sp) { p.x = n[0]; p.y = n[1]; p.pi++; }
+  else moveCircle(w, p, dx / d * sp, dy / d * sp, 0.28, this.go);
+};
+
+/* ---- Snapshot (бодит цагийн payload-ын хэмжээг бага байлгана) ---- */
+Sim.prototype.snap = function (withStats) {
+  var self = this;
+  return {
+    ph: this.ph, tl: Math.max(0, Math.round(this.tl)), off: this.off, go: this.go, evId: this.evId,
+    it: this.items.map(function (it) { return [it.id, r2(it.x), r2(it.y), it.k]; }),
+    m: [r2(this.mon.x), r2(this.mon.y), this.mon.st, r2(this.mon.d), this.mon.pause > 0 ? 1 : 0],
+    P: this.seats.map(function (s) {
+      var p = self.P[s.seat];
+      var f = p.st | (p.car << 2) | (p.hidden << 3) | (p.bells << 4) | ((p.deaths >= MAX_DEATHS ? 1 : 0) << 7);
+      var row = [s.seat, r2(p.x), r2(p.y), r2(p.d), f, r2(p.rev)];
+      if (withStats) row.push([p.s.a, p.s.r, p.s.b, p.s.c, Math.round(p.s.hs)]);
+      return row;
+    }),
+    ev: this.events.map(function (e) { return [e.id].concat(e.e); }),
+    res: this.res
+  };
+};
+
+function r2(v) { return Math.round(v * 100) / 100; }
