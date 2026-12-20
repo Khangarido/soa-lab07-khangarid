@@ -1,5 +1,5 @@
 /* Нэг world room дотор олон ширээ. Хост = ширээний эрх мэдэлтэн; хэн ч хост болж чадна. */
-var HOST_TIMEOUT = 3500, GONE_MS = 7000, LOBBY_GONE_MS = 20000, ANN_MS = 2000, SNAP_MS = 125, END_MS = 9000;
+var HOST_TIMEOUT = 3500, GONE_MS = 7000, LOBBY_GONE_MS = 20000, ANN_MS = 2000, SNAP_MS = 100, END_MS = 9000;
 
 var Dir = {
   tables: {}, // id -> {a: ann, seen}
@@ -228,11 +228,11 @@ Table.prototype.candidates = function () {
 Table.prototype.slowTick = function () {
   var now = Date.now(), m = this.meta, self = this;
   // Энэ төхөөрөмж түр зогссон бол (урих цонх, апп солих, дэлгэц унтрах) бусдыг "алга болсон" гэж үзэхгүй
-  if (this.lastTick && now - this.lastTick > 2500) {
+  if (this.lastSlow && now - this.lastSlow > 2500) {
     m.members.forEach(function (x) { if (x.id !== Net.me) self.seen[x.id] = now; });
     this.lastHost = now; this.lastHb = 0;
   }
-  this.lastTick = now;
+  this.lastSlow = now;
   if (this.host) {
     // presence: humans who went silent become bots (game) or leave (lobby)
     if (Net.mode === 'online') {
@@ -303,6 +303,7 @@ Table.prototype.fastTick = function () {
       var s = this.mySeat(), li = App.localInput;
       if (s >= 0) this.sim.setInput(s, li.x, li.y, li.d, li.m, now);
     }
+    this.sim.localSeat = this.mySeat();
     this.sim.tick(dt);
     if (this.sim.ph === 'end' && !this.endAt) this.endAt = now + END_MS;
     if (now - this.lastSnapSent >= SNAP_MS) {
@@ -315,7 +316,9 @@ Table.prototype.fastTick = function () {
     if (this.endAt && now > this.endAt) { this.endAt = 0; this.backToLobby(); }
   } else {
     this.lastTick = now;
-    if (App.localInput && this.snap && this.mySeat() >= 0 && now - this.lastIn > 100) {
+    var li0 = App.localInput, chg = li0 && (li0.m !== this.lastM || Math.abs((li0.d || 0) - (this.lastD || 0)) > 0.35);
+    if (li0 && this.snap && this.mySeat() >= 0 && (now - this.lastIn > (li0.m ? 66 : 300) || (chg && now - this.lastIn > 40))) {
+      this.lastM = li0.m; this.lastD = li0.d;
       this.lastIn = now;
       var l = App.localInput;
       this.sendOthers('in', { s: this.mySeat(), x: r2(l.x), y: r2(l.y), d: r2(l.d), m: l.m ? 1 : 0 });
@@ -373,6 +376,14 @@ Table.prototype.handle = function (type, d, from) {
       if (m.phase !== 'play' || (d.s.sd != null && d.s.sd !== m.seed)) return;
       this.prevSnap = this.snap; this.prevAt = this.snapAt;
       this.snap = d.s; this.snapAt = now;
+      // хурд тооцоолно: дараагийн snapshot ирэх хүртэл байрлалыг урьдчилан таамаглаж зурна (тасалдал, хоцрогдлыг нууна)
+      var ps = this.prevSnap, gap = (now - this.prevAt) / 1000; this.vel = this.vel || {};
+      if (ps && gap > 0.03 && gap < 0.6) {
+        var pm = {}; ps.P.forEach(function (r) { pm[r[0]] = r; });
+        var V = this.vel, cl = function (v) { return Math.max(-5, Math.min(5, v)); };
+        d.s.P.forEach(function (r) { var q = pm[r[0]]; V[r[0]] = q ? [cl((r[1] - q[1]) / gap), cl((r[2] - q[2]) / gap)] : [0, 0]; });
+        V.mon = [cl((d.s.m[0] - ps.m[0]) / gap), cl((d.s.m[1] - ps.m[1]) / gap)];
+      } else this.vel = {};
       var evs = d.s.ev || [];
       for (var i = 0; i < evs.length; i++) {
         var e = evs[i];

@@ -672,3 +672,17 @@ body.jumping #hudTop, body.jumping #hudMsg, body.jumping #hudRight, body.jumping
 #hpBar .ht.part svg { fill: #7a0a14; stroke: #c03040; }
 #hpBar.crit .ht.on { animation: htb .45s infinite alternate; }
 @keyframes htb { from { transform: scale(1); } to { transform: scale(1.22); } }
+
+.netpill { position: absolute; right: max(8px, env(safe-area-inset-right)); bottom: max(6px, env(safe-area-inset-bottom)); z-index: 7; font: 700 10px Rubik, sans-serif; padding: 2px 6px; border-radius: 8px; background: rgba(0,0,0,.55); pointer-events: none; }
+.netpill.ok { color: #6ee07a; } .netpill.mid { color: #ffd24a; } .netpill.bad { color: #ff5a5a; }
+body.endon .netpill, body.jumping .netpill { display: none; }
+
+/* Чиглэлийн сум: ишээрээ тод, урагш = дээш */
+.objcmp i { width: 34px; height: 34px; border: 0 !important; filter: none; transition: transform .1s linear; }
+.objcmp i svg { width: 100%; height: 100%; fill: #ff2a3a; stroke: #fff; stroke-width: 2.2; stroke-linejoin: round; filter: drop-shadow(0 0 5px #f00) drop-shadow(0 1px 2px #000); }
+.objbar[data-step="2"] .objcmp i svg { fill: #f0b84a; filter: drop-shadow(0 0 5px #e0b25a) drop-shadow(0 1px 2px #000); }
+.objbar[data-step="3"] .objcmp i svg { fill: #ffe24a; filter: drop-shadow(0 0 6px #ffd000) drop-shadow(0 1px 2px #000); }
+.objcmp b { font-size: 13px; color: #fff; font-weight: 800; }
+/* Дээд мөр: баруун талын товчнуудтай давхцахгүй */
+@media (max-width: 900px) { .hud-top { padding-left: 120px; padding-right: 150px; gap: 5px; } .hud-top .pill { font-size: 14px; padding: 3px 8px; } }
+.hud-top .pill.alive.low { color: #ff5a5a; border-color: #ff2a2a; }

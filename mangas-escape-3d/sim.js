@@ -264,7 +264,8 @@ Sim.prototype.monTick = function (dt) {
     var p = self.P[s.seat];
     if (ate || p.st !== 0 || p.hidden || inSafe(w, p.x, p.y)) return;
     var dx = p.x - m.x, dy = p.y - m.y;
-    if (dx * dx + dy * dy < 0.62 * 0.62 && p.inv <= 0) {
+    var cr = (s.bot || s.seat === self.localSeat || self.localSeat == null) ? 0.62 : 0.5; // алсын тоглогч мангасыг хоцорч хардаг: шударга байлгах
+    if (dx * dx + dy * dy < cr * cr && p.inv <= 0) {
       ate = true;
       if (!self.hit(s.seat)) { m.pause = 0.8; return; } // шархдуулаад түр зогсоно
       m.pause = EAT_PAUSE; m.st = 0; m.target = -1;

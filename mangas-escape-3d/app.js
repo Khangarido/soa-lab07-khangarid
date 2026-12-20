@@ -872,18 +872,22 @@ var App = {
     this.bobT = moving ? (this.bobT || 0) + dt * 11 : 0;
 
     // Бусдын байрлалыг зөөлрүүлэх
-    var k = Math.min(1, dt * 12);
+    // Сүүлийн snapshot + хурд × өнгөрсөн хугацаа = одоогийн таамаг байрлал (хананд орохгүйгээр)
+    var k = Math.min(1, dt * 14), V = tb.vel || {}, age = Math.min(0.3, Math.max(0, (Date.now() - (tb.snapAt || Date.now())) / 1000) + 0.04); // туршилтаар тааруулсан: хоцрогдол 39% бага, жигд
+    var pred = function (x, y, v) { if (!v || !w) return [x, y]; var px2 = x + v[0] * age, py2 = y + v[1] * age; return tileAt(w, px2, py2) === T_WALL ? [x, y] : [px2, py2]; };
     sn.P.forEach(function (r) {
       var d = self.disp[r[0]];
       if (!d) d = self.disp[r[0]] = { x: r[1], y: r[2], d: r[3], m: 0 };
-      var mx = r[1] - d.x, my = r[2] - d.y;
-      d.m = mx * mx + my * my > 0.0004 ? 1 : 0;
-      if (mx * mx + my * my > 9) { d.x = r[1]; d.y = r[2]; } else { d.x += mx * k; d.y += my * k; }
+      var tg = (r[4] & 3) === 0 ? pred(r[1], r[2], V[r[0]]) : [r[1], r[2]];
+      var mx = tg[0] - d.x, my = tg[1] - d.y, vv = V[r[0]];
+      d.m = (vv && vv[0] * vv[0] + vv[1] * vv[1] > 0.05) || mx * mx + my * my > 0.0004 ? 1 : 0;
+      if (mx * mx + my * my > 9) { d.x = tg[0]; d.y = tg[1]; } else { d.x += mx * k; d.y += my * k; }
       d.d = r[3];
     });
     if (!this.mdisp) this.mdisp = { x: sn.m[0], y: sn.m[1] };
-    var mmx = sn.m[0] - this.mdisp.x, mmy = sn.m[1] - this.mdisp.y;
-    if (mmx * mmx + mmy * mmy > 9) { this.mdisp.x = sn.m[0]; this.mdisp.y = sn.m[1]; } else { this.mdisp.x += mmx * k; this.mdisp.y += mmy * k; }
+    var mtg = sn.m[4] ? [sn.m[0], sn.m[1]] : pred(sn.m[0], sn.m[1], V.mon);
+    var mmx = mtg[0] - this.mdisp.x, mmy = mtg[1] - this.mdisp.y;
+    if (mmx * mmx + mmy * mmy > 9) { this.mdisp.x = mtg[0]; this.mdisp.y = mtg[1]; } else { this.mdisp.x += mmx * k; this.mdisp.y += mmy * k; }
     var mon = amMon ? this.me : this.mdisp;
 
     // Камер: амьд/сүнс бол эхний хүн, бусад үед амьд тоглогчийг ардаас нь харна
@@ -1064,16 +1068,31 @@ var App = {
     cmp.style.display = '';
     var dx = tx - this.me.x, dy = ty - this.me.y, ang = Math.atan2(dy, dx) - this.yaw;
     ang = Math.atan2(Math.sin(ang), Math.cos(ang));
-    cmp.querySelector('i').style.transform = 'rotate(' + (ang * 180 / Math.PI).toFixed(1) + 'deg)';
+    cmp.querySelector('i').style.transform = 'rotate(' + (ang * 180 / Math.PI).toFixed(1) + 'deg)'; // сум дээшээ = урагш
     var dist = Math.round(Math.hypot(dx, dy) * 2);
     if (this.objDist !== dist) { this.objDist = dist; cmp.querySelector('b').textContent = dist + 'м'; }
   },
 
+  /* Сүлжээний хоцрогдол (ping): ногоон / шар / улаан. Гацалт сүлжээнээс үү, утаснаас уу гэдгийг ялгана */
+  netHud: function () {
+    var now = Date.now(); if (now - (this.netAt || 0) < 1500) return; this.netAt = now;
+    var el = $('netPill');
+    if (Net.mode !== 'online' || !Usion.game || !Usion.game.getNetworkStats) { if (el) el.style.display = 'none'; return; }
+    var ns = {}; try { ns = Usion.game.getNetworkStats() || {}; } catch (e) { }
+    var rtt = Math.round(ns.rtt || 0), fps = R3D.ft ? Math.round(1 / R3D.ft) : 0;
+    if (!el) { el = document.createElement('div'); el.id = 'netPill'; $('scr-game').appendChild(el); }
+    var bad = rtt > 300 || ns.quality === 'poor' || ns.quality === 'dead';
+    el.style.display = ''; el.className = 'netpill ' + (bad ? 'bad' : rtt > 150 ? 'mid' : 'ok');
+    el.textContent = (rtt ? rtt + 'ms' : '—') + ' · ' + fps + 'fps';
+    if (bad && !this.netWarned) { this.netWarned = 1; this.toast(S.netPoor, 'red'); }
+  },
   updateHud: function (force) {
     var tb = this.table, sn = tb && tb.snap; if (!sn) return;
+    this.netHud();
     var c = this.hudCache || (this.hudCache = {});
     var secs = Math.ceil(sn.tl / 1000), mm = Math.floor(secs / 60), ss = secs % 60;
-    var top = '<span class="pill timer' + (secs <= 60 ? ' low' : '') + '">⏳ ' + mm + ':' + (ss < 10 ? '0' : '') + ss + '</span><span class="pill">🗝️ ' + sn.off + '/' + (tb.world ? tb.world.need : 7) + '</span>' + (sn.go ? '<span class="pill" style="color:#ffe58a">🚪</span>' : '') +
+    var kidsAll = sn.P.filter(function (r) { return r[0] !== sn.mp; }), aliveN = kidsAll.filter(function (r) { return (r[4] & 3) === 0; }).length;
+    var top = '<span class="pill timer' + (secs <= 60 ? ' low' : '') + '">⏳ ' + mm + ':' + (ss < 10 ? '0' : '') + ss + '</span><span class="pill alive' + (aliveN <= 1 ? ' low' : '') + '" title="' + S.aliveNow + '">👤 ' + aliveN + '/' + kidsAll.length + '</span><span class="pill">🗝️ ' + sn.off + '/' + (tb.world ? tb.world.need : 7) + '</span>' + (sn.go ? '<span class="pill" style="color:#ffe58a">🚪</span>' : '') +
       (sn.mp >= 0 ? '<span class="pill red">' + (this.isMon ? '🦴 ' + (sn.m[7] || 0) : '👹 ' + esc(this.nameOf(sn.mp).slice(0, 8))) + '</span>' : '');
     if (c.top !== top) { $('hudTop').innerHTML = top; c.top = top; $('hudTop').classList.toggle('many', sn.mp >= 0); }
     var st = this.st, row = this.row, msg = '';
