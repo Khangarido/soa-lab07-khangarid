@@ -494,3 +494,146 @@ body.shake #cv { animation: shake .45s; }
 #splash { position: fixed; inset: 0; z-index: 100; background: #000; display: flex; align-items: center; justify-content: center; transition: opacity .6s; }
 #splash img { width: min(70vmin, 420px); height: min(70vmin, 420px); }
 #splash.out { opacity: 0; pointer-events: none; }
+
+/* ===== UX v2.1 ===== */
+/* Нүүр: нэг том ТОГЛОХ товч + 3 хавтан */
+.homeside { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.cta { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 78px; padding: 12px 18px; cursor: pointer; overflow: hidden;
+  border: 1px solid #ff3a48; border-radius: 4px; color: #fff; text-align: left;
+  background: linear-gradient(100deg, #8e0a18 0%, #4a030a 60%, #1a0204 100%); box-shadow: 0 0 26px rgba(220,10,30,.5), inset 0 0 30px rgba(0,0,0,.5), 0 5px 0 #000;
+  animation: ctaPulse 2.4s ease-in-out infinite; }
+.cta::before { content: ''; position: absolute; inset: 0; background: var(--crack); background-size: 280px; opacity: .9; pointer-events: none; }
+.cta::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.12), transparent); animation: ctaShine 3.6s ease-in-out infinite; }
+.cta:active { transform: translateY(3px); box-shadow: 0 0 14px rgba(220,10,30,.5), 0 2px 0 #000; }
+.cta-ic .svgi { width: 44px; height: 44px; }
+.cta-t b { display: block; font-size: 28px; font-weight: 900; letter-spacing: 4px; text-shadow: 0 2px 6px #000; }
+.cta-t small { display: block; color: #e6b8b8; font-size: 13px; font-weight: 600; }
+@keyframes ctaPulse { 50% { box-shadow: 0 0 40px rgba(255,20,40,.75), inset 0 0 30px rgba(0,0,0,.5), 0 5px 0 #000; } }
+@keyframes ctaShine { 0%, 60% { left: -60%; } 100% { left: 130%; } }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 78px; padding: 8px 4px; cursor: pointer;
+  background: linear-gradient(rgba(30,8,10,.92), rgba(10,3,4,.95)); border: 1px solid rgba(160,20,30,.45); border-radius: 4px; color: var(--text); box-shadow: inset 0 0 20px rgba(0,0,0,.7), 0 3px 0 #000; }
+.tile .ic .svgi { width: 28px; height: 28px; }
+.tile b { font-size: 12.5px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; line-height: 1.15; text-align: center; }
+.tile:active { transform: translateY(2px); border-color: #ff3a48; }
+.tile.red { border-color: #ff3a48; background: linear-gradient(rgba(90,4,12,.92), rgba(20,2,4,.95)); }
+.homediff .diffseg button { min-height: 40px; }
+.ver { text-align: center; margin: 10px 0 0; font-size: 11px; }
+@media (orientation: landscape) and (max-height: 600px) {
+  #scr-home .wrap { grid-template-columns: 1.05fr 1fr; gap: 14px; align-items: stretch; }
+  #scr-home .hero { position: relative; display: flex; flex-direction: column; justify-content: flex-end; }
+  #scr-home .hero3d { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #scr-home .hero .title { position: relative; z-index: 2; font-size: 38px; margin: 0 0 2px; }
+  #scr-home .hero .drips { position: relative; z-index: 2; }
+  #scr-home .homeside { margin-top: 0; gap: 7px; justify-content: center; }
+  #scr-home .cta { min-height: 60px; padding: 8px 14px; }
+  #scr-home .cta-t b { font-size: 22px; }
+  #scr-home .cta-ic .svgi { width: 34px; height: 34px; }
+  #scr-home .tile { min-height: 56px; gap: 3px; }
+  #scr-home .tile .ic .svgi { width: 22px; height: 22px; }
+  #scr-home .tile b { font-size: 11px; }
+  #scr-home .homediff { margin: 0; }
+  #scr-home .homediff .lbl { display: none; }
+  #scr-home .ver { display: none; }
+  #scr-home .scroll { padding-top: 4px; }
+}
+/* Ногоон товчийг аймшгийн өнгөнд */
+.btn.green { background: linear-gradient(#c99a3c, #6a4a12); border-color: #f2c66a; color: #120a02; text-shadow: none; box-shadow: 0 0 14px rgba(224,178,90,.35), 0 4px 0 #000; }
+
+/* Танилцуулга: 3 алхам */
+.steps { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 14px 0 8px; max-width: 760px; }
+.step { position: relative; flex: 1 1 180px; max-width: 230px; padding: 14px 10px 10px; background: rgba(15,4,6,.85); border: 1px solid rgba(180,20,30,.5); border-radius: 4px; text-align: center; animation: stepIn .5s both; }
+.step:nth-child(2) { animation-delay: .25s; } .step:nth-child(3) { animation-delay: .5s; }
+.step i { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); width: 22px; height: 22px; border-radius: 50%; background: #b10e1e; color: #fff; font-style: normal; font-weight: 900; font-size: 13px; display: flex; align-items: center; justify-content: center; border: 1px solid #000; }
+.step span .svgi { width: 34px; height: 34px; }
+.step b { display: block; font-size: 15px; margin: 4px 0; color: #fff; }
+.step small { display: block; font-size: 12px; color: #a88e88; line-height: 1.3; }
+@keyframes stepIn { from { opacity: 0; transform: translateY(14px); } }
+@media (max-height: 520px) { .steps { margin: 6px 0; } .step { padding: 10px 8px 6px; } .step small { display: none; } .intro-t { font-size: 26px !important; } }
+
+/* Зорилго + луужин */
+body.ingame .hud-msg { top: max(98px, calc(env(safe-area-inset-top) + 92px)); }
+.objbar { position: absolute; top: max(54px, calc(env(safe-area-inset-top) + 48px)); left: 50%; transform: translateX(-50%); z-index: 6; pointer-events: none;
+  display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 6px; background: rgba(0,0,0,.6); border: 1px solid rgba(160,20,30,.5); border-radius: 3px; white-space: nowrap;
+  font-size: 13px; font-weight: 800; letter-spacing: .5px; color: #e8dcd6; }
+.objbar[data-step="2"] { border-color: #e0b25a; color: #ffe2a8; }
+.objbar[data-step="3"] { border-color: #ff3a48; color: #fff; animation: tpulse 1s infinite; }
+.objcmp { display: flex; align-items: center; gap: 4px; }
+.objcmp i { display: block; width: 0; height: 0; border-left: 9px solid #ff3a48; border-top: 6px solid transparent; border-bottom: 6px solid transparent; filter: drop-shadow(0 0 4px #f00); transition: transform .08s linear; }
+.objbar[data-step="2"] .objcmp i { border-left-color: #e0b25a; filter: drop-shadow(0 0 4px #e0b25a); }
+.objcmp b { font-size: 11px; color: #a88e88; min-width: 26px; }
+body.endon .objbar { display: none !important; }
+
+/* Шүүгээнд нуугдах үед: хаалганы завсраар харах */
+.hide-ov { position: absolute; inset: 0; pointer-events: none; z-index: 3; opacity: 0; transition: opacity .35s;
+  background: linear-gradient(90deg, #000 0 30%, transparent 38% 62%, #000 70% 100%), repeating-linear-gradient(0deg, rgba(0,0,0,.92) 0 16px, transparent 16px 26px); }
+body.hiding .hide-ov { opacity: 1; animation: hideBreath 3s ease-in-out infinite; }
+@keyframes hideBreath { 50% { opacity: .85; } }
+
+/* Цохилтын чиглэл */
+.hitdir { position: absolute; left: 50%; top: 50%; width: 70vmin; height: 70vmin; margin: -35vmin 0 0 -35vmin; pointer-events: none; z-index: 7; opacity: 0; border-radius: 50%;
+  border-top: 10px solid rgba(255,20,30,.9); filter: blur(2px) drop-shadow(0 0 12px red); }
+.hitdir.on { animation: hitFade 1.2s ease-out; }
+@keyframes hitFade { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Дэлгэц солигдох үед хар шилжилт */
+.fader { position: fixed; inset: 0; background: #000; pointer-events: none; z-index: 90; opacity: 0; }
+.fader.on { animation: fade .45s ease-out; }
+@keyframes fade { 0% { opacity: 1; } 100% { opacity: 0; } }
+@media (orientation: landscape) and (max-height: 600px) {
+  #scr-home .wrap { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+  #scr-home .homeside, #scr-home .hero { min-width: 0; }
+  #scr-home .cta-t b { letter-spacing: 2px; }
+}
+.cta-t { min-width: 0; }
+.cta-t b, .cta-t small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.homediff .diffseg { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.homediff .diffseg button { min-width: 0; padding: 6px 4px; font-size: 12.5px; white-space: normal; line-height: 1.1; }
+/* Лобби: суудал, тохиргоо, ЭХЛЭХ товч үргэлж харагдана */
+.lobby-chat .tabs:has(button:only-child) { display: none; }
+.lobby-chat .tabs button { min-height: 32px; font-size: 13px; padding: 4px 10px; }
+.lobby-actions { position: sticky; bottom: 0; z-index: 3; background: linear-gradient(transparent, #070203 30%); padding: 14px 0 6px; }
+#lStart { min-width: 60%; min-height: 54px; font-size: 19px; letter-spacing: 3px; animation: ctaPulse 2.4s ease-in-out infinite; }
+.seatc { min-height: 92px; }
+.seatc.empty { border-style: dashed !important; }
+.lobby-status { color: #e0b25a; font-size: 15px; min-height: 28px; padding: 4px; }
+@media (max-width: 799px) and (orientation: portrait) {
+  .lobby-main { overflow-y: auto; }
+  .lobby-left { flex: none; overflow: visible; }
+  .lobby-chat { flex: none; height: 230px; min-height: 0; }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .lobby-main { flex-direction: row !important; padding-bottom: 6px; }
+  .lobby-left { flex: 1.5; min-height: 0; overflow-y: auto; }
+  .lobby-chat { flex: 1; min-height: 0; }
+  .lobby-chat .quick { display: none; }
+  .seats { grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .seatc { min-height: 66px; padding: 3px 2px 4px; }
+  .seatc canvas { width: 38px; height: 38px; }
+  .seatc .sn { font-size: 11px; } .seatc .lvl { font-size: 10px; }
+  .lobbydiff { margin-bottom: 5px; }
+  .lobbydiff .diffseg button { min-height: 34px; font-size: 12px; padding: 4px 8px; }
+  .diffdesc { display: none; }
+  .toggle.lparty { padding: 4px 8px; margin: 4px 0; }
+  .toggle.lparty small { display: none; }
+  #lStart { min-height: 46px; font-size: 16px; }
+}
+
+/* ===== Jumpscare v2.1 ===== */
+.jump.on { animation: jumpfx 1.8s ease-out; }
+@keyframes jumpfx { 0% { opacity: 1; background: #000; } 5% { opacity: 1; background: #000; } 6% { opacity: 1; background: rgba(255,255,255,.85); } 12% { background: radial-gradient(ellipse at center, rgba(0,0,0,0) 25%, rgba(200,0,0,.85) 100%); opacity: 1; } 60% { opacity: .8; } 100% { opacity: 0; } }
+body.jumping #cv { animation: cvjit .09s steps(2) infinite; }
+@keyframes cvjit { 0% { filter: contrast(1.8) saturate(1.6) hue-rotate(-12deg); transform: translate(-6px,3px) skewX(2deg) scale(1.03); } 50% { filter: contrast(2.2) brightness(1.3) saturate(.4); transform: translate(7px,-4px) skewX(-3deg) scale(1.05); } 100% { filter: contrast(1.6); transform: translate(-3px,-2px) scale(1.02); } }
+body.jumping #glitchOv { opacity: .9 !important; animation: glj .12s steps(3) infinite; }
+@keyframes glj { 0% { transform: translateX(-14px); } 50% { transform: translateX(16px); } 100% { transform: translateX(0); } }
+.crack-ov { position: absolute; left: 50%; top: 50%; width: min(120vh, 120vw); height: min(120vh, 120vw); transform: translate(-40%, -55%); pointer-events: none; opacity: 0; mix-blend-mode: screen; }
+.crack-ov.on { animation: crackfx 2.8s ease-out forwards; }
+@keyframes crackfx { 0%, 7% { opacity: 0; } 8% { opacity: 1; } 70% { opacity: .85; } 100% { opacity: 0; } }
+.clip-fab { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 30; display: none; background: linear-gradient(#b0101c, #5a0008); color: #fff; border: 1px solid #ff3040; border-radius: 12px; padding: 10px 14px; font: 800 13px Rubik, sans-serif; box-shadow: 0 0 18px rgba(255,0,30,.55); animation: fabp 1.2s ease-in-out infinite; cursor: pointer; }
+.clip-fab.on { display: block; }
+@keyframes fabp { 50% { box-shadow: 0 0 30px rgba(255,0,30,.95); } }
+.clipbtn { width: 100%; margin: 6px 0 10px; animation: fabp 1.2s ease-in-out infinite; }
+.clipvid { width: 100%; max-height: 46vh; border-radius: 10px; background: #000; border: 1px solid #5a0008; }
+.clip-acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.clip-acts .btn { flex: 1 1 140px; }
+body.jumping #hudTop, body.jumping #hudMsg, body.jumping #hudRight, body.jumping #hudAct, body.jumping #joy, body.jumping #joyHint, body.jumping #objBar, body.jumping #hpBar, body.jumping #toasts, body.jumping #mini, body.jumping #clipFab { opacity: 0 !important; transition: none; }

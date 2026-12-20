@@ -60,6 +60,7 @@ var App = {
     if (id !== 'home' && window.Preview && Preview.view && Preview.view.hero) Preview.close();
     if (id !== 'game') { document.body.classList.remove('endon'); document.body.classList.remove('scary'); Snd.monUpdate(null); }
     var self = this;
+    if (this.scr && this.scr !== id) { var fd = $('fader'); if (fd) { fd.classList.remove('on'); void fd.offsetWidth; fd.classList.add('on'); } }
     ['home', 'rooms', 'create', 'lobby', 'game', 'page'].forEach(function (s) { $('scr-' + s).classList.toggle('on', s === id); });
     this.scr = id;
     document.body.classList.toggle('ingame', id === 'game');
@@ -144,11 +145,11 @@ var App = {
   renderHome: function () {
     var self = this, el = $('scr-home');
     el.innerHTML = this.topbar() + '<div class="scroll"><div class="wrap"><div class="hero"><div class="hero3d" id="heroHold"><canvas id="heroCv"></canvas></div><h1 class="title" data-text="' + S.gameName + '">' + S.gameName + '</h1><span class="drips">' + [8, 19, 33, 47, 61, 74, 88].map(function (l, i) { return '<i style="left:' + l + '%;animation-delay:' + (i * 0.57).toFixed(2) + 's"></i>'; }).join('') + '</span><p class="tagline">' + S.tagline + '</p></div>' +
-      '<div class="modes"><button class="mode m1" id="bOnline"><span class="ic">🌐</span><div><b>' + S.playOnline + '</b><span>' + S.playOnlineSub + '</span></div></button>' +
-      '<button class="mode m2" id="bSolo"><span class="ic">🤖</span><div><b>' + S.playSolo + '</b><span>' + S.playSoloSub + '</span></div></button>' +
-      '<button class="mode m3" id="bFriends"><span class="ic">👫</span><div><b>' + S.playFriends + '</b><span>' + S.playFriendsSub + '</span></div></button>' +
-      '<button class="mode m4" id="bMonster"><span class="ic">👹</span><div><b>' + S.playMonster + '</b><span>' + S.playMonsterSub + '</span></div></button></div>' +
-      '<div class="homediff"><div class="lbl">' + S.difficulty + '</div>' + this.diffSeg('hDiff', this.myDiff()) + '</div>' +
+      '<div class="homeside"><button class="cta" id="bSolo"><span class="cta-ic">🗝️</span><span class="cta-t"><b>' + S.playNow + '</b><small>' + S.playNowSub + '</small></span></button>' +
+      '<div class="tiles"><button class="tile" id="bOnline"><span class="ic">🌐</span><b>' + S.playOnline + '</b></button>' +
+      '<button class="tile" id="bFriends"><span class="ic">👫</span><b>' + S.playFriends + '</b></button>' +
+      '<button class="tile red" id="bMonster"><span class="ic">👹</span><b>' + S.playMonster + '</b></button></div>' +
+      '<div class="homediff"><div class="lbl">' + S.difficulty + '</div>' + this.diffSeg('hDiff', this.myDiff()) + '</div></div>' +
       '<p class="ver">' + S.version + ' ' + VERSION + '</p></div></div>' + this.nav();
     $('bOnline').onclick = function () { Snd.fx('click'); self.goOnline(); };
     $('bSolo').onclick = function () { Snd.fx('click'); self.goSolo(); };
@@ -588,7 +589,7 @@ var App = {
       (this.micAvailable() ? '<button class="iconbtn ' + (this.voice ? 'on' : '') + '" id="hMic">🎤</button>' : '') + '<button class="iconbtn" id="hLeave">🚪</button>';
     $('hudAct').innerHTML = '<button class="bigbtn" id="hBell">🔔<span class="badge" id="hBells">1</span></button>';
     $('joyHint').textContent = matchMedia('(pointer:fine)').matches ? '' : S.joyHint; $('joyHint').style.display = '';
-    this.yawSeed = null; this.look = { on: false }; this.joy = { on: false }; this.jumpAt = 0; this.lastMonSt = 0;
+    this.yawSeed = null; this.look = { on: false }; this.joy = { on: false }; this.jumpAt = 0; this.lastMonSt = 0; if ($('clipFab')) $('clipFab').classList.remove('on');
     $('emoPanel').innerHTML = S.emotes.map(function (e) { return '<button data-e="' + e + '">' + e + '</button>'; }).join('');
     $('emoPanel').querySelectorAll('[data-e]').forEach(function (b) { b.onclick = function () { self.sendEmote(b.dataset.e); }; });
     $('hChat').onclick = function () { Snd.fx('click'); if ($('chatPanel').classList.contains('on')) $('chatPanel').classList.remove('on'); else self.openChat(); };
@@ -646,8 +647,12 @@ var App = {
       case 'caught':
         if (this.amMon()) { Snd.fx('roar'); this.vibrate([60, 30, 120]); this.toast(fmt(S.youCatch, { name: this.nameOf(e[1]) }), 'red'); break; }
         if (e[1] === mine && w && diffOf(w.diff).scare > 0 && !this.jumpAt) {
-          this.jumpAt = Date.now(); Snd.fx('scream'); this.vibrate([80, 40, 400]);
+          this.jumpAt = Date.now(); Snd.fx('jumpscare'); this.vibrate([0, 90, 30, 600, 60, 300]);
           $('jumpOv').classList.remove('on'); void $('jumpOv').offsetWidth; $('jumpOv').classList.add('on');
+          document.body.classList.remove('jumping'); void document.body.offsetWidth; document.body.classList.add('jumping');
+          var jb = this; setTimeout(function () { document.body.classList.remove('jumping'); }, 1900);
+          try { JumpRec.start(); } catch (er) { }
+          try { var co = $('crackOv'), cc = JumpRec.crack(); co.width = cc.width; co.height = cc.height; co.getContext('2d').clearRect(0, 0, cc.width, cc.height); co.getContext('2d').drawImage(cc, 0, 0); co.classList.remove('on'); void co.offsetWidth; co.classList.add('on'); } catch (er) { }
           var self2 = this; setTimeout(function () { self2.toast(S.youCaught, 'red'); }, 1300);
         } else Snd.fx('caught');
         if (e[1] === mine) { if (!this.jumpAt) { this.toast(S.youCaught, 'red'); this.vibrate(300); } }
@@ -656,6 +661,7 @@ var App = {
       case 'hurt':
         if (e[1] === mine) {
           Snd.fx('hurt'); this.vibrate([120, 40, 200]); this.hurtAt = Date.now();
+          if (this.me && t.snap) { var ha = Math.atan2(t.snap.m[1] - this.me.y, t.snap.m[0] - this.me.x) - this.yaw; var hd = $('hitDir'); hd.style.transform = 'rotate(' + (ha * 180 / Math.PI + 90).toFixed(0) + 'deg)'; hd.classList.remove('on'); void hd.offsetWidth; hd.classList.add('on'); }
           var bo = $('bloodOv'); bo.classList.remove('on'); void bo.offsetWidth; bo.classList.add('on');
           document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake');
           this.toast(fmt(S.youHurt, { hp: e[2] }), 'red');
@@ -856,7 +862,7 @@ var App = {
     var now = Date.now(), D = diffOf(w.diff);
     Snd.scare = D.scare;
     document.body.classList.toggle('scary', D.scare >= 0.6);
-    var jump = this.jumpAt ? (now - this.jumpAt) / 1300 : 0;
+    var jump = this.jumpAt ? (now - this.jumpAt) / 1800 : 0;
     if (jump >= 1) { this.jumpAt = 0; jump = 0; }
     // Мангасын чиглэлтэй дуу, хөөж эхлэхэд айдас төрүүлэх дуу
     if (amMon) {
@@ -886,6 +892,7 @@ var App = {
 
     this.drawMinimap(w, sn, seat, st, car, tps ? focus : this.me, amMon);
     Snd.keyHum(sn.ph === 'run' && st === 0 && !amMon ? R3D.nearKey : 99);
+    this.updateObjective(w, sn, st, car, amMon, row);
 
     // Аюулын улаан хүрээ + зүрхний цохилт
     var md = Math.sqrt(Math.pow(mon.x - focus.x, 2) + Math.pow(mon.y - focus.y, 2));
@@ -895,6 +902,7 @@ var App = {
     if (danger > 0.6 && Math.random() < 0.04) { gl.style.transform = 'translate(' + ((Math.random() - 0.5) * 20) + 'px,0)'; } else gl.style.transform = '';
     $('vign').style.opacity = danger > 0.05 ? Math.min(1, danger * (0.6 + D.scare * 0.5) * (0.8 + Math.sin(t * 10) * 0.2)).toFixed(2) : 0;
     this.danger = danger; this.st = st; this.car = car; this.row = row; this.isMon = amMon;
+    try { if (sn.ph === 'run' && st === 0 && !amMon && !this.jumpAt) { if (danger > 0.7) JumpRec.arm(danger); else JumpRec.idle(); } } catch (er) { }
     document.body.classList.toggle('monview', amMon);
     this.updateHud();
 
@@ -902,7 +910,7 @@ var App = {
       this.introShown = true;
       var fine = matchMedia('(pointer:fine)').matches;
       if (amMon) $('introOv').innerHTML = '<div class="intro-t">👹 ' + S.youAreMonster + '</div><div class="bsub">' + S.monIntroSub + '</div><div class="bsub">' + S.monHint + '</div><div class="bsub">' + (fine ? S.monCtrlDesk : S.monCtrlTouch) + '</div>';
-      else $('introOv').innerHTML = '<div class="intro-t">👹 ' + S.intro + '</div><div class="bsub">' + S.introSub + '</div>' + (sn.mp >= 0 ? '<div class="bsub">' + fmt(S.monsterIs, { name: esc(this.nameOf(sn.mp)) }) + '</div>' : '') + '<div class="bsub">' + (fine ? S.ctrlDesk : S.ctrlTouch) + '</div>';
+      else $('introOv').innerHTML = '<div class="intro-t">' + S.intro + '</div><div class="steps"><div class="step"><i>1</i><span>🗝️</span><b>' + S.step1 + '</b><small>' + S.stepHint1 + '</small></div><div class="step"><i>2</i><span>🕯️</span><b>' + S.step2 + '</b><small>' + S.stepHint2 + '</small></div><div class="step"><i>3</i><span>🚪</span><b>' + S.step3 + '</b><small>' + S.stepHint3 + '</small></div></div>' + (sn.mp >= 0 ? '<div class="bsub">' + fmt(S.monsterIs, { name: esc(this.nameOf(sn.mp)) }) + '</div>' : '') + '<div class="bsub">' + (fine ? S.ctrlDesk : S.ctrlTouch) + '</div>';
       $('introOv').classList.add('on'); Snd.fx('roar'); this.vibrate(200);
     }
     if (sn.ph !== 'intro') $('introOv').classList.remove('on');
@@ -977,6 +985,31 @@ var App = {
       ctx.beginPath(); ctx.moveTo(s * 0.9, 0); ctx.lineTo(-s * 0.55, -s * 0.6); ctx.lineTo(-s * 0.25, 0); ctx.lineTo(-s * 0.55, s * 0.6); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.restore();
     }
+  },
+
+  /* Зорилго + луужин: түлхүүр барьвал ширээ рүү, хаалга нээгдвэл хаалга руу заана */
+  updateObjective: function (w, sn, st, car, amMon, row) {
+    var el = $('objBar'); if (!el) return;
+    var show = sn.ph === 'run' && st === 0 && !amMon && this.me;
+    el.style.display = show ? '' : 'none';
+    var hidden = row && (row[4] >> 3) & 1;
+    document.body.classList.toggle('hiding', !!(show && hidden));
+    if (!show) return;
+    var tx = null, ty = null, label, stepN;
+    if (sn.go) { tx = w.gate.tx + 0.5; ty = w.gate.ty + 0.5; label = S.objGate; stepN = 3; }
+    else if (car) { var c = worldCenter(w.W); tx = c + 0.5; ty = worldCenter(w.H) + 0.5; label = S.objAltar; stepN = 2; }
+    else { label = S.objKeys + ' · ' + sn.off + '/' + w.need; stepN = 1; }
+    if (hidden) label = S.objHide;
+    var key = stepN + label;
+    if (this.objKey !== key) { this.objKey = key; $('objTxt').textContent = label; el.dataset.step = stepN; }
+    var cmp = $('objCmp');
+    if (tx == null) { cmp.style.display = 'none'; return; }
+    cmp.style.display = '';
+    var dx = tx - this.me.x, dy = ty - this.me.y, ang = Math.atan2(dy, dx) - this.yaw;
+    ang = Math.atan2(Math.sin(ang), Math.cos(ang));
+    cmp.querySelector('i').style.transform = 'rotate(' + (ang * 180 / Math.PI).toFixed(1) + 'deg)';
+    var dist = Math.round(Math.hypot(dx, dy) * 2);
+    if (this.objDist !== dist) { this.objDist = dist; cmp.querySelector('b').textContent = dist + 'м'; }
   },
 
   updateHud: function (force) {
@@ -1069,13 +1102,52 @@ var App = {
       '<div class="bsub">' + (res.win ? fmt(S.winSub, { n: res.esc.length }) : (res.why === 'time' ? S.timeUp : S.loseSub)) + '</div>';
     $('endOv').innerHTML = head +
       (rw ? '<div class="rewards"><span class="pill">🪙 ' + fmt(S.rewardCoins, { n: rw.coins }) + '</span><span class="pill">⭐ ' + fmt(S.rewardXp, { n: rw.xp }) + '</span><span class="pill">📈 ' + S.rating + ' ' + (rw.rating >= 0 ? '+' : '') + rw.rating + '</span></div>' : '') +
-      '<div class="results">' + rows + '</div><div class="row" style="gap:10px;margin-top:14px"><button class="btn ghost" id="eLeave">' + S.leave + '</button><button class="btn green" id="eAgain">' + (Net.mode === 'solo' ? S.playAgain : S.backToLobby) + '</button></div>';
+      (JumpRec.clip ? '<button class="btn red clipbtn" id="eClip">' + S.shareScare + '</button>' : '') + '<div class="results">' + rows + '</div><div class="row" style="gap:10px;margin-top:14px"><button class="btn ghost" id="eLeave">' + S.leave + '</button><button class="btn green" id="eAgain">' + (Net.mode === 'solo' ? S.playAgain : S.backToLobby) + '</button></div>';
     $('endOv').classList.add('on');
     $('eLeave').onclick = function () { self.leaveTable(); };
+    if ($('eClip')) $('eClip').onclick = function () { self.shareClip(); };
     $('eAgain').onclick = function () {
       $('endOv').classList.remove('on'); document.body.classList.remove('endon');
       if (tb.host && tb.meta.phase === 'play') { tb.endAt = Date.now(); }
       else if (tb.meta.phase === 'lobby') self.show('lobby'), self.renderLobby();
+    };
+  },
+
+  /* ---------- Jumpscare клип хуваалцах ---------- */
+  onClipReady: function () {
+    var self = this, b = $('clipFab');
+    if (b) { b.textContent = S.shareScare; b.classList.add('on'); b.onclick = function () { self.shareClip(); }; }
+    if ($('endOv').classList.contains('on') && !$('eClip')) {
+      var r = $('endOv').querySelector('.results');
+      if (r) { var x = document.createElement('button'); x.className = 'btn red clipbtn'; x.id = 'eClip'; x.textContent = S.shareScare; x.onclick = function () { self.shareClip(); }; r.parentNode.insertBefore(x, r); }
+    }
+  },
+  shareClip: function () {
+    var self = this, c = JumpRec.clip; if (!c) return;
+    var ext = /mp4/.test(c.type) ? 'mp4' : 'webm';
+    this.modal('<h3 class="noico">' + S.shareScareT + '</h3><video class="clipvid" src="' + c.url + '" autoplay loop playsinline controls></video>' +
+      '<div class="muted" style="margin:8px 0">' + S.shareScareSub + '</div>' +
+      '<div class="clip-acts"><button class="btn red" id="cScare">' + S.scareFriend + '</button><button class="btn" id="cShare">' + S.shareSave + '</button><button class="btn ghost" id="cClose">' + S.close + '</button></div>');
+    $('cClose').onclick = function () { self.closeModal(); };
+    $('cShare').onclick = function () {
+      var name = 'tiiren-jumpscare.' + ext, file = null;
+      try { file = new File([c.blob], name, { type: c.type.split(';')[0] }); } catch (e) { }
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: 'TIIREN', text: S.tauntText }).catch(function () { });
+      } else {
+        var a = document.createElement('a'); a.href = c.url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        self.toast(S.clipSaved, 'gold');
+      }
+    };
+    $('cScare').onclick = function () {
+      if (!self.embedded) { self.toast(S.inviteUnavailable, 'red'); return; }
+      Usion.game.invite({ maxPlayers: 8 }).then(function (r) {
+        if (!r || !r.success) return;
+        var ids = (r.invited || []).map(function (u) { return typeof u === 'string' ? u : (u && (u.id || u.userId)); }).filter(Boolean);
+        if (Usion.chat && Usion.chat.sendMessage) ids.slice(0, 5).forEach(function (id) { Usion.chat.sendMessage(id, S.tauntText).catch(function () { }); });
+        self.toast(S.invited, 'gold'); self.closeModal();
+        if (r.roomId) self.joinPrivate(r.roomId, r.invited || []);
+      }).catch(function () { });
     };
   },
 

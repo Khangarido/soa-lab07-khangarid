@@ -68,6 +68,15 @@ var Snd = {
         if (s.master) { var tm = s.ctx.currentTime; s.master.gain.cancelScheduledValues(tm); s.master.gain.setValueAtTime(0.0001, tm); s.master.gain.linearRampToValueAtTime(s.vol * 1.4, tm + 0.12); s.master.gain.setTargetAtTime(s.vol, tm + 1.3, 0.3); }
         s.noise(1.4, 1, 900, 0.12, 0.5); s.noise(1.1, 0.7, 2600, 0.15, 1.5); s.noise(0.6, 0.6, 180, 0.12, 0.7);
         s.tone(320, 1.2, 'sawtooth', 0.45, 0.12, null, 70); s.tone(470, 1, 'square', 0.2, 0.13, null, 110); s.tone(1250, 0.7, 'sawtooth', 0.12, 0.12, null, 900); s.tone(45, 1.4, 'sine', 0.7, 0.12); break;
+      case 'jumpscare':
+        // 90мс бүрэн чимээгүй → дараа нь гажуудсан давхар хашгираан + доод цохилт + чихэнд хадах чимээ
+        if (s.master) { var jt = s.ctx.currentTime; s.master.gain.cancelScheduledValues(jt); s.master.gain.setValueAtTime(0.0001, jt); s.master.gain.setValueAtTime(s.vol * 1.6, jt + 0.09); s.master.gain.setTargetAtTime(s.vol, jt + 1.6, 0.3); }
+        s.distScream(0.09);
+        s.noise(1.6, 1, 900, 0.09, 0.4); s.noise(1.2, 0.8, 3200, 0.1, 1.2); s.noise(0.5, 0.9, 120, 0.09, 0.6);
+        s.tone(38, 1.6, 'sine', 0.9, 0.09, null, 28); s.tone(60, 0.5, 'square', 0.4, 0.09, null, 30);
+        s.tone(2400, 1.4, 'sawtooth', 0.08, 0.12, null, 1800); s.tone(2550, 1.4, 'sawtooth', 0.08, 0.12, null, 1900);
+        s.vox(820, 1.3, 0.6, 300, [900, 1600, 3000], -0.3, false, 0.12); s.vox(610, 1.4, 0.5, 200, [700, 1300, 2600], 0.3, false, 0.18);
+        break;
       case 'creak': s.tone(180 + Math.random() * 120, 0.9, 'sawtooth', 0.025, 0, null, 120 + Math.random() * 60); s.noise(0.6, 0.03, 500, 0.1, 6); break;
       case 'whisper': s.whisper(); break;
       case 'howl':
@@ -105,6 +114,18 @@ var Snd = {
     if (pan != null && c.createStereoPanner) { var pn = c.createStereoPanner(); pn.pan.value = pan; out.connect(pn); out = pn; }
     out.connect(this.sfxG);
     o.start(t); vib.start(t); o.stop(t + dur + 0.05); vib.stop(t + dur + 0.05);
+  },
+  distScream: function (when) {
+    var c = this.ctx, t = c.currentTime + when, o = c.createOscillator(), o2 = c.createOscillator(), ws = c.createWaveShaper(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+    var curve = new Float32Array(1024); for (var i = 0; i < 1024; i++) { var x = i / 512 - 1; curve[i] = Math.tanh(x * 18); } ws.curve = curve;
+    o.type = 'sawtooth'; o2.type = 'square';
+    o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(260, t + 1.5);
+    o2.frequency.setValueAtTime(613, t); o2.frequency.exponentialRampToValueAtTime(180, t + 1.5);
+    lfo.frequency.value = 23; lg.gain.value = 120; lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.02); g.gain.setValueAtTime(0.35, t + 0.9); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+    var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 0.7;
+    o.connect(ws); o2.connect(ws); ws.connect(bp); bp.connect(g); g.connect(this.sfxG);
+    [o, o2, lfo].forEach(function (n) { n.start(t); n.stop(t + 1.7); });
   },
   thud: function (when, gain, pan) {
     var c = this.ctx, t = c.currentTime + when, o = c.createOscillator(), g = c.createGain();

@@ -36,7 +36,7 @@ var R3D = {
     if (!this.mats[k]) {
       o = o || {};
       var m = o.basic ? new THREE.MeshBasicMaterial({ color: c, fog: o.fog !== false }) :
-        new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+        new THREE.MeshLambertMaterial({ color: c, flatShading: !o.smooth });
       if (o.emissive) m.emissive = new THREE.Color(o.emissive);
       if (o.opacity != null) { m.transparent = true; m.opacity = o.opacity; m.depthWrite = false; }
       if (o.side) m.side = THREE.DoubleSide;
@@ -146,7 +146,7 @@ var R3D = {
     this.beaconG = this.beacon('#ffe58a'); this.beaconG.position.set(w.gate.x, 0, w.gate.y); this.beaconG.visible = false; sc.add(this.beaconG);
 
     this.items = {}; this.kids = {}; this.fx = [];
-    this.mon = H ? this.makeMangasHorror(D.scare) : this.makeMangas(D.scare); sc.add(this.mon); this.monSkin = 'm0';
+    this.mon = H ? this.makeMonster('m0') : this.makeMangas(D.scare); sc.add(this.mon); this.monSkin = 'm0';
     this.lanterns = []; this.dust = null;
     if (H) this.props(w, sc);
   },
@@ -372,14 +372,51 @@ var R3D = {
     var k = 'T' + c + kind; if (!this.mats[k]) this.mats[k] = new THREE.MeshLambertMaterial({ map: this.clothTex(c, kind) });
     return this.mats[k];
   },
+  faceTex: function (skinHex, hairHex, girl, seed) {
+    this._ft = this._ft || {};
+    var key = skinHex + hairHex + girl + seed; if (this._ft[key]) return this._ft[key];
+    var W = 256, H = 128, cv = document.createElement('canvas'); cv.width = W; cv.height = H; var x = cv.getContext('2d'), R = this.rnd(seed * 131 + 7);
+    var sk = new THREE.Color(skinHex), dk = sk.clone().multiplyScalar(0.72), lt = sk.clone().lerp(new THREE.Color('#ffffff'), 0.12);
+    x.fillStyle = '#' + sk.getHexString(); x.fillRect(0, 0, W, H);
+    var cx = 64; // нүүрний төв (u = 0.25)
+    var gr = x.createRadialGradient(cx, 70, 4, cx, 70, 60); gr.addColorStop(0, '#' + lt.getHexString()); gr.addColorStop(1, '#' + dk.getHexString()); x.fillStyle = gr; x.fillRect(0, 0, W, H);
+    // нүдний хонхорхой, ядарсан хар хүрээ
+    [-1, 1].forEach(function (sx) {
+      var ex = cx + sx * 13, ey = 60;
+      var sh = x.createRadialGradient(ex, ey + 1, 1, ex, ey + 1, 11); sh.addColorStop(0, 'rgba(60,20,30,0.55)'); sh.addColorStop(1, 'rgba(60,20,30,0)'); x.fillStyle = sh; x.fillRect(ex - 12, ey - 12, 24, 24);
+      x.fillStyle = '#e4ddd2'; x.beginPath(); x.ellipse(ex, ey, 5.5, 3.2, 0, 0, 7); x.fill();
+      var ir = ['#3a2414', '#2a3a4a', '#2a3a20', '#1a1410'][Math.floor(R() * 4)];
+      x.fillStyle = ir; x.beginPath(); x.arc(ex + sx * 0.5, ey, 2.7, 0, 7); x.fill();
+      x.fillStyle = '#050304'; x.beginPath(); x.arc(ex + sx * 0.5, ey, 1.4, 0, 7); x.fill();
+      x.fillStyle = 'rgba(255,255,255,0.9)'; x.fillRect(ex + sx * 0.5 - 1.6, ey - 1.6, 1.2, 1.2);
+      x.strokeStyle = 'rgba(30,15,15,0.85)'; x.lineWidth = girl ? 1.8 : 1.2; x.beginPath(); x.ellipse(ex, ey, 5.8, 3.4, 0, Math.PI * 1.05, Math.PI * 1.95); x.stroke();
+      if (girl) { for (var l = 0; l < 4; l++) { x.beginPath(); x.moveTo(ex - 4 + l * 2.6, ey - 3); x.lineTo(ex - 5 + l * 2.8, ey - 5.5); x.stroke(); } }
+      // хөмсөг (санаа зовсон)
+      x.strokeStyle = hairHex; x.lineWidth = girl ? 1.6 : 2.4; x.beginPath(); x.moveTo(ex - sx * 6, ey - 6); x.quadraticCurveTo(ex, ey - 9.5, ex + sx * 6, ey - 8); x.stroke();
+    });
+    // хамар
+    x.strokeStyle = 'rgba(70,35,30,0.45)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(cx - 1, 62); x.lineTo(cx - 3, 74); x.lineTo(cx + 2, 76); x.stroke();
+    x.fillStyle = 'rgba(60,25,25,0.4)'; x.fillRect(cx - 4, 75, 2, 1.5); x.fillRect(cx + 2, 75, 2, 1.5);
+    // ам: бага зэрэг ангайсан, айсан
+    x.fillStyle = girl ? '#7a3236' : '#6a3a34'; x.beginPath(); x.ellipse(cx, 86, 6.5, 2.2, 0, 0, 7); x.fill();
+    x.fillStyle = '#1a0606'; x.beginPath(); x.ellipse(cx, 86.3, 4.5, 1.1, 0, 0, 7); x.fill();
+    // шороо, шарх, цус
+    for (var i = 0; i < 6; i++) { x.fillStyle = 'rgba(50,35,25,' + (0.08 + R() * 0.15) + ')'; x.beginPath(); x.ellipse(cx + (R() - 0.5) * 50, 50 + R() * 50, 3 + R() * 6, 2 + R() * 4, R() * 3, 0, 7); x.fill(); }
+    x.strokeStyle = 'rgba(120,10,10,0.8)'; x.lineWidth = 1; var scx = cx + (R() < 0.5 ? -20 : 18), scy = 50 + R() * 12; x.beginPath(); x.moveTo(scx, scy); x.lineTo(scx + 6, scy + 5); x.stroke(); x.beginPath(); x.moveTo(scx + 2, scy - 1); x.lineTo(scx + 7, scy + 3); x.stroke();
+    if (R() < 0.6) { x.fillStyle = 'rgba(110,8,8,0.75)'; x.fillRect(cx + 9, 76, 1.5, 10 + R() * 12); }
+    if (!girl && R() < 0.5) { x.fillStyle = 'rgba(30,25,22,0.18)'; x.beginPath(); x.ellipse(cx, 92, 18, 9, 0, 0, Math.PI); x.fill(); } // сахал хусаагүй
+    var t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    return (this._ft[key] = t);
+  },
   makeKid: function (look) {
     var T = THREE, L = lookOf(look), g = new T.Group(), self = this, U = g.userData;
     var body = new T.Group(); g.add(body); U.body = body;
     var girl = L.g === 'f', SD = suitDeel(L);
     var dim = function (c, k) { var col = new T.Color(c); var hsl = {}; col.getHSL(hsl); col.setHSL(hsl.h, hsl.s * 0.6, Math.min(0.42, hsl.l * (k || 0.7))); return '#' + col.getHexString(); };
     var topC = dim(SD.c), trimC = dim(SD.t, 0.6), jeansC = L.suit === 'u0' ? '#1e2430' : dim(SD.c, 0.5), shoeC = '#141210';
-    var skinCol = new T.Color(L.skin).lerp(new T.Color('#b8b0a8'), 0.25), skin = this.mat('#' + skinCol.getHexString());
-    var cyl = function (r1, r2, len, m, seg) { var geo = new T.CylinderGeometry(r1, r2, len, seg || 7); geo.translate(0, -len / 2, 0); return new T.Mesh(geo, m); };
+    var skinCol = new T.Color(L.skin).lerp(new T.Color('#b8b0a8'), 0.25), skinHex = '#' + skinCol.getHexString(), skin = this.mat(skinHex, { smooth: 1 });
+    var fseed = (JSON.stringify(look || {}).length * 17 + (L.hair || '').charCodeAt(1) * 31) | 0;
+    var cyl = function (r1, r2, len, m, seg) { var geo = new T.CylinderGeometry(r1, r2, len, seg || 12); geo.translate(0, -len / 2, 0); return new T.Mesh(geo, m); };
     var topM = this.tmat(topC, 'top'), sleeveM = this.tmat(topC, 'sl'), jeansM = this.tmat(jeansC, 'jeans');
     // Хөл
     U.legs = []; U.shins = [];
@@ -394,19 +431,25 @@ var R3D = {
     var pelvis = new T.Mesh(new T.BoxGeometry(girl ? 0.19 : 0.17, 0.09, 0.11), jeansM); pelvis.position.y = 0.48; body.add(pelvis);
     var belt = new T.Mesh(new T.BoxGeometry(girl ? 0.195 : 0.175, 0.02, 0.115), this.mat('#151210')); belt.position.y = 0.52; body.add(belt);
     // Их бие (хүрэм)
-    var torso = new T.Mesh(new T.CylinderGeometry(girl ? 0.115 : 0.135, girl ? 0.095 : 0.11, 0.3, 10), topM); torso.scale.z = 0.62; torso.position.y = 0.68; body.add(torso);
+    var torso = new T.Mesh(new T.CylinderGeometry(girl ? 0.115 : 0.135, girl ? 0.095 : 0.11, 0.3, 16, 3), topM); torso.scale.z = 0.62; torso.position.y = 0.68; body.add(torso); U.torso = torso;
     var hem = new T.Mesh(new T.CylinderGeometry(girl ? 0.098 : 0.113, girl ? 0.1 : 0.115, 0.04, 10), this.mat(trimC)); hem.scale.z = 0.64; hem.position.y = 0.54; body.add(hem);
-    var collar = new T.Mesh(new T.TorusGeometry(0.05, 0.018, 5, 10), this.mat(trimC)); collar.rotation.x = Math.PI / 2; collar.position.y = 0.83; body.add(collar);
+    var collar = new T.Mesh(new T.TorusGeometry(0.045, 0.012, 6, 14), this.mat(trimC, { smooth: 1 })); collar.rotation.x = Math.PI / 2; collar.position.y = 0.83; body.add(collar);
+    var zip = new T.Mesh(new T.BoxGeometry(0.006, 0.27, 0.004), this.mat('#8a8a80')); zip.position.set(0, 0.68, girl ? 0.064 : 0.072); body.add(zip);
+    [-1, 1].forEach(function (sx) { var pk = new T.Mesh(new T.BoxGeometry(0.05, 0.035, 0.006), self.mat(trimC)); pk.position.set(sx * 0.055, 0.58, girl ? 0.062 : 0.07); pk.rotation.y = sx * 0.25; body.add(pk); });
+    if (L.suit === 'u0' && L.hat !== 'n3') { var hb = new T.Mesh(new T.TorusGeometry(0.06, 0.025, 6, 12, Math.PI), topM); hb.position.set(0, 0.83, -0.035); hb.rotation.set(-0.3, 0, 0); body.add(hb); }
     // гар
     U.arms = [];
     [-1, 1].forEach(function (sx) {
       var sh = new T.Group(); sh.position.set(sx * (girl ? 0.13 : 0.15), 0.8, 0); body.add(sh);
-      var ball = new T.Mesh(new T.SphereGeometry(0.042, 7, 5), sleeveM); sh.add(ball);
+      var ball = new T.Mesh(new T.SphereGeometry(0.042, 12, 8), sleeveM); sh.add(ball);
       var up = cyl(0.038, 0.032, 0.2, sleeveM); up.rotation.z = sx * 0.08; sh.add(up);
       var el = new T.Group(); el.position.set(sx * 0.016, -0.19, 0); sh.add(el); sh.userData.el = el;
       el.add(cyl(0.031, 0.026, 0.17, sleeveM));
       var cuff = new T.Mesh(new T.CylinderGeometry(0.028, 0.028, 0.02, 7), self.mat(trimC)); cuff.position.y = -0.165; el.add(cuff);
-      var hand = new T.Mesh(new T.SphereGeometry(0.026, 6, 5), skin); hand.scale.set(0.9, 1.2, 0.7); hand.position.y = -0.2; el.add(hand);
+      var hand = new T.Group(); hand.position.y = -0.19; el.add(hand);
+      var palm = new T.Mesh(new T.BoxGeometry(0.036, 0.04, 0.016), skin); palm.position.y = -0.018; hand.add(palm);
+      for (var fi = 0; fi < 4; fi++) { var fg = new T.Mesh(new T.CylinderGeometry(0.0045, 0.004, 0.026, 5), skin); fg.position.set(-0.013 + fi * 0.0087, -0.05, 0.002); fg.rotation.x = 0.25; hand.add(fg); }
+      var th = new T.Mesh(new T.CylinderGeometry(0.005, 0.0045, 0.022, 5), skin); th.position.set(-sx * 0.02, -0.025, 0.008); th.rotation.z = sx * 0.7; hand.add(th);
       sh.userData.hand = hand;
       U.arms.push(sh);
     });
@@ -420,22 +463,21 @@ var R3D = {
     // Хүзүү, толгой
     var neck = cyl(0.03, 0.034, 0.06, skin); neck.position.y = 0.87; body.add(neck);
     var head = new T.Group(); head.position.y = 0.92; body.add(head); U.head = head;
-    var skull = new T.Mesh(new T.SphereGeometry(0.072, 12, 10), skin); skull.scale.set(0.88, 1.08, 0.95); skull.position.y = 0.01; head.add(skull);
-    var jaw = new T.Mesh(new T.SphereGeometry(0.05, 8, 6), skin); jaw.scale.set(1, 0.8, 1); jaw.position.set(0, -0.035, 0.012); head.add(jaw);
+    var faceM = new T.MeshLambertMaterial({ map: this.faceTex(skinHex, L.hairC, girl, fseed) });
+    var skull = new T.Mesh(new T.SphereGeometry(0.072, 24, 18), faceM); skull.scale.set(0.86, 1.1, 0.95); skull.position.y = 0.01; head.add(skull);
+    var jaw = new T.Mesh(new T.SphereGeometry(0.048, 14, 10, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55), skin); jaw.scale.set(girl ? 0.95 : 1.05, 0.9, 0.95); jaw.position.set(0, -0.012, 0.0); head.add(jaw);
     [-1, 1].forEach(function (sx) {
-      var ear = new T.Mesh(new T.SphereGeometry(0.016, 5, 4), skin); ear.scale.set(0.5, 1, 0.8); ear.position.set(sx * 0.064, 0.005, 0); head.add(ear);
-      var wht = new T.Mesh(new T.SphereGeometry(0.011, 6, 4), self.mat('#d8d2c8')); wht.scale.set(1.3, 0.8, 0.5); wht.position.set(sx * 0.024, 0.016, 0.06); head.add(wht);
-      var iris = new T.Mesh(new T.SphereGeometry(0.0055, 5, 4), self.mat('#120c0a', { basic: 1 })); iris.position.set(sx * 0.024, 0.016, 0.066); head.add(iris);
-      var bag = new T.Mesh(new T.BoxGeometry(0.022, 0.006, 0.004), self.mat('#5a3a3a', { opacity: 0.6 })); bag.position.set(sx * 0.024, 0.003, 0.064); head.add(bag);
-      var brow = new T.Mesh(new T.BoxGeometry(0.026, 0.006, 0.006), self.mat(L.hairC)); brow.position.set(sx * 0.024, 0.033, 0.064); brow.rotation.z = sx * -0.25; head.add(brow);
-      if (girl) { var lash = new T.Mesh(new T.BoxGeometry(0.026, 0.004, 0.004), self.mat('#0a0808')); lash.position.set(sx * 0.025, 0.024, 0.066); head.add(lash); }
+      var ear = new T.Mesh(new T.SphereGeometry(0.016, 8, 6), skin); ear.scale.set(0.45, 1, 0.8); ear.position.set(sx * 0.062, 0.005, -0.004); head.add(ear);
     });
-    var nose = new T.Mesh(new T.BoxGeometry(0.014, 0.024, 0.016), skin); nose.position.set(0, 0.0, 0.07); head.add(nose);
-    var mouth = new T.Mesh(new T.BoxGeometry(0.026, 0.006, 0.004), this.mat('#4a1e1e')); mouth.position.set(0, -0.03, 0.064); head.add(mouth);
-    var cut = new T.Mesh(new T.BoxGeometry(0.004, 0.02, 0.003), this.mat('#7a0a0a')); cut.position.set(0.04, 0.03, 0.058); cut.rotation.z = 0.5; head.add(cut);
+    var nose = new T.Mesh(new T.SphereGeometry(0.012, 10, 8), skin); nose.scale.set(0.6, 1.1, 0.8); nose.position.set(0, -0.004, 0.064); head.add(nose);
     // Үс
-    var hairM = this.mat(L.hairC);
-    var cap = new T.Mesh(new T.SphereGeometry(0.076, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.52), hairM); cap.scale.set(0.92, 1.05, 1); cap.position.set(0, 0.018, -0.006); cap.rotation.x = -0.3; head.add(cap);
+    var hairM = this.mat(L.hairC, { smooth: 1 });
+    var cap = new T.Mesh(new T.SphereGeometry(0.077, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hairM); cap.scale.set(0.95, 1.12, 1.04); cap.position.set(0, 0.016, -0.012); cap.rotation.x = -0.62; head.add(cap);
+    var nape = new T.Mesh(new T.SphereGeometry(0.07, 14, 10, 0, Math.PI * 2, Math.PI * 0.35, Math.PI * 0.4), hairM); nape.scale.set(0.95, 1, 0.9); nape.position.set(0, 0.005, -0.018); nape.rotation.x = 0.9; head.add(nape);
+    // үсний ширхэгүүд (санасан чигээрээ замбараагүй)
+    for (var hk = 0; hk < 9; hk++) { var ha = -2.2 + hk * 0.55, lk = new T.Mesh(new T.SphereGeometry(0.028, 8, 6), hairM); lk.scale.set(0.6, 0.4, 1.0); lk.position.set(Math.sin(ha) * 0.052, 0.055 + Math.cos(hk * 1.7) * 0.008, Math.cos(ha) * 0.045 - 0.015); lk.rotation.set(0.3, ha, (hk % 3 - 1) * 0.3); head.add(lk); }
+    // унжсан урд үс
+    var fr = new T.Mesh(new T.SphereGeometry(0.03, 10, 6), hairM); fr.scale.set(girl ? 1.9 : 1.4, 0.5, 0.7); fr.position.set(girl ? 0 : 0.012, 0.057, 0.05); fr.rotation.set(-0.2, 0, girl ? 0 : -0.3); head.add(fr);
     if (girl) {
       var back = new T.Mesh(new T.BoxGeometry(0.13, L.hair === 'h1' ? 0.2 : 0.12, 0.04), hairM); back.position.set(0, L.hair === 'h1' ? -0.06 : -0.02, -0.05); head.add(back);
       [-1, 1].forEach(function (sx) { var side = new T.Mesh(new T.BoxGeometry(0.02, 0.13, 0.06), hairM); side.position.set(sx * 0.064, -0.02, 0.0); head.add(side); });
@@ -1085,7 +1127,7 @@ var R3D = {
 
     // Хүүхдүүд
     var seenK = {};
-    sn.P.forEach(function (r) {
+    sn.P.forEach(function (r, ri) {
       var s = r[0], fl = r[4], stt = fl & 3; seenK[s] = 1;
       var lookKey = JSON.stringify(v.look(s)) + v.names(s);
       var k = self.kids[s];
@@ -1105,15 +1147,23 @@ var R3D = {
       k.rotation.y = -(p.d || 0) + Math.PI / 2;
       var body = k.userData.body;
       body.visible = !ghost; k.userData.ghost.visible = ghost; k.userData.shadow.visible = !ghost;
-      var KU = k.userData, wk = Math.sin(t * 9 + s), scared = sn.m && Math.pow(sn.m[0] - p.x, 2) + Math.pow(sn.m[1] - p.y, 2) < 16;
-      body.position.y = moving ? Math.abs(wk) * 0.02 : Math.sin(t * 1.6 + s) * 0.003;
-      body.rotation.x = moving ? 0.12 : (hidden ? 0.3 : 0);
+      var KU = k.userData, hpv = sn.hp ? sn.hp[ri] : 100, hurt = hpv != null && hpv <= 50, wk = Math.sin(t * (hurt ? 7 : 9) + s);
+      var mdx = sn.m ? sn.m[0] - p.x : 99, mdy = sn.m ? sn.m[1] - p.y : 99, scared = mdx * mdx + mdy * mdy < 16;
+      // хүнд бэртсэн бол доголно, нуугдвал тонгойно, амьсгална
+      var limp = hurt && moving ? Math.max(0, Math.sin(t * 7 + s)) * 0.035 : 0;
+      body.position.y = (moving ? Math.abs(wk) * 0.02 : Math.sin(t * 1.6 + s) * 0.003) - limp - (hidden ? 0.12 : 0);
+      body.rotation.x = moving ? (hurt ? 0.2 : 0.12) : (hidden ? 0.35 : (hurt ? 0.12 : 0));
+      body.rotation.z = hurt && moving ? Math.sin(t * 7 + s) * 0.06 : 0;
+      if (KU.torso) { var br = 1 + Math.sin(t * (scared ? 6 : 2.2) + s) * (scared ? 0.03 : 0.015); KU.torso.scale.set(br, 1, 0.62 * br); }
       KU.legs[0].rotation.x = moving ? wk * 0.6 : 0; KU.legs[1].rotation.x = moving ? -wk * 0.6 : 0;
       KU.shins[0].rotation.x = moving ? Math.max(0, -wk) * 0.8 : 0; KU.shins[1].rotation.x = moving ? Math.max(0, wk) * 0.8 : 0;
       KU.arms[0].rotation.x = moving ? -wk * 0.5 : 0.05; KU.arms[0].userData.el.rotation.x = moving ? -0.4 : -0.15;
       // баруун гар чийдэнгээ урагш барина, айсан үед чичирнэ
       KU.arms[1].rotation.x = -0.85 + (scared ? Math.sin(t * 40 + s) * 0.04 : 0) + (moving ? wk * 0.05 : 0); KU.arms[1].userData.el.rotation.x = -0.55; KU.flash.rotation.x = 1.35;
-      KU.head.rotation.y = scared ? Math.sin(t * 3 + s) * 0.5 : Math.sin(t * 0.7 + s) * 0.25;
+      // мангас ойрхон бол толгойгоо мангас руу эргүүлнэ
+      if (scared) { var wantY = Math.atan2(mdx, mdy) - k.rotation.y; wantY = Math.atan2(Math.sin(wantY), Math.cos(wantY)); KU.head.rotation.y = Math.max(-1.1, Math.min(1.1, wantY)) + Math.sin(t * 30 + s) * 0.02; }
+      else KU.head.rotation.y = Math.sin(t * 0.7 + s) * 0.35 + (Math.sin(t * 0.23 + s * 3) > 0.92 ? 0.7 : 0);
+      KU.head.rotation.x = hurt ? 0.15 : 0;
       KU.beam.visible = !hidden && !ghost;
       k.userData.carry.visible = !!((fl >> 2) & 1);
       if (k.userData.pet) { k.userData.pet.visible = !ghost; self.animPet(k.userData.pet, t, moving, s); }
@@ -1224,6 +1274,7 @@ var R3D = {
 
     // Камер
     var c = this.cam, D = this.D, fx, fz, ey;
+    if (!v.jump && this._jfov) { this._jfov = 0; c.fov = W > H ? 70 : 82; c.updateProjectionMatrix(); }
     if (v.jump) {
       // Гэнэтийн айдас: мангас нүүр лүү чинь үсэрнэ
       var jd = sn.m[3] || 0, jk = Math.min(1, v.jump);
@@ -1234,15 +1285,21 @@ var R3D = {
       if (mon.userData.horror) {
         // Төв толгой руу ойртож, эрүү нь ангайна
         var U2 = mon.userData;
-        U2.torso.rotation.x = 0.9; U2.heads.forEach(function (h) { h.rotation.set(-0.2, 0, 0); });
-        U2.jaws.forEach(function (j) { j.rotation.x = 0.75 + Math.sin(Date.now() / 40) * 0.1; });
-        U2.arms.forEach(function (a, i) { a.rotation.x = -1.6; a.rotation.z = (i ? -1 : 1) * 0.6; });
-        U2.eyes.forEach(function (e) { e.scale.setScalar(1.8); });
+        // 0–90мс харанхуй, дараа нь нүүр 120мс-д камер руу шидэгдэж, хүчтэй чичирч, толгой нь гэнэт мушгирна
+        var tms = v.jump * 1800, after = Math.max(0, tms - 90);
+        U2.torso.rotation.x = 0.95;
+        U2.heads.forEach(function (h) { if (Math.random() < 0.35) h.rotation.set(-0.2 + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.9); });
+        U2.jaws.forEach(function (j) { j.rotation.x = 0.55 + Math.abs(Math.sin(Date.now() / 28)) * 0.5; });
+        U2.arms.forEach(function (a, i) { var sx = i % 2 ? 1 : -1; a.rotation.x = -1.25 + Math.sin(Date.now() / 35 + i) * 0.12; a.rotation.z = sx * (1.25 + Math.sin(Date.now() / 50 + i) * 0.08); a.rotation.y = 0; if (a.userData.el) a.userData.el.rotation.x = -0.9; a.userData.fingers.forEach(function (f) { f.rotation.x = 0.9 + Math.random() * 0.3; }); });
+        U2.eyes.forEach(function (e) { e.scale.setScalar(1.6 + Math.random() * 0.6); });
         mon.updateMatrixWorld(true);
         var hp = new T.Vector3(); (U2.heads[1] || U2.heads[0]).getWorldPosition(hp);
-        var dist = 0.95 - jk * 0.6;
-        c.position.set(hp.x + Math.cos(jd) * dist + (Math.random() - 0.5) * sh * 2, hp.y - 0.05 + (Math.random() - 0.5) * sh * 2, hp.z + Math.sin(jd) * dist + (Math.random() - 0.5) * sh * 2);
-        c.lookAt(hp.x, hp.y - 0.04, hp.z);
+        var dist = (this.JDF || 0.32) * (U2.base || 1) + 0.9 * Math.exp(-after / 45);
+        sh = (after < 500 ? 0.05 : 0.025) * (1 - jk * 0.4);
+        c.position.set(hp.x + Math.cos(jd) * dist + (Math.random() - 0.5) * sh * 2, hp.y - 0.06 + (Math.random() - 0.5) * sh * 2, hp.z + Math.sin(jd) * dist + (Math.random() - 0.5) * sh * 2);
+        c.lookAt(hp.x + (Math.random() - 0.5) * sh, hp.y - 0.04, hp.z);
+        c.rotation.z += (Math.random() - 0.5) * 0.12;
+        c.fov = 52 + Math.random() * 6; c.updateProjectionMatrix(); this._jfov = 1;
       } else {
         c.position.set(jx + (Math.random() - 0.5) * sh, 0.85 + (Math.random() - 0.5) * sh, jz + (Math.random() - 0.5) * sh);
         c.lookAt(sn.m[0], 0.95 * mon.userData.base, sn.m[1]);
@@ -1251,7 +1308,7 @@ var R3D = {
       this.spot.position.copy(c.position); this.spot.target.position.set(sn.m[0], 0.9, sn.m[1]);
       this.lamp.position.set(c.position.x, 0.2, c.position.z); this.lamp.color.set('#ff2a10');
       var fl = Math.random() < 0.3 ? 0.4 : 1; this.spot.intensity = (mon.userData.horror ? 2.5 : 9) * fl; this.lamp.intensity = 2.5;
-      this.r.render(this.scene, c);
+      this.r.render(this.scene, c); if (this.after) this.after(this.r.domElement);
       return;
     }
     if (!v.tps) {
@@ -1295,6 +1352,6 @@ var R3D = {
       if (this.fpc) this.fpc.visible = false;
       this.lamp.distance = this.lamp.userData.d0;
     }
-    this.r.render(this.scene, c);
+    this.r.render(this.scene, c); if (this.after) this.after(this.r.domElement);
   }
 };
