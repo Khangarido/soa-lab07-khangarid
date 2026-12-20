@@ -14,6 +14,7 @@ function filterBad(t) {
   return out;
 }
 
+var HEART_SVG = '<svg viewBox="0 0 24 22"><path d="M12 21.5 10.3 20C4.4 14.7.5 11.2.5 6.9.5 3.4 3.2.7 6.7.7c2 0 3.9.9 5.3 2.4C13.4 1.6 15.3.7 17.3.7c3.5 0 6.2 2.7 6.2 6.2 0 4.3-3.9 7.8-9.8 13.1L12 21.5z"/></svg>';
 var App = {
   embedded: false, scr: 'home', prevScr: [], table: null, chat: [], chatTab: 'all', localInput: null,
   me: null, keys: {}, joy: { on: false }, disp: {}, mdisp: null, mapC: null, mapKey: '', fogC: null,
@@ -349,14 +350,15 @@ var App = {
     this.enterTable(t);
     this.renderLobby();
     t.sendOthers('jn', { prof: this.myProfile() });
-    setTimeout(function () {
-      if (self.table === t && !t.me() && (t.meta.spect || []).indexOf(Net.me) < 0) {
-        t.sendOthers('jn', { prof: self.myProfile() });
-        setTimeout(function () {
-          if (self.table === t && !t.me() && (t.meta.spect || []).indexOf(Net.me) < 0) { self.toast(S.tableGone, 'red'); self.leaveTable(); }
-        }, 3500);
-      }
-    }, 3000);
+    // Хост удаан хариулж болно (утас нь түр зогссон г.м.): 15 секунд тэвчээртэй хүлээнэ
+    var tries = 0;
+    var retry = function () {
+      if (self.table !== t || t.me() || (t.meta.spect || []).indexOf(Net.me) >= 0) return;
+      if (++tries <= 5) { t.sendOthers('jn', { prof: self.myProfile() }); setTimeout(retry, 3000); return; }
+      if (Dir.tables[id]) { tries = 2; setTimeout(retry, 3000); return; } // ширээ байсаар байна → дахиад хүлээнэ
+      self.toast(S.tableGone, 'red'); self.leaveTable();
+    };
+    setTimeout(retry, 3000);
   },
   enterTable: function (t) {
     this.table = t; this.chat = []; this.unread = 0; this.endShown = false; this.introShown = false;
@@ -689,7 +691,13 @@ var App = {
           if (this.me && t.snap) { var ha = Math.atan2(t.snap.m[1] - this.me.y, t.snap.m[0] - this.me.x) - this.yaw; var hd = $('hitDir'); hd.style.transform = 'rotate(' + (ha * 180 / Math.PI + 90).toFixed(0) + 'deg)'; hd.classList.remove('on'); void hd.offsetWidth; hd.classList.add('on'); }
           var bo = $('bloodOv'); bo.classList.remove('on'); void bo.offsetWidth; bo.classList.add('on');
           document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake');
-          this.toast(fmt(S.youHurt, { hp: e[2] }), 'red');
+          var hn = diffOf(w ? w.diff : 0).hearts || 3; this.toast(fmt(S.youHurt, { hp: Math.max(0, Math.floor(e[2] / (100 / hn) + 0.01)) }), 'red');
+          // ойрхон тулгарах бүрт богино jumpscare: мангасын нүүр 0.65 сек
+          if (w && diffOf(w.diff).scare > 0 && !this.jumpAt) {
+            var me2 = this; this.jumpAt = Date.now(); Snd.fx('sting'); Snd.fx('slam'); this.vibrate([0, 80, 40, 220]);
+            $('jumpOv').classList.remove('on'); void $('jumpOv').offsetWidth; $('jumpOv').classList.add('on');
+            clearTimeout(this.miniJT); this.miniJT = setTimeout(function () { me2.jumpAt = 0; $('jumpOv').classList.remove('on'); }, 650);
+          }
         } else if (this.amMon()) { Snd.fx('roar'); this.vibrate(60); this.toast(fmt(S.youHit, { name: this.nameOf(e[1]) }), 'red'); }
         else if (this.me && t.snap) { var hdx = t.snap.m[0] - this.me.x, hdy = t.snap.m[1] - this.me.y; if (hdx * hdx + hdy * hdy < 144) Snd.fx('farScream'); }
         break;
@@ -973,6 +981,11 @@ var App = {
     }
     var ctx = c.getContext('2d');
     ctx.clearRect(0, 0, px, px);
+    // Том газрын зураг: тоглогчийг дагаж 17×17 нүдийг томруулж харуулна
+    var VIEW = Math.min(w.W, 17), k = w.W / VIEW, ox = 0, oy = 0;
+    if (me && VIEW < w.W) { ox = Math.max(0, Math.min(w.W - VIEW, me.x - VIEW / 2)); oy = Math.max(0, Math.min(w.H - VIEW, me.y - VIEW / 2)); }
+    ctx.fillStyle = 'rgba(8,10,24,0.95)'; ctx.fillRect(0, 0, px, px);
+    ctx.save(); ctx.scale(k, k); ctx.translate(-ox * s, -oy * s);
     if (mode === 2) {
       // Зөвхөн явж үзсэн газраа харуулна
       if (this.expSeed !== w.seed || !this.expC || this.expC.width !== px) {
@@ -995,11 +1008,11 @@ var App = {
       ctx.beginPath(); ctx.arc(me.x * s, me.y * s, s * 4.5, 0, 7); ctx.clip();
       ctx.drawImage(this.miniBase, 0, 0); ctx.restore();
     } else ctx.drawImage(this.miniBase, 0, 0);
-    if (sn.go) { ctx.fillStyle = '#ffe58a'; ctx.fillRect(w.gate.tx * s - s * 0.3, w.gate.ty * s - s * 0.3, s * 1.6, s * 1.6); }
+    if (sn.go || amMon || w.diff === 0) { ctx.fillStyle = sn.go ? '#ffe58a' : 'rgba(255,229,138,0.45)'; ctx.fillRect(w.gate.tx * s - s * 0.3, w.gate.ty * s - s * 0.3, s * 1.6, s * 1.6); }
     var self = this;
     if (!amMon && me) sn.it.forEach(function (it) {
-      if (it[3] !== 'a') return; var dd = Math.pow(it[1] - me.x, 2) + Math.pow(it[2] - me.y, 2); if (dd > 36) return;
-      ctx.fillStyle = 'rgba(150,215,255,' + (0.35 + 0.35 * Math.sin(Date.now() / 200)) * (1 - dd / 36) + ')'; ctx.beginPath(); ctx.arc(it[1] * s, it[2] * s, s * 0.55, 0, 7); ctx.fill();
+      if (it[3] !== 'a') return; var dd = Math.pow(it[1] - me.x, 2) + Math.pow(it[2] - me.y, 2), KR = w.diff === 0 ? 81 : 36; if (dd > KR) return;
+      ctx.fillStyle = 'rgba(150,215,255,' + (0.35 + 0.35 * Math.sin(Date.now() / 200)) * (1 - dd / KR * 0.7) + ')'; ctx.beginPath(); ctx.arc(it[1] * s, it[2] * s, s * 0.6, 0, 7); ctx.fill();
     });
     sn.P.forEach(function (r) {
       if (r[0] === seat || (r[4] & 3) === 2) return;
@@ -1012,10 +1025,15 @@ var App = {
       ctx.fillStyle = (r[4] & 3) === 1 ? 'rgba(200,230,255,0.8)' : SEAT_COLORS[r[0]];
       ctx.beginPath(); ctx.arc(p.x * s, p.y * s, s * 0.45, 0, 7); ctx.fill();
     });
+    ctx.restore();
     if (me) {
-      ctx.save(); ctx.translate(me.x * s, me.y * s); ctx.rotate(this.yaw);
-      ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1, s * 0.15);
-      ctx.beginPath(); ctx.moveTo(s * 0.9, 0); ctx.lineTo(-s * 0.55, -s * 0.6); ctx.lineTo(-s * 0.25, 0); ctx.lineTo(-s * 0.55, s * 0.6); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Би: тод шар сум + анивчих цагираг (газрын зургийн хэмжээнээс үл хамаарна)
+      var L = px * 0.055, mxp = (me.x - ox) * s * k, myp = (me.y - oy) * s * k, pu = 0.5 + 0.5 * Math.sin(Date.now() / 220);
+      ctx.strokeStyle = 'rgba(255,214,64,' + (0.35 + 0.45 * pu) + ')'; ctx.lineWidth = Math.max(1.5, L * 0.18);
+      ctx.beginPath(); ctx.arc(mxp, myp, L * (1.25 + 0.35 * pu), 0, 7); ctx.stroke();
+      ctx.save(); ctx.translate(mxp, myp); ctx.rotate(this.yaw);
+      ctx.fillStyle = '#ffd640'; ctx.strokeStyle = '#000'; ctx.lineWidth = Math.max(1, L * 0.16);
+      ctx.beginPath(); ctx.moveTo(L * 1.1, 0); ctx.lineTo(-L * 0.7, -L * 0.75); ctx.lineTo(-L * 0.3, 0); ctx.lineTo(-L * 0.7, L * 0.75); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.restore();
     }
   },
@@ -1031,7 +1049,13 @@ var App = {
     var tx = null, ty = null, label, stepN;
     if (sn.go) { tx = w.gate.tx + 0.5; ty = w.gate.ty + 0.5; label = S.objGate; stepN = 3; }
     else if (car) { var c = worldCenter(w.W); tx = c + 0.5; ty = worldCenter(w.H) + 0.5; label = S.objAltar; stepN = 2; }
-    else { label = S.objKeys + ' · ' + sn.off + '/' + w.need; stepN = 1; }
+    else {
+      label = S.objKeys + ' · ' + sn.off + '/' + w.need; stepN = 1;
+      // хамгийн ойрын түлхүүр рүү луужин (Энгийн: хаана ч, Хэцүү: 10 нүд, Хар дарсан зүүд: 6 нүд)
+      var R = [1e9, 100, 36][w.diff | 0] || 36, bd = R, me0 = this.me;
+      sn.it.forEach(function (it) { if (it[3] !== 'a') return; var d2 = Math.pow(it[1] - me0.x, 2) + Math.pow(it[2] - me0.y, 2); if (d2 < bd) { bd = d2; tx = it[1]; ty = it[2]; } });
+      if (tx != null) label = S.objNearKey + ' · ' + sn.off + '/' + w.need;
+    }
     if (hidden) label = S.objHide;
     var key = stepN + label;
     if (this.objKey !== key) { this.objKey = key; $('objTxt').textContent = label; el.dataset.step = stepN; }
@@ -1058,9 +1082,11 @@ var App = {
     var hpKey = (this.isMon ? 'm' : '') + hp + st;
     if (c.hp !== hpKey) {
       c.hp = hpKey; var hb2 = $('hpBar'); hb2.style.display = this.isMon || st === -1 || st === 2 ? 'none' : '';
-      hb2.querySelector('i').style.width = hp + '%'; hb2.querySelector('b').textContent = '❤ ' + hp;
-      hb2.classList.toggle('crit', hp > 0 && hp <= 34);
-      var low = !this.isMon && st === 0 && hp <= 34 && sn.ph === 'run';
+      var HN = diffOf(tb.world ? tb.world.diff : 0).hearts || 3, per = 100 / HN, full = Math.floor(hp / per + 0.01), part = hp / per - full > 0.05 ? 1 : 0, hh = '';
+      for (var hi = 0; hi < HN; hi++) hh += '<i class="ht' + (hi < full ? ' on' : hi === full && part ? ' part' : '') + '">' + HEART_SVG + '</i>';
+      hb2.innerHTML = hh;
+      hb2.classList.toggle('crit', full <= 1 && hp > 0);
+      var low = !this.isMon && st === 0 && full <= 1 && sn.ph === 'run';
       document.body.classList.toggle('lowhp', low); Snd.lowHp = low;
     }
     var inBush = row && this.me && tb.world && tileAt(tb.world, this.me.x, this.me.y) === T_BUSH;

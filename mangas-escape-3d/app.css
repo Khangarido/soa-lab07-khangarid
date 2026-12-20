@@ -663,3 +663,12 @@ body.jumping #hudTop, body.jumping #hudMsg, body.jumping #hudRight, body.jumping
 .caplb { font-size: 10px; letter-spacing: .08em; color: #b06a70; text-transform: uppercase; }
 .captx { font-size: 14px; line-height: 1.35; color: #f3e6e6; }
 .capbox .btn { align-self: flex-end; }
+
+/* Зүрхнүүд (100 амины оронд) */
+#hpBar.hpbar { width: auto; height: auto; background: none !important; border: 0 !important; box-shadow: none !important; display: flex; gap: 6px; padding: 0; overflow: visible; }
+#hpBar .ht { display: block; width: 26px; height: 24px; background: none; box-shadow: none; animation: none; }
+#hpBar .ht svg { width: 100%; height: 100%; fill: #2a0508; stroke: #5a0a10; stroke-width: 1.2; }
+#hpBar .ht.on svg { fill: #e0182a; stroke: #ff6070; filter: drop-shadow(0 0 6px #f00); }
+#hpBar .ht.part svg { fill: #7a0a14; stroke: #c03040; }
+#hpBar.crit .ht.on { animation: htb .45s infinite alternate; }
+@keyframes htb { from { transform: scale(1); } to { transform: scale(1.22); } }

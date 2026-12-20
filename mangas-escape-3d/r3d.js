@@ -20,13 +20,13 @@ var R3D = {
     if (this.ready) return true;
     if (typeof THREE === 'undefined') return false;
     try {
-      var mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+      var mobile = this.mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
       this.r = new THREE.WebGLRenderer({ canvas: canvas, antialias: !mobile, powerPreference: 'high-performance' });
     } catch (e) { return false; }
     this.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.r.outputColorSpace = THREE.SRGBColorSpace;
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap;
-    this.cam = new THREE.PerspectiveCamera(75, 1, 0.03, 60);
+    this.cam = new THREE.PerspectiveCamera(75, 1, 0.03, 26); // манан дотор хол юм харагдахгүй: зурах ажлыг багасгана
     this.cam.rotation.order = 'YXZ';
     this.mats = {};
     this.ready = true;
@@ -307,7 +307,7 @@ var R3D = {
       if (r() < 0.25) { lg.rotation.z = 0.35; lg.position.y -= 0.12; } // унжсан гэрэл
       sc.add(lg);
       var L = null;
-      if (nl < 5) { L = new T.PointLight(this.TH.lant, 1.0, 3.4, 1.6); L.position.set(q[0] + 0.5, this.WALL_H - 0.2, q[1] + 0.5); sc.add(L); }
+      if (nl < (this.mobile ? 3 : 5)) { L = new T.PointLight(this.TH.lant, 1.0, 3.4, 1.6); L.position.set(q[0] + 0.5, this.WALL_H - 0.2, q[1] + 0.5); sc.add(L); }
       this.lanterns.push({ glow: glow, light: L, ph: r() * 10, dead: r() < 0.3, flick: r() < 0.45, x: q[0] + 0.5, z: q[1] + 0.5 });
       nl++;
     }
@@ -1127,6 +1127,7 @@ var R3D = {
         this.spot.castShadow = false; this.r.shadowMap.enabled = false;
         this.scene.traverse(function (o) { if (o.material) o.material.needsUpdate = true; });
       }
+      else if (this.r.getPixelRatio() > 0.6) { this.r.setPixelRatio(this.r.getPixelRatio() > 0.8 ? 0.75 : 0.6); this.cw = 0; } // сул утсанд нягтралыг цааш бууруулна
     }
     if (this.cw !== W || this.ch !== H) { this.r.setSize(W, H, false); this.cam.aspect = W / H; this.cam.fov = W > H ? 70 : 82; this.cam.updateProjectionMatrix(); this.cw = W; this.ch = H; }
 

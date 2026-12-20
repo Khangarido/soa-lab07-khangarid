@@ -1,5 +1,5 @@
 /* Нэг world room дотор олон ширээ. Хост = ширээний эрх мэдэлтэн; хэн ч хост болж чадна. */
-var HOST_TIMEOUT = 3500, GONE_MS = 7000, ANN_MS = 2000, SNAP_MS = 125, END_MS = 9000;
+var HOST_TIMEOUT = 3500, GONE_MS = 7000, LOBBY_GONE_MS = 20000, ANN_MS = 2000, SNAP_MS = 125, END_MS = 9000;
 
 var Dir = {
   tables: {}, // id -> {a: ann, seen}
@@ -227,13 +227,19 @@ Table.prototype.candidates = function () {
 
 Table.prototype.slowTick = function () {
   var now = Date.now(), m = this.meta, self = this;
+  // Энэ төхөөрөмж түр зогссон бол (урих цонх, апп солих, дэлгэц унтрах) бусдыг "алга болсон" гэж үзэхгүй
+  if (this.lastTick && now - this.lastTick > 2500) {
+    m.members.forEach(function (x) { if (x.id !== Net.me) self.seen[x.id] = now; });
+    this.lastHost = now; this.lastHb = 0;
+  }
+  this.lastTick = now;
   if (this.host) {
     // presence: humans who went silent become bots (game) or leave (lobby)
     if (Net.mode === 'online') {
       m.members.forEach(function (x) {
         if (x.bot || x.id === Net.me) return;
         var last = self.seen[x.id] || self.joinedAt;
-        if (now - last > (m.phase === 'play' && now - (self.playAt || 0) < 12000 ? GONE_MS * 2 : GONE_MS)) {
+        if (now - last > (m.phase === 'lobby' ? LOBBY_GONE_MS : m.phase === 'play' && now - (self.playAt || 0) < 12000 ? GONE_MS * 2 : GONE_MS)) {
           if (m.phase === 'lobby') self.hostLeave(x.id);
           else if (!x.bot) { x.bot = 1; x.gone = 1; self.syncSeatsToSim(); self.toast(S.replacedByBot.replace('{name}', x.name)); self.broadcastLobby(); }
         }

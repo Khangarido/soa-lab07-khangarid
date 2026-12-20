@@ -140,7 +140,7 @@ Sim.prototype.tick = function (dt) {
     var p = self.P[s.seat];
     if (p.inv > 0) p.inv -= dt;
     if (p.st === 0) {
-      if (inSafe(w, p.x, p.y) && p.hp < 100) p.hp = Math.min(100, p.hp + dt * 10);
+      if (inSafe(w, p.x, p.y) && p.hp < 100) p.hp = Math.min(100, p.hp + dt * (100 / (self.D.hearts || 3)) / 6); // аюулгүй өрөөнд 6 сек тутам 1 зүрх
       var t = tileAt(w, p.x, p.y);
       if (t === T_BUSH) {
         p.hide += dt;
@@ -212,12 +212,21 @@ Sim.prototype.monTick = function (dt) {
   if (this.monSeat >= 0) { this.humanMonTick(dt); return; }
   if (m.noise) m.noise.t += dt;
   if (m.pause > 0) { m.pause -= dt; return; }
+  m.safeCd = Math.max(0, (m.safeCd || 0) - dt);
+  // гацалт илрүүлэх: 2.5 сек бараг хөдлөөгүй бол өөр тийш явна
+  if (m.sx == null || Math.abs(m.x - m.sx) + Math.abs(m.y - m.sy) > 0.6) { m.sx = m.x; m.sy = m.y; m.stT = 0; }
+  else if ((m.stT = (m.stT || 0) + dt) > 2.5) { m.stT = 0; m.st = 0; m.target = -1; m.safeCd = 6; this.monFar(); }
+  // аюулгүй өрөөний үүдэнд отож гацахгүй: удаан байвал шантарч холдоно
+  var nearSafeM = Math.abs(m.x - w.ovoo.x) < 4 && Math.abs(m.y - w.ovoo.y) < 4;
+  if (nearSafeM && m.st !== 0) { m.campT = (m.campT || 0) + dt; if (m.campT > 3) { m.campT = 0; m.safeCd = 9; m.st = 0; m.target = -1; this.monFar(); } }
+  else if (!nearSafeM) m.campT = 0;
   // vision
   var best = -1, bd = 1e9;
   this.seats.forEach(function (s) {
     var p = self.P[s.seat];
     if (p.st !== 0 || p.hidden) return;
     if (inSafe(w, p.x, p.y)) return;
+    if (m.safeCd > 0 && Math.abs(p.x - w.ovoo.x) < 3.5 && Math.abs(p.y - w.ovoo.y) < 3.5) return;
     var dx = p.x - m.x, dy = p.y - m.y, d = dx * dx + dy * dy;
     if (self.D.hear > 0 && p.m && d < self.D.hear * self.D.hear && d < bd) { bd = d; best = s.seat; }
     else if (d < self.D.vis * self.D.vis && d < bd && lineOfSight(w, m.x, m.y, p.x, p.y)) { bd = d; best = s.seat; }
@@ -311,6 +320,13 @@ Sim.prototype.humanMonTick = function (dt) {
   });
 };
 
+/* Төвөөс хол, санамсаргүй газар руу явна */
+Sim.prototype.monFar = function () {
+  var m = this.mon, w = this.w, f = null;
+  for (var i = 0; i < 20; i++) { var c = w.floors[Math.floor(this.rnd() * w.floors.length)]; if (Math.abs(c[0] + 0.5 - w.ovoo.x) + Math.abs(c[1] + 0.5 - w.ovoo.y) > w.W * 0.45) { f = c; break; } f = c; }
+  m.path = findPath(w, m.x, m.y, f[0] + 0.5, f[1] + 0.5, true, false); m.pi = 0; m.last = null;
+};
+
 Sim.prototype.monWander = function (st) {
   var m = this.mon, w = this.w, rnd = this.rnd, tx, ty;
   var alive = this.alive();
@@ -349,6 +365,11 @@ Sim.prototype.botTick = function (seat, dt) {
   if (p.st === 2) return;
   p.think -= dt;
   var mdx = m.x - p.x, mdy = m.y - p.y, mdist = Math.sqrt(mdx * mdx + mdy * mdy);
+  if (p.st === 0 && inSafe(w, p.x, p.y) && !this.go && (mdist < 5 || (mdist < 8 && lineOfSight(w, p.x, p.y, m.x, m.y)))) {
+    // мангас ойрхон: аюулгүй өрөөнд хүлээнэ (хаалган дээр орж гарч гацахгүй)
+    if (p.car) { var ox = w.ovoo.x - p.x, oy = w.ovoo.y - p.y, od = Math.sqrt(ox * ox + oy * oy); if (od > 0.3) { var sp0 = SPD.carry * 0.9 * dt; moveCircle(w, p, ox / od * Math.min(sp0, od), oy / od * Math.min(sp0, od), 0.28, this.go); p.m = 1; return; } }
+    p.m = 0; p.path = null; p.think = 0.3; return;
+  }
   var danger = p.st === 0 && mdist < 6 && lineOfSight(w, p.x, p.y, m.x, m.y) && !inSafe(w, p.x, p.y);
   if (danger && !p.danger) p.think = 0;
   p.danger = danger;

@@ -4,9 +4,9 @@
    дээд хугацаа, maxD — хэд дэх баригдалтаас хойш сэргэхгүй, map — газрын зураг (3 бүтэн, 2 явсан газар, 1 ойр орчим, 0 байхгүй),
    light — гэрлийн хүрээ, scare — аймшгийн хэмжээ (0 хүүхэлдэйн, 1 жинхэнэ аймшиг), mul — шагналын үржвэр */
 var DIFFS = [
-  { need: 7, time: 6, dmg: 34, mon: 1, vis: 6.5, hear: 0, ignore: 0, hide: 8, maxD: 3, map: 2, beacon: 1, light: 0.85, scare: 0.85, mul: 1 },
-  { need: 8, time: 5, dmg: 50, mon: 1.12, vis: 8, hear: 3, ignore: 0.4, hide: 6, maxD: 3, map: 1, beacon: 0, light: 0.76, scare: 1, mul: 1.4 },
-  { need: 10, time: 4, dmg: 100, mon: 1.22, vis: 10, hear: 5, ignore: 0.6, hide: 4, maxD: 2, map: 0, beacon: 0, light: 0.68, scare: 1, mul: 2 }
+  { need: 7, time: 6, hearts: 5, dmg: 20, mon: 1, vis: 6.5, hear: 0, ignore: 0, hide: 8, maxD: 3, map: 2, beacon: 1, light: 0.85, scare: 0.85, mul: 1 },
+  { need: 8, time: 5, hearts: 3, dmg: 34, mon: 1.12, vis: 8, hear: 3, ignore: 0.4, hide: 6, maxD: 3, map: 1, beacon: 0, light: 0.76, scare: 1, mul: 1.4 },
+  { need: 10, time: 4, hearts: 2, dmg: 50, mon: 1.22, vis: 10, hear: 5, ignore: 0.6, hide: 4, maxD: 2, map: 0, beacon: 0, light: 0.68, scare: 1, mul: 2 }
 ];
 function diffOf(d) { d = d == null ? 0 : d | 0; return DIFFS[Math.max(0, Math.min(DIFFS.length - 1, d))]; }
 
