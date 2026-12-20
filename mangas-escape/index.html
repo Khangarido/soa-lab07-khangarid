@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d1640">
+<title>Мангасаас Зугтаа</title>
+<link rel="preload" href="fonts/rubik-cyr.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+<link rel="icon" href="icon-256.png">
+</head>
+<body>
+<div id="app">
+  <section id="scr-home" class="scr on"></section>
+  <section id="scr-rooms" class="scr"></section>
+  <section id="scr-create" class="scr"></section>
+  <section id="scr-lobby" class="scr"></section>
+  <section id="scr-game" class="scr">
+    <canvas id="cv"></canvas>
+    <div class="hud-top" id="hudTop"></div>
+    <div class="hud-msg" id="hudMsg"></div>
+    <div class="hud-right" id="hudRight"></div>
+    <div class="hud-act" id="hudAct"></div>
+    <div class="joy" id="joy"><i></i></div>
+    <div class="joy-hint" id="joyHint"></div>
+    <div class="chat-panel" id="chatPanel"></div>
+    <div class="emo-panel" id="emoPanel"></div>
+    <div class="overlay dark" id="introOv"></div>
+    <div class="overlay dark" id="endOv"></div>
+    <div class="conn" id="connOv"></div>
+  </section>
+  <section id="scr-page" class="scr"></section>
+</div>
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+<div class="toasts" id="toasts"></div>
+<script src="https://usions.com/usion-sdk.js"></script>
+<script>if (!window.Usion) document.write('<script src="/usion-sdk.js"><\/script>');</script>
+<script src="strings.js"></script>
+<script src="world.js"></script>
+<script src="sim.js"></script>
+<script src="net.js"></script>
+<script src="table.js"></script>
+<script src="art.js"></script>
+<script src="audio.js"></script>
+<script src="meta.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
