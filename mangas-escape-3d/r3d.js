@@ -121,6 +121,7 @@ var R3D = {
       for (var q = 0; q < 4; q++) { if (tileAt(w, p[0] + dirs[q][0] + 0.5, p[1] + dirs[q][1] + 0.5) !== T_WALL) { g.rotation.y = dirs[q][2]; break; } }
       g.position.set(p[0] + 0.5, 0, p[1] + 0.5); g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); sc.add(g);
     });
+    this.stairFx = [];
     // Шат: дээш бол гишгүүр өгсөнө, доош бол харанхуй нүх руу уруудна. Үүдэн дээр гэрэлтэй самбар
     (w.stairs || []).forEach(function (st) {
       var g = new T.Group(), up = st.up, col = up ? '#5ad1ff' : '#ff9a3a';
@@ -136,8 +137,24 @@ var R3D = {
       x.fillStyle = col; x.font = '900 46px Rubik, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText((up ? '↑ ' : '↓ ') + (st.to + 1) + '-Р ДАВХАР'.replace('-Р ДАВХАР', ''), 128, 50);
       x.font = '700 18px Rubik, sans-serif'; x.fillText(up ? 'ДЭЭШ' : 'ДООШ', 128, 82);
       var tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
-      var sign = new T.Mesh(new T.PlaneGeometry(0.7, 0.26), new T.MeshBasicMaterial({ map: tex, fog: false, side: T.DoubleSide }));
-      sign.position.set(0, self.WALL_H - 0.3, 0.5); g.add(sign);
+      var sign = new T.Mesh(new T.PlaneGeometry(0.95, 0.36), new T.MeshBasicMaterial({ map: tex, fog: false, side: T.DoubleSide }));
+      sign.position.set(0, self.WALL_H - 0.32, 0.52); g.add(sign);
+      // гэрэлтэй хүрээ (манан дундаас ч харагдана)
+      var fm = new T.MeshBasicMaterial({ color: col, fog: false, transparent: true, opacity: 0.9 });
+      [[-0.47, 0], [0.47, 0]].forEach(function (q) { var post = new T.Mesh(new T.BoxGeometry(0.05, self.WALL_H - 0.5, 0.05), fm); post.position.set(q[0], (self.WALL_H - 0.5) / 2, 0.5); g.add(post); });
+      var lin = new T.Mesh(new T.BoxGeometry(0.99, 0.05, 0.05), fm); lin.position.set(0, self.WALL_H - 0.52, 0.5); g.add(lin);
+      // гарцын шалан дээрх анивчдаг сум (шат руу заана)
+      var ac = document.createElement('canvas'); ac.width = ac.height = 128; var ax = ac.getContext('2d');
+      ax.strokeStyle = col; ax.lineWidth = 12; ax.lineCap = 'round'; ax.lineJoin = 'round';
+      [0, 40].forEach(function (o) { ax.beginPath(); ax.moveTo(24, 96 - o); ax.lineTo(64, 56 - o); ax.lineTo(104, 96 - o); ax.stroke(); });
+      var am = new T.MeshBasicMaterial({ map: new T.CanvasTexture(ac), transparent: true, fog: false, depthWrite: false, blending: T.AdditiveBlending });
+      var arr = new T.Mesh(new T.PlaneGeometry(0.8, 0.8), am); arr.rotation.x = -Math.PI / 2; arr.position.set(0, 0.02, 1.0); g.add(arr);
+      // дээрээ гэрэлт цацраг
+      var bc = document.createElement('canvas'); bc.width = 32; bc.height = 128; var bx = bc.getContext('2d'), bg = bx.createLinearGradient(0, 128, 0, 0);
+      bg.addColorStop(0, col); bg.addColorStop(1, 'rgba(0,0,0,0)'); bx.fillStyle = bg; bx.fillRect(0, 0, 32, 128);
+      var bm = new T.MeshBasicMaterial({ map: new T.CanvasTexture(bc), transparent: true, fog: false, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, opacity: 0.55 });
+      var beam = new T.Mesh(new T.PlaneGeometry(0.9, self.WALL_H), bm); beam.position.set(0, self.WALL_H / 2, 0.15); g.add(beam);
+      (self.stairFx = self.stairFx || []).push({ a: am, f: fm, b: bm });
       var dx = st.ex - st.x, dy = st.ey - st.y;
       g.rotation.y = dx === 1 ? Math.PI / 2 : dx === -1 ? -Math.PI / 2 : dy === -1 ? Math.PI : 0;
       g.position.set(st.x + 0.5, 0, st.y + 0.5); sc.add(g);
@@ -1301,6 +1318,7 @@ var R3D = {
     Object.keys(this.kids).forEach(function (s) { if (!seenK[s]) { self.scene.remove(self.kids[s]); delete self.kids[s]; } });
 
     // Мангас
+    if (this.stairFx && this.stairFx.length) { var sp0 = 0.5 + 0.5 * Math.sin(Date.now() / 260); this.stairFx.forEach(function (q) { q.a.opacity = 0.35 + 0.65 * sp0; q.f.opacity = 0.55 + 0.45 * sp0; q.b.opacity = 0.25 + 0.35 * sp0; }); }
     var mon = this.mon, md = v.mdisp, mst = sn.m[2], eating = sn.m[4], U = mon.userData;
     var mvd = U.lx == null ? 0 : Math.hypot(md.x - U.lx, md.y - U.ly); U.lx = md.x; U.ly = md.y;
     var mMoving = mvd > 0.002;

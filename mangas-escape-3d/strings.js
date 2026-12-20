@@ -1,8 +1,9 @@
 /* Бүх харагдах текст энд. Засах бол зөвхөн энэ файлыг өөрчил. */
-var VERSION = '2.8.0';
+var VERSION = '2.8.1';
 
 var S = {
   youHurt: '🩸 Шархадлаа! Зүрх: {hp}',
+  stairNearUp: 'Шат ойрхон ↑ {n}-р давхар руу', stairNearDown: 'Шат ойрхон ↓ {n}-р давхар руу',
   floorNow: 'Давхар {n}/{all}', floorPill: '🏚️ {n}/{all}', stairUp: 'Шат ↑', stairDown: 'Шат ↓', floors: 'Давхар', floorN: '{n} давхар',
   floorsDesc: ['Нэг давхар', 'Шатаар 2 давхарт: түлхүүр дээд давхарт ч бий', 'Шатаар 3 давхарт: хаалга хамгийн дээд давхарт'],
   monIs: 'Энэ удаагийн мангас: {name}. Чадвар: {skill}', mskUsed: '{name}: {skill}!', mskMine: 'Чадвар: {skill}',

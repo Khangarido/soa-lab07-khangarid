@@ -1088,6 +1088,19 @@ var App = {
     } else ctx.drawImage(this.miniBase, 0, 0);
     if (sn.go || amMon || w.diff === 0) { ctx.fillStyle = sn.go ? '#ffe58a' : 'rgba(255,229,138,0.45)'; ctx.fillRect(w.gate.tx * s - s * 0.3, w.gate.ty * s - s * 0.3, s * 1.6, s * 1.6); }
     var self = this;
+    if (w.stairs && w.stairs.length && me) {
+      var mfl = floorOf(w, me.y), pls = 0.5 + 0.5 * Math.sin(Date.now() / 200);
+      w.stairs.forEach(function (st2) {
+        if (floorOf(w, st2.y) !== mfl) return;
+        var cxs = (st2.x + 0.5) * s, cys = (st2.y + 0.5) * s;
+        ctx.fillStyle = st2.up ? 'rgba(90,209,255,' + (0.25 + 0.3 * pls) + ')' : 'rgba(255,154,58,' + (0.25 + 0.3 * pls) + ')';
+        ctx.beginPath(); ctx.arc(cxs, cys, s * (1.2 + 0.5 * pls), 0, 7); ctx.fill();
+        ctx.fillStyle = st2.up ? '#5ad1ff' : '#ff9a3a'; ctx.beginPath();
+        if (st2.up) { ctx.moveTo(cxs, cys - s * 0.8); ctx.lineTo(cxs + s * 0.7, cys + s * 0.5); ctx.lineTo(cxs - s * 0.7, cys + s * 0.5); }
+        else { ctx.moveTo(cxs, cys + s * 0.8); ctx.lineTo(cxs + s * 0.7, cys - s * 0.5); ctx.lineTo(cxs - s * 0.7, cys - s * 0.5); }
+        ctx.closePath(); ctx.fill();
+      });
+    }
     if (!amMon && me) sn.it.forEach(function (it) {
       if (it[3] !== 'a') return; var dd = Math.pow(it[1] - me.x, 2) + Math.pow(it[2] - me.y, 2), KR = w.diff === 0 ? 81 : 36; if (dd > KR) return;
       ctx.fillStyle = 'rgba(150,215,255,' + (0.35 + 0.35 * Math.sin(Date.now() / 200)) * (1 - dd / KR * 0.7) + ')'; ctx.beginPath(); ctx.arc(it[1] * s, it[2] * s, s * 0.6, 0, 7); ctx.fill();
@@ -1210,6 +1223,7 @@ var App = {
       else if (this.car) msg = '🗝️ ' + S.carrying;
       else if (inPlaza) msg = '🕯️ ' + S.safeZone;
       else if (inBush) msg = '🚪 ' + S.itchy;
+      else if (tb.world && tb.world.stairs && tb.world.stairs.length && this.me && (function (w2, me2) { var b = null, bd2 = 16; w2.stairs.forEach(function (q) { var d = Math.pow(q.x + 0.5 - me2.x, 2) + Math.pow(q.y + 0.5 - me2.y, 2); if (d < bd2) { bd2 = d; b = q; } }); msg = b ? '🏚️ ' + fmt(b.up ? S.stairNearUp : S.stairNearDown, { n: b.to + 1 }) : ''; return !!b; })(tb.world, this.me)) { }
       else if (R3D.nearKey < 6) msg = '🗝️ ' + S.keyNear;
     }
     if (c.msg !== msg) { $('hudMsg').textContent = msg; c.msg = msg; }
