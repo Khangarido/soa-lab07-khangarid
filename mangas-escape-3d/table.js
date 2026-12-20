@@ -187,6 +187,7 @@ Table.prototype.startGame = function () {
   m.seed = (Math.random() * 1e9) | 0;
   m.phase = 'play';
   m.cd = null;
+  this.playAt = Date.now();
   this.buildSim(null, null);
   this.broadcastLobby();
 };
@@ -232,7 +233,7 @@ Table.prototype.slowTick = function () {
       m.members.forEach(function (x) {
         if (x.bot || x.id === Net.me) return;
         var last = self.seen[x.id] || self.joinedAt;
-        if (now - last > GONE_MS) {
+        if (now - last > (m.phase === 'play' && now - (self.playAt || 0) < 12000 ? GONE_MS * 2 : GONE_MS)) {
           if (m.phase === 'lobby') self.hostLeave(x.id);
           else if (!x.bot) { x.bot = 1; x.gone = 1; self.syncSeatsToSim(); self.toast(S.replacedByBot.replace('{name}', x.name)); self.broadcastLobby(); }
         }
@@ -242,7 +243,7 @@ Table.prototype.slowTick = function () {
       var hum = this.humans().length;
       if (m.auto && hum >= 1) {
         var full = this.freeSeat() < 0;
-        if (m.cd == null) m.cd = m.solo ? (m.round ? 4 : 0) : (full ? 5 : 20);
+        if (m.cd == null) m.cd = m.solo ? (m.round ? 4 : 0) : (full ? 5 : 15);
         else m.cd = Math.max(0, m.cd - 1);
         if (full && m.cd > 5) m.cd = 5;
         if (m.cd <= 0) { this.startGame(); return; }
@@ -250,10 +251,15 @@ Table.prototype.slowTick = function () {
       } else if (now - this.lastAnn > ANN_MS) { this.lastAnn = now; this.broadcastLobby(); }
     } else if (now - this.lastAnn > ANN_MS) { this.lastAnn = now; this.announce(); this.post('lob', { st: m }); }
   } else {
+    // Лобби болон үзэгчид: "энд байна" дохио (үгүй бол хост 7 секундын дараа гаргаж, тоолуур дахин эхэлдэг байсан)
+    var inGame = m.phase === 'play' && this.snap && this.mySeat() >= 0;
+    if (!inGame && now - (this.lastHb || 0) > 2000) { this.lastHb = now; this.sendOthers('hb', {}); }
     // Хост алга болсон уу? Дараагийн нэр дэвшигч хост болно.
     var cands = this.candidates();
     var rank = cands.indexOf(Net.me);
-    if (rank >= 0 && now - this.lastHost > HOST_TIMEOUT * (rank + 1)) this.takeOver();
+    // Тоглолт эхлэхэд бүгд 3D ертөнц ачаалж түр гацдаг: энэ хугацаанд хостыг булаахгүй
+    var grace = m.phase === 'play' && now - (this.playAt || 0) < 9000;
+    if (rank >= 0 && !grace && now - this.lastHost > HOST_TIMEOUT * (rank + 1)) this.takeOver();
   }
 };
 
@@ -337,6 +343,7 @@ Table.prototype.handle = function (type, d, from) {
       if (ep < myEp) return;
       var wasPhase = m.phase;
       this.meta = st; this.lastHost = now;
+      if (st.phase === 'play' && wasPhase !== 'play') { this.playAt = now; this.lastHost = now; }
       if (st.phase === 'play' && (!this.world || this.world.seed !== st.seed)) {
         this.world = makeWorld(st.seed, kidCount(st), st.diff, st.map);
         this.snap = null; this.prevSnap = null; this.seenEv = {};
@@ -371,6 +378,7 @@ Table.prototype.handle = function (type, d, from) {
       break;
     }
     case 'ann': break;
+    case 'hb': break;
     case 'jn': if (this.host) this.hostJoin(from, d.prof || {}); break;
     case 'lv':
       if (this.host) this.hostLeave(from);

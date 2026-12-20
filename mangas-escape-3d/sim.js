@@ -72,8 +72,13 @@ Sim.prototype.setInput = function (seat, x, y, d, m, now) {
   var dx = x - p.x, dy = y - p.y, dist = Math.sqrt(dx * dx + dy * dy);
   var dt = p.lastIn ? Math.min(1, (now - p.lastIn) / 1000) : 0.2;
   var maxD = (p.st === 1 ? SPD.ghost : SPD.run) * dt * 1.8 + 0.6;
+  var rx = x, ry = y;
   if (dist > maxD && dist > 0) { x = p.x + dx / dist * maxD; y = p.y + dy / dist * maxD; }
-  if (hitCircle(this.w, x, y, 0.2, this.go)) return; // ignore impossible positions
+  if (hitCircle(this.w, x, y, 0.2, this.go)) {
+    // Булан тойроход хязгаарласан цэг хананд орж болно: жинхэнэ цэг чөлөөтэй, ойрхон бол түүнийг авна
+    if (dist < 3 && !hitCircle(this.w, rx, ry, 0.2, this.go)) { x = rx; y = ry; }
+    else { p.d = d; return; }
+  }
   p.x = x; p.y = y; p.d = d; p.m = m ? 1 : 0; p.lastIn = now;
 };
 

@@ -146,7 +146,7 @@ var R3D = {
     this.beaconG = this.beacon('#ffe58a'); this.beaconG.position.set(w.gate.x, 0, w.gate.y); this.beaconG.visible = false; sc.add(this.beaconG);
 
     this.items = {}; this.kids = {}; this.fx = [];
-    this.mon = H ? this.makeMonster('m0') : this.makeMangas(D.scare); sc.add(this.mon); this.monSkin = 'm0';
+    this.mon = H ? this.addEyeGlow(this.makeMonster('m0')) : this.makeMangas(D.scare); sc.add(this.mon); this.monSkin = 'm0';
     this.lanterns = []; this.dust = null;
     if (H) this.props(w, sc);
   },
@@ -292,7 +292,7 @@ var R3D = {
       sc.add(lg);
       var L = null;
       if (nl < 5) { L = new T.PointLight(this.TH.lant, 1.0, 3.4, 1.6); L.position.set(q[0] + 0.5, this.WALL_H - 0.2, q[1] + 0.5); sc.add(L); }
-      this.lanterns.push({ glow: glow, light: L, ph: r() * 10, dead: r() < 0.3, flick: r() < 0.45 });
+      this.lanterns.push({ glow: glow, light: L, ph: r() * 10, dead: r() < 0.3, flick: r() < 0.45, x: q[0] + 0.5, z: q[1] + 0.5 });
       nl++;
     }
     // Хана дээрх цусан бичиг, зураас
@@ -657,7 +657,7 @@ var R3D = {
   setMonSkin: function (id) {
     id = id || 'm0';
     if (this.monSkin === id && this.mon) return;
-    var old = this.mon, nm = this.makeMonster(id);
+    var old = this.mon, nm = this.addEyeGlow(this.makeMonster(id));
     if (old) { nm.position.copy(old.position); nm.rotation.copy(old.rotation); this.scene.remove(old); old.traverse(function (o) { if (o.geometry) o.geometry.dispose(); }); }
     this.mon = nm; this.monSkin = id; this.scene.add(nm);
   },
@@ -1017,6 +1017,22 @@ var R3D = {
     this._dt[kind] = tex; return tex;
   },
 
+  redGlowTex: function () {
+    if (this._rgt) return this._rgt;
+    var c = document.createElement('canvas'); c.width = c.height = 64; var x = c.getContext('2d');
+    var gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.15, 'rgba(255,120,90,0.95)'); gr.addColorStop(0.45, 'rgba(255,20,0,0.35)'); gr.addColorStop(1, 'rgba(120,0,0,0)');
+    x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    return (this._rgt = new THREE.CanvasTexture(c));
+  },
+  /* Харанхуйд алсаас харагдах улаан нүдний гэрэл */
+  addEyeGlow: function (g) {
+    var T = THREE, U = g.userData; if (!U || !U.eyes || !U.eyes.length) return g;
+    var m = U.glowMat = new T.SpriteMaterial({ map: this.redGlowTex(), color: '#ff3018', blending: T.AdditiveBlending, depthWrite: false, transparent: true, fog: false });
+    U.glows = [];
+    U.eyes.forEach(function (e) { if (!e.parent) return; var sp = new T.Sprite(m); sp.position.copy(e.position); sp.position.z += 0.03; sp.scale.set(0.13, 0.13, 1); sp.renderOrder = 6; e.parent.add(sp); U.glows.push(sp); });
+    return g;
+  },
   glowTex: function () {
     if (this._gt) return this._gt;
     var c = document.createElement('canvas'); c.width = c.height = 64; var x = c.getContext('2d');
@@ -1188,6 +1204,14 @@ var R3D = {
     var mvd = U.lx == null ? 0 : Math.hypot(md.x - U.lx, md.y - U.ly); U.lx = md.x; U.ly = md.y;
     var mMoving = mvd > 0.002;
     mon.position.set(md.x, 0, md.y);
+    // Ойртохдоо тасалдаж "үсэрч" ирнэ: хэдэн агшин зогсоод дараа нь гэнэт ойртсон байна, заримдаа алга болж гарч ирнэ
+    var pdist = v.me ? Math.hypot(md.x - v.me.x, md.y - v.me.y) : 99;
+    U.blink = (U.blink || 0) - v.dt;
+    if (U.horror && !v.amMon && sn.ph === 'run') {
+      if (U.hold > 0) { U.hold -= v.dt; mon.position.set(U.hx, 0, U.hz); }
+      else if (pdist < 8 && pdist > 1.3 && Math.random() < v.dt * (mst === 2 ? 3.2 : 1.4)) { U.hold = 0.12 + Math.random() * 0.22; U.hx = md.x; U.hz = md.y; }
+      if (pdist < 6 && pdist > 1.5 && U.blink <= 0 && Math.random() < v.dt * 0.7) U.blink = 0.05 + Math.random() * 0.06;
+    } else U.hold = 0;
     var targetRot = -(sn.m[3] || 0) + Math.PI / 2;
     var dr = Math.atan2(Math.sin(targetRot - mon.rotation.y), Math.cos(targetRot - mon.rotation.y));
     mon.rotation.y += dr * Math.min(1, v.dt * 8);
@@ -1200,7 +1224,10 @@ var R3D = {
       U.ph += frozen ? 0 : v.dt * (mMoving ? (chase ? 11 : 5.5) : 0);
       var sw = Math.sin(U.ph);
       U.legs[0].rotation.x = sw * 0.55; U.legs[1].rotation.x = -sw * 0.55;
-      U.torso.rotation.x = (chase ? 0.75 : 0.42) + Math.sin(t * 1.3) * 0.04;
+      // Ойртохдоо бөхийж, нүүрээ чиний нүдний түвшинд буулгана
+      var lean = !v.amMon && pdist < 5.5 ? Math.min(1, (5.5 - pdist) / 3) : 0;
+      U.lean = (U.lean || 0) + (lean - (U.lean || 0)) * Math.min(1, v.dt * 4);
+      U.torso.rotation.x = (chase ? 0.75 : 0.42) + U.lean * 0.8 + Math.sin(t * 1.3) * 0.04;
       U.torso.rotation.z = Math.sin(U.ph * 0.5) * 0.08;
       U.arms.forEach(function (a, i) {
         var s2 = i ? -sw : sw;
@@ -1222,10 +1249,17 @@ var R3D = {
         if (i === 1 && U.owl > 0) { tw.y = Math.PI * 0.95; tw.x = 0; tw.z = 0.2; }
         else if (Math.random() < v.dt * (chase ? 4 : 1.6)) { tw.y = (Math.random() - 0.5) * (chase ? 0.6 : 1.6); tw.x = (Math.random() - 0.4) * 0.6; tw.z = (Math.random() - 0.5) * 0.9; }
         var k2 = Math.min(1, v.dt * 18);
-        h.rotation.y += (tw.y - h.rotation.y) * k2; h.rotation.x += (tw.x - h.rotation.x) * k2; h.rotation.z += (tw.z - h.rotation.z) * k2;
+        var tx2 = U.lean > 0.05 && !(i === 1 && U.owl > 0) ? tw.x * (1 - U.lean) - U.lean * 0.9 : tw.x;
+        h.rotation.y += (tw.y * (1 - U.lean * 0.6) - h.rotation.y) * k2; h.rotation.x += (tx2 - h.rotation.x) * k2; h.rotation.z += (tw.z - h.rotation.z) * k2;
         U.jaws[i].rotation.x = eating ? 0.5 + Math.abs(Math.sin(t * 14 + i)) * 0.4 : chase ? 0.35 + Math.abs(Math.sin(t * 9 + i * 2)) * 0.35 : 0.08 + Math.max(0, Math.sin(t * 1.5 + i * 2)) * 0.25;
       });
       U.eyes.forEach(function (e) { e.material = U.eyeMats[chase ? 1 : 0]; e.scale.setScalar(chase ? 1.4 : 1); });
+      if (U.glowMat) {
+        var gnear = Math.max(0, 1 - pdist / 9);
+        U.glowMat.opacity = (chase ? 0.95 : 0.6 + gnear * 0.3) * (Math.random() < 0.04 ? 0.2 : 0.85 + Math.random() * 0.15);
+        var gsz = (chase ? 0.17 : 0.13) * (1 + gnear * 0.4);
+        U.glows.forEach(function (g2) { g2.scale.set(gsz, gsz, 1); });
+      }
       U.light.intensity = chase ? 2 : 0.6 + Math.sin(t * 3) * 0.2;
     } else {
       var pulse = (1 + Math.sin(t * (mst === 2 ? 10 : 4)) * 0.03) * U.base;
@@ -1240,6 +1274,7 @@ var R3D = {
     // Дэнлүү анивчих, тоос хөдлөх
     (this.lanterns || []).forEach(function (L) {
       var f = L.dead ? (Math.random() < 0.03 ? 1 : 0.04) : L.flick ? (Math.sin(t * 2.3 + L.ph) > 0.6 ? (Math.random() < 0.5 ? 0.1 : 1) : 0.95) : 0.92 + Math.sin(t * 50 + L.ph) * 0.04;
+      if (self.H && L.x != null && Math.hypot(L.x - md.x, L.z - md.y) < 3.3) f = Math.random() < 0.1 ? 0.9 : 0.02; // мангасын ойролцоо гэрэл үхнэ
       L.glow.material.color.set(self.TH.lant).multiplyScalar(f);
       if (L.light) L.light.intensity = 1.0 * f;
     });
@@ -1292,6 +1327,8 @@ var R3D = {
         U2.jaws.forEach(function (j) { j.rotation.x = 0.55 + Math.abs(Math.sin(Date.now() / 28)) * 0.5; });
         U2.arms.forEach(function (a, i) { var sx = i % 2 ? 1 : -1; a.rotation.x = -1.25 + Math.sin(Date.now() / 35 + i) * 0.12; a.rotation.z = sx * (1.25 + Math.sin(Date.now() / 50 + i) * 0.08); a.rotation.y = 0; if (a.userData.el) a.userData.el.rotation.x = -0.9; a.userData.fingers.forEach(function (f) { f.rotation.x = 0.9 + Math.random() * 0.3; }); });
         U2.eyes.forEach(function (e) { e.scale.setScalar(1.6 + Math.random() * 0.6); });
+        var kk = this.kids; Object.keys(kk).forEach(function (q) { kk[q].visible = false; });
+        mon.visible = true; if (U2.glowMat) { U2.glowMat.opacity = 0.45 + Math.random() * 0.3; U2.glows.forEach(function (g2) { g2.scale.set(0.06, 0.06, 1); }); }
         mon.updateMatrixWorld(true);
         var hp = new T.Vector3(); (U2.heads[1] || U2.heads[0]).getWorldPosition(hp);
         var dist = (this.JDF || 0.32) * (U2.base || 1) + 0.9 * Math.exp(-after / 45);
@@ -1338,7 +1375,7 @@ var R3D = {
     var ghostBoost = v.st === 1 || v.tps ? 1.3 : 1;
     this.spot.intensity = 9 * this.flk * ghostBoost; this.lamp.intensity = (v.st === 1 ? 2 : 1.3) * (0.35 + this.flk * 0.65);
     this.scene.fog.density = this.fogBase * (v.st === 1 || v.tps ? 0.7 : 1);
-    mon.visible = !v.amMon;
+    mon.visible = !v.amMon && !(U.blink > 0);
     if (v.amMon) {
       // Мангасын нүд: улаан харанхуйд хардаг
       this.lamp.color.set('#ff5a40'); this.lamp.intensity = 2.6; this.lamp.distance = 9;

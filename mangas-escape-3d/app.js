@@ -51,6 +51,8 @@ var App = {
       Meta.publishFriend();
       var lp = Usion.getLaunchParams ? Usion.getLaunchParams() : {};
       if (lp.mode === 'multiplayer' && lp.roomId) this.joinPrivate(lp.roomId, []);
+      else if (lp.path === '/play') setTimeout(function () { if (!self.table && Meta.p.look.g) self.quickMatch(); }, 1200);
+      if (Usion.onHostNavigate) Usion.onHostNavigate(function (d) { if (d && d.path === '/play' && !self.table) self.quickMatch(); });
       if (Usion.game.onRoomAssigned) Usion.game.onRoomAssigned(function (d) { if (!self.table) self.joinPrivate(d.roomId, []); });
     }
   },
@@ -145,14 +147,16 @@ var App = {
   renderHome: function () {
     var self = this, el = $('scr-home');
     el.innerHTML = this.topbar() + '<div class="scroll"><div class="wrap"><div class="hero"><div class="hero3d" id="heroHold"><canvas id="heroCv"></canvas></div><h1 class="title" data-text="' + S.gameName + '">' + S.gameName + '</h1><span class="drips">' + [8, 19, 33, 47, 61, 74, 88].map(function (l, i) { return '<i style="left:' + l + '%;animation-delay:' + (i * 0.57).toFixed(2) + 's"></i>'; }).join('') + '</span><p class="tagline">' + S.tagline + '</p></div>' +
-      '<div class="homeside"><button class="cta" id="bSolo"><span class="cta-ic">🗝️</span><span class="cta-t"><b>' + S.playNow + '</b><small>' + S.playNowSub + '</small></span></button>' +
-      '<div class="tiles"><button class="tile" id="bOnline"><span class="ic">🌐</span><b>' + S.playOnline + '</b></button>' +
-      '<button class="tile" id="bFriends"><span class="ic">👫</span><b>' + S.playFriends + '</b></button>' +
-      '<button class="tile red" id="bMonster"><span class="ic">👹</span><b>' + S.playMonster + '</b></button></div>' +
+      '<div class="homeside"><button class="cta" id="bPlay"><span class="cta-ic">🗝️</span><span class="cta-t"><b>' + S.playNow + '</b><small>' + S.playNowSub + '</small></span></button>' +
+      '<div class="tiles t4"><button class="tile" id="bSolo"><span class="ic">👤</span><b>' + S.playSolo + '</b></button>' +
+      '<button class="tile" id="bOnline"><span class="ic">🌐</span><b>' + S.playRooms + '</b></button>' +
+      '<button class="tile" id="bFriends"><span class="ic">👫</span><b>' + S.tileFriends + '</b></button>' +
+      '<button class="tile red" id="bMonster"><span class="ic">👹</span><b>' + S.tileMonster + '</b></button></div>' +
       '<div class="homediff"><div class="lbl">' + S.difficulty + '</div>' + this.diffSeg('hDiff', this.myDiff()) + '</div></div>' +
       '<p class="ver">' + S.version + ' ' + VERSION + '</p></div></div>' + this.nav();
     $('bOnline').onclick = function () { Snd.fx('click'); self.goOnline(); };
     $('bSolo').onclick = function () { Snd.fx('click'); self.goSolo(); };
+    $('bPlay').onclick = function () { Snd.fx('click'); self.quickMatch(); };
     $('bFriends').onclick = function () { Snd.fx('click'); self.goFriends(); };
     $('bMonster').onclick = function () { Snd.fx('click'); self.goSolo(true); };
     el.querySelectorAll('#hDiff [data-diff]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); Meta.p.settings.lvl = +b.dataset.diff; Meta.save(); self.toast(S.scaryWarn, 'red'); self.renderHome(); }; });
@@ -192,6 +196,27 @@ var App = {
     if (Net.mode === 'online') { this.renderRooms(); return; }
     Net.startOnline({}).then(function () { self.renderRooms(); })
       .catch(function (e) { console.warn(e); self.toast(S.connectFail, 'red'); self.show('home'); });
+  },
+  /* Онлайн байгаа хэн нэгэнтэй шууд тоглох: хүлээж буй өрөө → явж буй тоглолтод ботын оронд → шинэ өрөө (ботуудтай) */
+  quickMatch: function () {
+    var self = this;
+    if (!this.embedded) { this.goSolo(); return; }
+    this.show('rooms'); this.renderRooms(S.findingPlayers);
+    var pick = function () {
+      if (self.scr !== 'rooms' || self.table) return;
+      var my = self.myDiff(), list = Dir.list().filter(function (a) { return !a.pv && a.c > 0 && a.c < a.s; });
+      var score = function (a) { return a.c * 10 - Math.abs((a.d || 0) - my) * 3; };
+      var lob = list.filter(function (a) { return a.p === 'lobby'; }).sort(function (a, b) { return score(b) - score(a); })[0];
+      var run = list.filter(function (a) { return a.p === 'play' && a.b; }).sort(function (a, b) { return score(b) - score(a); })[0];
+      var t = lob || run;
+      if (t) self.joinTable(t.t);
+      else self.createTable({ name: fmt(S.defaultRoomName, { name: Meta.name() }), size: 6, auto: true, bots: true, diff: my });
+    };
+    // өрөөний зарлал 2 секунд тутам ирдэг тул бага зэрэг хүлээнэ
+    var wait = function (ms) { setTimeout(pick, ms); };
+    if (Net.mode === 'online') wait(Dir.list().length ? 200 : 2300);
+    else Net.startOnline({}).then(function () { wait(2400); })
+      .catch(function () { self.toast(S.connectFail, 'red'); self.goSolo(); });
   },
   leaveOnline: function () { if (this.table) this.leaveTable(true); Net.stop(); Dir.tables = {}; },
 
@@ -816,7 +841,10 @@ var App = {
       if (this.meMon) { this.me = null; this.meMon = false; }
       if (!this.me) this.me = { x: row[1], y: row[2], d: this.yaw };
       var ddx = row[1] - this.me.x, ddy = row[2] - this.me.y;
-      if (!tb.host && ddx * ddx + ddy * ddy > 2.5 * 2.5) { this.me.x = row[1]; this.me.y = row[2]; }
+      // Серверийн (хостын) байрлалаас удаан зөрвөл тэнд нь буцаана (гацаж харагдахаас сэргийлнэ)
+      var dd2 = ddx * ddx + ddy * ddy, nowR = Date.now();
+      if (dd2 > 0.9 * 0.9) { if (!this.divSince) this.divSince = nowR; } else this.divSince = 0;
+      if (dd2 > 2.5 * 2.5 || (this.divSince && nowR - this.divSince > (tb.host ? 300 : 700))) { this.me.x = row[1]; this.me.y = row[2]; this.divSince = 0; }
       if (sn.ph === 'run' && st !== 2) {
         var v = this.inputVec();
         if (v) {
@@ -897,6 +925,11 @@ var App = {
     // Аюулын улаан хүрээ + зүрхний цохилт
     var md = Math.sqrt(Math.pow(mon.x - focus.x, 2) + Math.pow(mon.y - focus.y, 2));
     var danger = st === 0 && !amMon ? Math.max(0, Math.min(1, 1 - (md - 1.5) / 6)) : 0;
+    // Анх харагдах агшин: хурц дуу + заримдаа алсын хүүхдийн хихиналт
+    if (sn.ph === 'run' && danger > 0.25 && (this.prevDanger || 0) <= 0.25 && Date.now() - (this.revealAt || 0) > 18000) {
+      this.revealAt = Date.now(); Snd.fx('sting'); if (Math.random() < 0.5) Snd.fx('laugh'); this.vibrate(40);
+    }
+    this.prevDanger = danger;
     Snd.danger = sn.ph === 'run' ? danger : 0;
     var gl = $('glitchOv'); gl.style.opacity = danger > 0.4 ? ((danger - 0.4) * (0.5 + Math.random() * 0.8)).toFixed(2) : 0;
     if (danger > 0.6 && Math.random() < 0.04) { gl.style.transform = 'translate(' + ((Math.random() - 0.5) * 20) + 'px,0)'; } else gl.style.transform = '';
@@ -1122,22 +1155,56 @@ var App = {
       if (r) { var x = document.createElement('button'); x.className = 'btn red clipbtn'; x.id = 'eClip'; x.textContent = S.shareScare; x.onclick = function () { self.shareClip(); }; r.parentNode.insertBefore(x, r); }
     }
   },
+  /* Usions-ийн хуваалцах боломжууд (хуучин апп дээр байхгүй бол товч нь нуугдана) */
+  can: function (fn, arg) { try { return this.embedded && typeof Usion[fn] === 'function' && !!Usion[fn](arg); } catch (e) { return false; } },
+  clipFile: function () {
+    var c = JumpRec.clip, ext = /mp4/.test(c.type) ? 'mp4' : 'webm', mt = c.type.split(';')[0];
+    try { return new File([c.blob], 'tiiren-jumpscare.' + ext, { type: mt }); } catch (e) { var b = c.blob; b.name = 'tiiren-jumpscare.' + ext; return b; }
+  },
+  clipDataUrl: function () {
+    var c = JumpRec.clip; if (c.dataUrl) return Promise.resolve(c.dataUrl);
+    return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { c.dataUrl = String(fr.result); res(c.dataUrl); }; fr.onerror = rej; fr.readAsDataURL(new Blob([c.blob], { type: c.type.split(';')[0] })); });
+  },
+  shareErr: function (e) { if (e && e.code === 'CANCELLED') return; this.toast(e && e.code === 'RATE_LIMITED' ? S.tryLater : S.shareFail, 'red'); },
   shareClip: function () {
     var self = this, c = JumpRec.clip; if (!c) return;
-    var ext = /mp4/.test(c.type) ? 'mp4' : 'webm';
-    this.modal('<h3 class="noico">' + S.shareScareT + '</h3><video class="clipvid" src="' + c.url + '" autoplay loop playsinline controls></video>' +
-      '<div class="muted" style="margin:8px 0">' + S.shareScareSub + '</div>' +
-      '<div class="clip-acts"><button class="btn red" id="cScare">' + S.scareFriend + '</button><button class="btn" id="cShare">' + S.shareSave + '</button><button class="btn ghost" id="cClose">' + S.close + '</button></div>');
+    var canFeedV = this.can('canShareToFeed', 'videoUpload'), canFeedI = !canFeedV && this.can('canShareToFeed', 'image') && c.peak, canStory = this.can('canShareToUsionsStory') && c.peak;
+    var btns = '';
+    if (canFeedV || canFeedI) btns += '<button class="btn red" id="cFeed">' + S.shareFeed + '</button>';
+    if (canStory) btns += '<button class="btn red" id="cStory">' + S.shareStory + '</button>';
+    btns += '<button class="btn" id="cScare">' + S.scareFriend + '</button><button class="btn" id="cShare">' + S.shareOut + '</button><button class="btn" id="cSave">' + S.saveClip + '</button><button class="btn ghost" id="cClose">' + S.close + '</button>';
+    this.modal('<h3 class="noico">' + S.shareScareT + '</h3><video class="clipvid" src="' + c.url + '" autoplay loop playsinline muted controls></video>' +
+      '<div class="muted" style="margin:8px 0">' + S.shareScareSub + '</div><div class="clip-acts">' + btns + '</div><div class="muted" id="cStat" style="margin-top:6px"></div>');
+    var stat = function (t) { var el = $('cStat'); if (el) el.textContent = t || ''; };
     $('cClose').onclick = function () { self.closeModal(); };
+    if ($('cFeed')) $('cFeed').onclick = function () {
+      var b = this; b.disabled = true;
+      var done = function () { b.disabled = false; stat(''); };
+      var post = canFeedV
+        ? (stat(S.uploading), Usion.uploadFeedVideo(self.clipFile(), { requestId: c.reqId || (c.reqId = 'jv-' + Date.now() + '-' + Math.random().toString(36).slice(2)), onProgress: function (p) { if (p && p.total) stat(S.uploading + ' ' + Math.round(p.loaded / p.total * 100) + '%'); } })
+          .then(function (r) { stat(''); return Usion.shareToFeed('video', { text: S.feedText, videoReceipt: r.receipt, path: '/play' }); }))
+        : Usion.shareToFeed('text', { text: S.feedText, image: c.peak, path: '/play' });
+      post.then(function () { done(); self.toast(S.posted, 'gold'); Meta.p.stats.scareShares = (Meta.p.stats.scareShares || 0) + 1; Meta.save(); })
+        .catch(function (e) { done(); self.shareErr(e); });
+    };
+    if ($('cStory')) $('cStory').onclick = function () {
+      Usion.shareToUsionsStory({ image: JumpRec.storyImage(), text: S.storyText, path: '/play' })
+        .then(function () { self.toast(S.posted, 'gold'); }).catch(function (e) { self.shareErr(e); });
+    };
     $('cShare').onclick = function () {
-      var name = 'tiiren-jumpscare.' + ext, file = null;
-      try { file = new File([c.blob], name, { type: c.type.split(';')[0] }); } catch (e) { }
-      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], title: 'TIIREN', text: S.tauntText }).catch(function () { });
-      } else {
-        var a = document.createElement('a'); a.href = c.url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-        self.toast(S.clipSaved, 'gold');
-      }
+      var f = self.clipFile();
+      if (self.embedded && Usion.shareFile) {
+        self.clipDataUrl().then(function (u) { return Usion.shareFile(u, { filename: f.name, mimeType: f.type, title: 'TIIREN', text: S.tauntText }); })
+          .catch(function (e) { self.shareErr(e); });
+      } else if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: 'TIIREN', text: S.tauntText }).catch(function () { });
+      else $('cSave').onclick();
+    };
+    $('cSave').onclick = function () {
+      var f = self.clipFile();
+      if (self.embedded && Usion.download) {
+        self.clipDataUrl().then(function (u) { return Usion.download(u, f.name, { destination: 'auto', mimeType: f.type }); })
+          .then(function (r) { if (r && r.success) self.toast(S.clipSaved, 'gold'); }).catch(function (e) { self.shareErr(e); });
+      } else { var a = document.createElement('a'); a.href = c.url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); self.toast(S.clipSaved, 'gold'); }
     };
     $('cScare').onclick = function () {
       if (!self.embedded) { self.toast(S.inviteUnavailable, 'red'); return; }
@@ -1149,6 +1216,31 @@ var App = {
         if (r.roomId) self.joinPrivate(r.roomId, r.invited || []);
       }).catch(function () { });
     };
+  },
+
+  /* Эрдэнийн дэлгүүр (бодит мөнгө, Usions хэтэвч) */
+  gemShop: function () {
+    var bought = Meta.p.bought || {};
+    var packs = GEM_PACKS.filter(function (pk) { return !(pk.first && bought[pk.id]); });
+    return '<div class="gemshop" id="gemShop"><div class="gs-h"><b>💎 ' + S.buyGems + '</b><span class="muted">' + S.buyGemsSub + '</span></div><div class="gs-row">' +
+      packs.map(function (pk) {
+        return '<button class="gpack' + (pk.first ? ' first' : '') + '" data-pack="' + pk.id + '">' + (pk.tag ? '<i class="gtag">' + pk.tag + '</i>' : '') +
+          '<b class="gq">💎 ' + pk.gems + '</b>' + (pk.coins ? '<span class="gc">+ 🪙 ' + pk.coins + '</span>' : '') + (pk.bonus ? '<span class="gb">' + fmt(S.bonusPct, { n: pk.bonus }) + '</span>' : '') +
+          '<span class="gp">' + pk.price.toLocaleString('en-US') + '₮</span></button>';
+      }).join('') + '</div>' + (this.embedded && Usion.wallet && Usion.wallet.canDonate && Usion.wallet.canDonate() ? '<button class="btn ghost small" id="gDonate" style="margin-top:8px">❤ ' + S.supportDev + '</button>' : '') + '</div>';
+  },
+  wireGemShop: function (el) {
+    var self = this;
+    el.querySelectorAll('[data-pack]').forEach(function (b) {
+      b.onclick = function () {
+        var pk = GEM_PACKS.filter(function (x) { return x.id === b.dataset.pack; })[0]; if (!pk) return;
+        if (!Meta.canPay()) { self.toast(S.payUnavailable, 'red'); return; }
+        b.disabled = true;
+        Meta.buyPack(pk).then(function () { Snd.fx('coin'); self.toast(fmt(S.boughtGems, { n: pk.gems }), 'gold'); self.page('store'); })
+          .catch(function (e) { b.disabled = false; if (e && (e.code === 'CANCELLED' || e.code === 'ALREADY_OWNED')) return; self.toast(S.payFail, 'red'); });
+      };
+    });
+    if ($('gDonate')) $('gDonate').onclick = function () { Usion.wallet.donate({}).then(function () { self.toast('❤', 'gold'); }).catch(function () { }); };
   },
 
   /* ---------- Хуудсууд ---------- */
@@ -1183,13 +1275,15 @@ var App = {
         var gsel = '<div class="gender-row"><span>' + S.gender + ':</span><button data-g="m" class="' + (p.look.g !== 'f' ? 'on' : '') + '">👦 ' + S.boy + '</button><button data-g="f" class="' + (p.look.g === 'f' ? 'on' : '') + '">👧 ' + S.girl + '</button></div>';
         var section = function (c) { return '<div class="grid">' + self.catalog(c).list.map(function (it, i) { return self.itemCard(c, it, i); }).join('') + '</div>'; };
         if (gal) body = '<p class="muted" style="margin-top:0">' + S.galleryDesc + '</p>' + gsel + cats.slice(0, 5).map(function (c) { return '<h3 class="galh">' + self.catName(c) + '</h3>' + section(c); }).join('');
-        else body = '<p class="muted" style="margin-top:0">' + S.priceNote + '</p>' + (['suit', 'pet', 'hat', 'deel', 'hair', 'hairColor', 'skin', 'acc'].indexOf(this.storeCat) >= 0 ? gsel : '') + section(this.storeCat) +
+        else body = this.gemShop() + '<p class="muted" style="margin-top:0">' + S.priceNote + '</p>' + (['suit', 'pet', 'hat', 'deel', 'hair', 'hairColor', 'skin', 'acc'].indexOf(this.storeCat) >= 0 ? gsel : '') + section(this.storeCat) +
           '<div class="card" style="margin-top:14px"><div class="row"><div style="flex:1"><b>💎 ' + S.exchange + '</b><div class="muted">' + S.exchangeDesc + '</div></div><button class="btn small" id="sEx">💎 → 🪙</button></div></div>';
         el.innerHTML = this.pageHead(title) + catBar + '<div class="scroll" style="padding-top:0"><div class="wrap">' + body + '</div></div>';
         this.pageWire(el, name);
         this.wireItems(el, name);
         el.querySelectorAll('[data-cat]').forEach(function (b) { b.onclick = function () { self.storeCat = b.dataset.cat; self.page('store'); }; });
         if ($('sEx')) $('sEx').onclick = function () { if (Meta.exchange()) { Snd.fx('coin'); } else self.toast(S.notEnough, 'red'); };
+        this.wireGemShop(el);
+        if (this.scrollGems) { this.scrollGems = 0; var gs = $('gemShop'); if (gs) gs.scrollIntoView(); }
         return;
       }
       case 'missions': {
@@ -1330,7 +1424,12 @@ var App = {
   },
   buyItem: function (g, name) {
     if (Meta.buy(g.c, g.it)) { Snd.fx('coin'); this.toast(S.bought, 'gold'); this.catalog(g.c).set(g.it); this.closeModal(); Preview.close(); this.page(name); }
-    else this.toast(S.notEnough, 'red');
+    else if (g.it.gem) {
+      var self = this;
+      this.modal('<h3>💎 ' + S.needGems + '</h3><div class="row" style="justify-content:center;gap:10px;margin-top:14px"><button class="btn ghost" id="mNo">' + S.no + '</button><button class="btn red" id="mYes">' + S.buyGems + '</button></div>');
+      $('mNo').onclick = function () { self.closeModal(); };
+      $('mYes').onclick = function () { self.closeModal(); Preview.close(); self.storeCat = g.c; self.scrollGems = 1; self.page('store'); };
+    } else this.toast(S.notEnough, 'red');
   },
   /* Том 3D харагдац: эргүүлж харах, сонсох, худалдаж авах */
   viewItem: function (c, it, name) {

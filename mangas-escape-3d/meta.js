@@ -58,7 +58,7 @@ var Meta = {
   addXp: function (n) {
     var p = this.p, ups = 0;
     p.xp += n;
-    while (p.xp >= xpNeed(p.level)) { p.xp -= xpNeed(p.level); p.level++; p.gems += 2; ups++; }
+    while (p.xp >= xpNeed(p.level)) { p.xp -= xpNeed(p.level); p.level++; p.gems += 5; ups++; }
     if (ups) { App.toast(S.levelUp.replace('{n}', p.level), 'gold'); this.checkAch(); }
     return ups;
   },
@@ -67,7 +67,7 @@ var Meta = {
   reward: function (r) {
     var mul = diffOf(r.diff).mul;
     if (r.mon) return this.monReward(r, mul);
-    var coins = Math.round((15 + r.a * 10 + r.r * 12 + (r.esc ? 40 : 0) + (r.win ? 20 : 0)) * mul);
+    var coins = Math.round((25 + r.a * 15 + r.r * 18 + (r.esc ? 60 : 0) + (r.win ? 30 : 0)) * mul * (r.online ? 1.25 : 1));
     var xp = Math.round((20 + r.a * 10 + r.r * 15 + (r.esc ? 30 : 0)) * mul);
     var st = this.p.stats;
     st.games++; if (r.online) st.onlineGames++;
@@ -89,7 +89,7 @@ var Meta = {
   /* Мангас болж тоглосны шагнал */
   monReward: function (r, mul) {
     var st = this.p.stats;
-    var coins = Math.round((20 + r.mc * 15 + (r.win ? 40 : 0)) * mul);
+    var coins = Math.round((30 + r.mc * 22 + (r.win ? 60 : 0)) * mul * (r.online ? 1.25 : 1));
     var xp = Math.round((25 + r.mc * 12 + (r.win ? 30 : 0)) * mul);
     st.games++; if (r.online) st.onlineGames++;
     st.monCatches = (st.monCatches || 0) + r.mc; if (r.win) { st.monWins = (st.monWins || 0) + 1; st.wins++; }
@@ -172,6 +172,26 @@ var Meta = {
     p.owned[item.id] = 1; this.save(); App.refreshWallet();
     return true;
   },
+  /* Эрдэнийн багц: Usions хэтэвчээр (бодит кредит). Амжилттай бол шууд олгож, үүлэнд хадгална */
+  canPay: function () { return !!(this.online && Usion.wallet && ((Usion.wallet.canPay && Usion.wallet.canPay()) || Usion.wallet.requestPayment)); },
+  buyPack: function (pk) {
+    var self = this, p = this.p;
+    if (pk.first && (p.bought || {})[pk.id]) return Promise.reject({ code: 'ALREADY_OWNED' });
+    var reason = 'TIIREN: ' + pk.gems + ' эрдэнэ' + (pk.coins ? ' + ' + pk.coins + ' зоос' : '');
+    var w = Usion.wallet, pay = w.canPay && w.canPay() ? w.pay(pk.price, reason)
+      : w.requestPayment(pk.price, reason, { idempotencyKey: 'gem-' + pk.id + '-' + Date.now() + '-' + Math.random().toString(36).slice(2), autoSettle: true });
+    return pay.then(function (r) {
+      p.gems += pk.gems; p.coins += pk.coins || 0;
+      p.bought = p.bought || {}; p.bought[pk.id] = (p.bought[pk.id] || 0) + 1;
+      p.spent = (p.spent || 0) + pk.price;
+      (p.payLog = p.payLog || []).push({ id: pk.id, at: Date.now(), tx: r && r.transactionId || null });
+      if (p.payLog.length > 50) p.payLog.shift();
+      try { localStorage.setItem(LS_KEY, JSON.stringify(p)); } catch (e) { }
+      if (self.online) Usion.cloud.set('save', p).catch(function () { });
+      App.refreshWallet();
+      return r;
+    });
+  },
   equip: function (cat, item) { this.p.look[cat] = item.id; this.save(); this.publishFriend(); },
-  exchange: function () { if (this.p.gems < 1) return false; this.p.gems -= 1; this.p.coins += 50; this.save(); App.refreshWallet(); return true; }
+  exchange: function () { if (this.p.gems < 1) return false; this.p.gems -= 1; this.p.coins += 40; this.save(); App.refreshWallet(); return true; }
 };

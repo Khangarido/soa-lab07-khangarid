@@ -637,3 +637,23 @@ body.jumping #glitchOv { opacity: .9 !important; animation: glj .12s steps(3) in
 .clip-acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .clip-acts .btn { flex: 1 1 140px; }
 body.jumping #hudTop, body.jumping #hudMsg, body.jumping #hudRight, body.jumping #hudAct, body.jumping #joy, body.jumping #joyHint, body.jumping #objBar, body.jumping #hpBar, body.jumping #toasts, body.jumping #mini, body.jumping #clipFab { opacity: 0 !important; transition: none; }
+.tiles.t4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.tiles.t4 .tile { padding-left: 2px; padding-right: 2px; min-width: 0; }
+.tiles.t4 .tile b { font-size: 9.5px !important; letter-spacing: 0 !important; text-transform: none !important; white-space: normal; line-height: 1.15; overflow-wrap: normal; }
+/* ===== Эрдэнийн дэлгүүр ===== */
+.gemshop { margin: 4px 0 14px; padding: 12px; border: 1px solid #5a0a12; border-radius: 14px; background: linear-gradient(180deg, rgba(60,0,8,.55), rgba(10,0,2,.6)); }
+.gs-h { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
+.gs-h b { font-size: 15px; }
+.gs-h .muted { font-size: 11px; }
+.gs-row { display: flex; gap: 8px; overflow-x: auto; padding: 10px 2px 4px; scrollbar-width: none; }
+.gs-row::-webkit-scrollbar { display: none; }
+.gs-row .gpack { flex: 0 0 104px; }
+.gpack { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 16px 6px 8px; border-radius: 12px; border: 1px solid #3a2a50; background: radial-gradient(circle at 50% 30%, rgba(90,160,255,.18), rgba(10,6,20,.9)); color: #fff; cursor: pointer; font: inherit; }
+.gpack.first { border-color: #d8b04a; background: radial-gradient(circle at 50% 30%, rgba(255,200,80,.22), rgba(20,10,0,.9)); }
+.gpack:active { transform: scale(.97); }
+.gpack[disabled] { opacity: .5; }
+.gq { font-size: 16px; font-weight: 900; }
+.gc { font-size: 11px; color: #f5d27a; }
+.gb { font-size: 10px; color: #7cf0a0; font-weight: 800; }
+.gp { margin-top: 4px; padding: 4px 10px; border-radius: 999px; background: linear-gradient(#c8101e, #6a0008); font-weight: 900; font-size: 13px; }
+.gtag { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-style: normal; font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: #d8b04a; color: #1a0a00; }

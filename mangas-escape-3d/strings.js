@@ -1,12 +1,17 @@
 /* Бүх харагдах текст энд. Засах бол зөвхөн энэ файлыг өөрчил. */
-var VERSION = '2.1.0';
+var VERSION = '2.2.0';
 
 var S = {
   youHurt: '🩸 Шархадлаа! Амь: {hp}',
   youHit: '🩸 {name}-г шархдууллаа',
   keyNear: 'Түлхүүр ойрхон… дууг нь сонс',
   playNow: 'ТОГЛОХ',
-  playNowSub: 'Ботуудтай шууд эхэлнэ',
+  playNowSub: 'Онлайнаар шууд',
+  tileFriends: 'Найзууд',
+  tileMonster: 'Мангас',
+  playSolo: 'Ганцаар',
+  playRooms: 'Өрөө',
+  findingPlayers: 'Онлайн тоглогч хайж байна…',
   step1: 'Гэрэлтэх түлхүүрүүдийг ол',
   step2: 'Тахилын ширээнд аваач',
   step3: 'Төмөр хаалгаар зугт',
@@ -25,7 +30,7 @@ var S = {
   // Нүүр
   playOnline: 'Онлайн',
   playOnlineSub: 'Танихгүй хүмүүстэй',
-  playSolo: 'Ганцаараа',
+  playSolo: 'Ганцаар',
   playSoloSub: 'Роботуудтай шууд',
   playFriends: 'Найзуудтай',
   playFriendsSub: 'Урилга илгээх',
@@ -51,7 +56,7 @@ var S = {
   mapLocked: 'Энэ газрын зургийг Дэлгүүрээс ав',
   hostSetsMap: 'Хост газрын зургийг сонгоно',
   monSkinHint: 'Мангас болоход энэ загвараар харагдана',
-  priceNote: 'Бүгдийг тоглоомын зоос 🪙 болон эрдэнэ 💎-ээр авна. Тоглож, өдрийн шагнал, даалгавраас цуглуулна.',
+  priceNote: 'Зоос 🪙 тоглож цуглуулна. Ховор зүйлс эрдэнэ 💎-ээр: түвшин ахих, өдрийн шагнал, даалгавраас эсвэл доороос авна.',
   playMonsterSub: 'Хүүхдүүдийг агна',
   party: 'Үдэшлэг горим',
   partyDesc: 'Тоглогчид ээлжээр мангас болно',
@@ -189,6 +194,24 @@ var S = {
   shareScareSub: 'Найзуудаа айлга. Тэд ч бас тэсэхгүй.',
   scareFriend: 'Найзаа айлгах',
   shareSave: 'Хуваалцах / Хадгалах',
+  buyGems: 'Эрдэнэ авах',
+  buyGemsSub: 'Usions хэтэвчээр төлнө. Худалдан авалт буцаагдахгүй.',
+  boughtGems: 'Амжилттай! +{n} 💎',
+  payFail: 'Төлбөр амжилтгүй (үлдэгдэл хүрэлцэхгүй байж магадгүй)',
+  payUnavailable: 'Төлбөр зөвхөн Usions апп дотор ажиллана',
+  needGems: 'Эрдэнэ хүрэлцэхгүй байна. Авах уу?',
+  bonusPct: '+{n}% бонус',
+  supportDev: 'Бүтээгчийг дэмжих',
+  shareFeed: 'Мэдээнд нийтлэх',
+  shareStory: 'Story-д оруулах',
+  shareOut: 'Бусад апп руу',
+  saveClip: 'Хадгалах',
+  uploading: 'Байршуулж байна…',
+  posted: 'Нийтэллээ!',
+  shareFail: 'Хуваалцаж чадсангүй',
+  tryLater: 'Дараа дахин оролдоорой',
+  feedText: 'Намайг барьчихлаа... Чи хэр удаан тэсэх вэ? 😱',
+  storyText: 'Намайг барьчихлаа... Чи тэсэх үү?',
   clipSaved: 'Бичлэг хадгалагдлаа',
   recTag: 'Usions дээр тогло',
   recEnd1: 'БАРИГДЛАА',
@@ -236,7 +259,7 @@ var S = {
   store: 'Дэлгүүр',
   storeNote: 'Бүх зүйлийг тоглож олсон зоос, эрдэнээр авна. Жинхэнэ мөнгө хэрэггүй.',
   exchange: 'Эрдэнэ → Зоос',
-  exchangeDesc: '1 эрдэнэ = 50 зоос',
+  exchangeDesc: '1 эрдэнэ = 40 зоос',
 
   // Өдөр тутмын шагнал
   daily: 'Өдрийн шагнал',
@@ -346,119 +369,127 @@ var COSMETICS = {
   hair: [
     { id: 'h1', name: 'Богино', price: 0 },
     { id: 'h2', name: 'Гэзэг', price: 0 },
-    { id: 'h3', name: 'Хоёр гэзэг', price: 80 },
-    { id: 'h4', name: 'Хөхөл', price: 120 },
-    { id: 'h5', name: 'Сэвлэг', price: 150 }
+    { id: 'h3', name: 'Хоёр гэзэг', price: 800 },
+    { id: 'h4', name: 'Хөхөл', price: 1200 },
+    { id: 'h5', name: 'Сэвлэг', price: 1500 }
   ],
   hairColor: [
     { id: 'c1', name: 'Хар', c: '#1d1a1f', price: 0 },
     { id: 'c2', name: 'Хүрэн', c: '#5a3520', price: 0 },
-    { id: 'c3', name: 'Зэс', c: '#b4532a', price: 60 },
-    { id: 'c4', name: 'Шар', c: '#e3b43c', price: 60 },
-    { id: 'c5', name: 'Цэнхэр', c: '#3a7bd5', price: 0, gem: 5 },
-    { id: 'c6', name: 'Ягаан', c: '#d65fa8', price: 0, gem: 5 }
+    { id: 'c3', name: 'Зэс', c: '#b4532a', price: 600 },
+    { id: 'c4', name: 'Шар', c: '#e3b43c', price: 600 },
+    { id: 'c5', name: 'Цэнхэр', c: '#3a7bd5', price: 0, gem: 30 },
+    { id: 'c6', name: 'Ягаан', c: '#d65fa8', price: 0, gem: 30 }
   ],
   deel: [
     { id: 'd1', name: 'Хөх хүрэм', c: '#2f4a7a', t: '#5a6a7a', price: 0 },
     { id: 'd2', name: 'Улаан цамц', c: '#7a2a2a', t: '#3a1a1a', price: 0 },
-    { id: 'd3', name: 'Цэргийн хүрэм', c: '#3e4a2e', t: '#6a6a4a', price: 100 },
-    { id: 'd4', name: 'Ягаан худи', c: '#8a4a6a', t: '#c8a0b0', price: 100 },
-    { id: 'd5', name: 'Шар борооны цув', c: '#c8a01e', t: '#6a5010', price: 150 },
-    { id: 'd6', name: 'Хар арьсан хүрэм', c: '#1e1c22', t: '#4a4450', price: 0, gem: 12 },
-    { id: 'd7', name: 'Цустай эмнэлгийн халаад', c: '#d8d4cc', t: '#8a8a8a', price: 250 }
+    { id: 'd3', name: 'Цэргийн хүрэм', c: '#3e4a2e', t: '#6a6a4a', price: 1000 },
+    { id: 'd4', name: 'Ягаан худи', c: '#8a4a6a', t: '#c8a0b0', price: 1000 },
+    { id: 'd5', name: 'Шар борооны цув', c: '#c8a01e', t: '#6a5010', price: 1500 },
+    { id: 'd6', name: 'Хар арьсан хүрэм', c: '#1e1c22', t: '#4a4450', price: 0, gem: 120 },
+    { id: 'd7', name: 'Цустай эмнэлгийн халаад', c: '#d8d4cc', t: '#8a8a8a', price: 2500 }
   ],
   hat: [
     { id: 'n0', name: 'Малгайгүй', price: 0 },
-    { id: 'n1', name: 'Ноосон малгай', price: 120 },
-    { id: 'n2', name: 'Бейсбол малгай', price: 90 },
-    { id: 'n3', name: 'Юүдэн', price: 200 },
-    { id: 'n4', name: 'Толгойн гэрэл', price: 160 },
-    { id: 'n5', name: 'Шөнийн харааны шил', price: 0, gem: 25 }
+    { id: 'n1', name: 'Ноосон малгай', price: 1200 },
+    { id: 'n2', name: 'Бейсбол малгай', price: 900 },
+    { id: 'n3', name: 'Юүдэн', price: 2000 },
+    { id: 'n4', name: 'Толгойн гэрэл', price: 1600 },
+    { id: 'n5', name: 'Шөнийн харааны шил', price: 0, gem: 180 }
   ],
   acc: [
     { id: 'a0', name: 'Байхгүй', price: 0 },
-    { id: 'a1', name: 'Ороолт', price: 70 },
-    { id: 'a2', name: 'Нүдний шил', price: 90 },
-    { id: 'a3', name: 'Үүргэвч', price: 140 },
-    { id: 'a4', name: 'Толгойн боолт', price: 110 },
-    { id: 'a5', name: 'Мөрөн дээрх хэрээ', price: 0, gem: 20 }
+    { id: 'a1', name: 'Ороолт', price: 700 },
+    { id: 'a2', name: 'Нүдний шил', price: 900 },
+    { id: 'a3', name: 'Үүргэвч', price: 1400 },
+    { id: 'a4', name: 'Толгойн боолт', price: 1100 },
+    { id: 'a5', name: 'Мөрөн дээрх хэрээ', price: 0, gem: 150 }
   ],
   bg: [
     { id: 'b1', name: 'Тал нутаг', c1: '#7cc4f0', c2: '#9bd27a', price: 0 },
-    { id: 'b2', name: 'Шөнийн тэнгэр', c1: '#141a3a', c2: '#3a2f6b', price: 80 },
-    { id: 'b3', name: 'Говь', c1: '#f3c27a', c2: '#d48a46', price: 100 },
-    { id: 'b4', name: 'Тайга', c1: '#2f6b4a', c2: '#a3d39c', price: 100 },
-    { id: 'b5', name: 'Наадам', c1: '#e94b4b', c2: '#f5d04a', price: 0, gem: 10 }
+    { id: 'b2', name: 'Шөнийн тэнгэр', c1: '#141a3a', c2: '#3a2f6b', price: 800 },
+    { id: 'b3', name: 'Говь', c1: '#f3c27a', c2: '#d48a46', price: 1000 },
+    { id: 'b4', name: 'Тайга', c1: '#2f6b4a', c2: '#a3d39c', price: 1000 },
+    { id: 'b5', name: 'Наадам', c1: '#e94b4b', c2: '#f5d04a', price: 0, gem: 80 }
   ],
   suit: [
     { id: 'u0', name: 'Энгийн', desc: 'Хүрэм, жинс, гар чийдэн', price: 0 },
-    { id: 'u1', name: 'Хамгаалалтын хуяг', desc: 'Сум нэвтэрдэггүй хантааз, дуулга', c: '#6c7480', t: '#d8b04a', price: 400 },
-    { id: 'u2', name: 'Бөөгийн хувцас', desc: 'Унжлагатай, толь зүүсэн, баг өмссөн', c: '#3b2f4a', t: '#c9b27a', price: 0, gem: 15 },
-    { id: 'u3', name: 'Химийн хамгаалалт', desc: 'Шар хувцас, хийн баг', c: '#a89a2a', t: '#2a2a2a', price: 0, gem: 20 },
-    { id: 'u4', name: 'Өвлийн парк', desc: 'Үстэй юүдэнтэй зузаан хүрэм', c: '#8a5a3a', t: '#f2ead8', price: 300 },
-    { id: 'u5', name: 'Шөнийн тагнуул', desc: 'Хар нөмрөг, нүүрээ халхалсан', c: '#1c1a26', t: '#5a5370', price: 500 },
-    { id: 'u6', name: 'Тахлын эмч', desc: 'Шувууны хушуут баг, хар нөмрөг', c: '#141012', t: '#3a2a1c', price: 0, gem: 30 }
+    { id: 'u1', name: 'Хамгаалалтын хуяг', desc: 'Сум нэвтэрдэггүй хантааз, дуулга', c: '#6c7480', t: '#d8b04a', price: 4000 },
+    { id: 'u2', name: 'Бөөгийн хувцас', desc: 'Унжлагатай, толь зүүсэн, баг өмссөн', c: '#3b2f4a', t: '#c9b27a', price: 0, gem: 250 },
+    { id: 'u3', name: 'Химийн хамгаалалт', desc: 'Шар хувцас, хийн баг', c: '#a89a2a', t: '#2a2a2a', price: 0, gem: 300 },
+    { id: 'u4', name: 'Өвлийн парк', desc: 'Үстэй юүдэнтэй зузаан хүрэм', c: '#8a5a3a', t: '#f2ead8', price: 3000 },
+    { id: 'u5', name: 'Шөнийн тагнуул', desc: 'Хар нөмрөг, нүүрээ халхалсан', c: '#1c1a26', t: '#5a5370', price: 5000 },
+    { id: 'u6', name: 'Тахлын эмч', desc: 'Шувууны хушуут баг, хар нөмрөг', c: '#141012', t: '#3a2a1c', price: 0, gem: 450 }
   ],
   pet: [
     { id: 'p0', name: 'Байхгүй', desc: '', price: 0 },
-    { id: 'p1', name: 'Хар хурга', desc: 'Улаан нүдтэй хар ноостой хурга', icon: '🐑', price: 200 },
-    { id: 'p2', name: 'Банхар гөлөг', desc: 'Үнэнч монгол нохой', icon: '🐕', price: 300 },
-    { id: 'p3', name: 'Хар муур', desc: 'Харанхуйд нүд нь гялалзана', icon: '🐈', price: 400 },
-    { id: 'p4', name: 'Шар шувуу', desc: 'Дээгүүр нисэж, шөнө харна', icon: '🦉', price: 0, gem: 10 },
-    { id: 'p5', name: 'Гэрэлт цох', desc: 'Харанхуйд зөөлөн гэрэлтэнэ', icon: '✨', price: 0, gem: 15 },
-    { id: 'p6', name: 'Саарал чонын бамбарууш', desc: 'Цэнхэр нүдтэй, ховор чоно', icon: '🐺', price: 0, gem: 25 }
+    { id: 'p1', name: 'Хар хурга', desc: 'Улаан нүдтэй хар ноостой хурга', icon: '🐑', price: 2000 },
+    { id: 'p2', name: 'Банхар гөлөг', desc: 'Үнэнч монгол нохой', icon: '🐕', price: 3000 },
+    { id: 'p3', name: 'Хар муур', desc: 'Харанхуйд нүд нь гялалзана', icon: '🐈', price: 4000 },
+    { id: 'p4', name: 'Шар шувуу', desc: 'Дээгүүр нисэж, шөнө харна', icon: '🦉', price: 0, gem: 150 },
+    { id: 'p5', name: 'Гэрэлт цох', desc: 'Харанхуйд зөөлөн гэрэлтэнэ', icon: '✨', price: 0, gem: 200 },
+    { id: 'p6', name: 'Саарал чонын бамбарууш', desc: 'Цэнхэр нүдтэй, ховор чоно', icon: '🐺', price: 0, gem: 350 }
   ],
   frame: [
     { id: 'f0', name: 'Энгийн', c: '#2b2440', price: 0 },
-    { id: 'f1', name: 'Мөнгөн', c: '#c9d1dc', price: 150 },
-    { id: 'f2', name: 'Алтан', c: '#f2c641', price: 300 },
-    { id: 'f3', name: 'Хээтэй', c: '#d23b3b', price: 0, gem: 15 },
-    { id: 'f4', name: 'Гал', c: '#ff7a1a', price: 0, gem: 30 }
+    { id: 'f1', name: 'Мөнгөн', c: '#c9d1dc', price: 1500 },
+    { id: 'f2', name: 'Алтан', c: '#f2c641', price: 3000 },
+    { id: 'f3', name: 'Хээтэй', c: '#d23b3b', price: 0, gem: 120 },
+    { id: 'f4', name: 'Гал', c: '#ff7a1a', price: 0, gem: 250 }
   ]
 };
 
 /* Мангасын загварууд (мангас болох үед) */
+/* Эрдэнийн багц: Usions хэтэвчээр (1 кредит = 1₮). first: зөвхөн нэг удаа */
+var GEM_PACKS = [
+  { id: 'starter', gems: 150, coins: 3000, price: 1900, first: 1, tag: 'Эхлэгчийн багц' },
+  { id: 'g100', gems: 100, price: 990 },
+  { id: 'g330', gems: 330, price: 2900, bonus: 10 },
+  { id: 'g600', gems: 600, price: 4900, bonus: 20, tag: 'Хамгийн их авдаг' },
+  { id: 'g1300', gems: 1300, price: 9900, bonus: 30, tag: 'Хамгийн ашигтай' }
+];
 var MONSTERS = [
   { id: 'm0', name: 'Тийрэн', desc: 'Хэт өндөр, туранхай, чихнээс чих хүртэл ангайдаг амтай сүнс', icon: '💀', price: 0 },
   { id: 'm5', name: 'Гурван толгойт', desc: 'Гурван гавалтай, буга эвэртэй өндөр мангас', icon: '👹', price: 0 },
-  { id: 'm1', name: 'Ясан буга', desc: 'Буганы гавалтай, туранхай, урт хүзүүт сүнс', icon: '🦌', price: 500 },
-  { id: 'm2', name: 'Хар сүүдэр', desc: 'Хөлгүй хөвдөг нөмрөг, цагаан баг', icon: '👤', price: 0, gem: 15 },
-  { id: 'm3', name: 'Аалзан хатан', desc: 'Найман хөлтэй, цонхигор биетэй', icon: '🕷️', price: 0, gem: 20 },
-  { id: 'm4', name: 'Хүн чулуу', desc: 'Сэрсэн эртний чулуун хөшөө, ан цав нь гэрэлтэнэ', icon: '🗿', price: 800 }
+  { id: 'm1', name: 'Ясан буга', desc: 'Буганы гавалтай, туранхай, урт хүзүүт сүнс', icon: '🦌', price: 6000 },
+  { id: 'm2', name: 'Хар сүүдэр', desc: 'Хөлгүй хөвдөг нөмрөг, цагаан баг', icon: '👤', price: 0, gem: 400 },
+  { id: 'm3', name: 'Аалзан хатан', desc: 'Найман хөлтэй, цонхигор биетэй', icon: '🕷️', price: 0, gem: 500 },
+  { id: 'm4', name: 'Хүн чулуу', desc: 'Сэрсэн эртний чулуун хөшөө, ан цав нь гэрэлтэнэ', icon: '🗿', price: 8000 }
 ];
 /* Мангасын улих дуу (мангас тоглогч 📢 дарж тоглуулна) */
 var MON_SOUNDS = [
   { id: 'v0', name: 'Гаслан улилт', desc: 'Чонын урт, гунигт улилт', price: 0 },
-  { id: 'v1', name: 'Хүүхдийн инээд', desc: 'Удаашруулсан аймшигт инээд', price: 300 },
-  { id: 'v2', name: 'Төмөр хашгираан', desc: 'Зэвтэй төмөр хусах мэт хашгираан', price: 0, gem: 10 },
-  { id: 'v3', name: 'Шивнээн найрал', desc: 'Олон хоолойн шивнээ', price: 0, gem: 15 },
-  { id: 'v4', name: 'Хар хөөмий', desc: 'Гүн, гажсан хөөмий', price: 0, gem: 20 }
+  { id: 'v1', name: 'Хүүхдийн инээд', desc: 'Удаашруулсан аймшигт инээд', price: 1500 },
+  { id: 'v2', name: 'Төмөр хашгираан', desc: 'Зэвтэй төмөр хусах мэт хашгираан', price: 0, gem: 120 },
+  { id: 'v3', name: 'Шивнээн найрал', desc: 'Олон хоолойн шивнээ', price: 0, gem: 180 },
+  { id: 'v4', name: 'Хар хөөмий', desc: 'Гүн, гажсан хөөмий', price: 0, gem: 250 }
 ];
 /* Газрын зургууд: өнгө, уур амьсгал, бүтэц ялгаатай */
 var MAPS = [
   { id: 't0', name: 'Хаягдсан эмнэлэг', desc: 'Цустай хавтан хана, анивчдаг гэрэл, хоосон тасгууд', icon: '🏥', price: 0, braid: 0.16, size: 0 },
-  { id: 't1', name: 'Мөсөн шорон', desc: 'Хөлдсөн камерууд, цас орж, хүйтэн цэнхэр гэрэл, том', icon: '🏔️', price: 400, braid: 0.12, size: 1 },
-  { id: 't2', name: 'Хаягдсан сүм', desc: 'Улаан хана, алтан хээ, хүжний утаа, давчуу коридор', icon: '🛕', price: 0, gem: 15, braid: 0.08, size: 0 },
-  { id: 't3', name: 'Газар доорх катакомб', desc: 'Тоосгон хонгил, гавал, дэнлүү, нээлттэй танхимууд', icon: '💀', price: 500, braid: 0.34, size: 0 },
-  { id: 't4', name: 'Цусан харш', desc: 'Улаан хээтэй ханын цаас, модон шал, цусан дусал', icon: '🏚️', price: 0, gem: 25, braid: 0.22, size: 1 }
+  { id: 't1', name: 'Мөсөн шорон', desc: 'Хөлдсөн камерууд, цас орж, хүйтэн цэнхэр гэрэл, том', icon: '🏔️', price: 4000, braid: 0.12, size: 1 },
+  { id: 't2', name: 'Хаягдсан сүм', desc: 'Улаан хана, алтан хээ, хүжний утаа, давчуу коридор', icon: '🛕', price: 0, gem: 300, braid: 0.08, size: 0 },
+  { id: 't3', name: 'Газар доорх катакомб', desc: 'Тоосгон хонгил, гавал, дэнлүү, нээлттэй танхимууд', icon: '💀', price: 5000, braid: 0.34, size: 0 },
+  { id: 't4', name: 'Цусан харш', desc: 'Улаан хээтэй ханын цаас, модон шал, цусан дусал', icon: '🏚️', price: 0, gem: 450, braid: 0.22, size: 1 }
 ];
 function mapOf(id) { for (var i = 0; i < MAPS.length; i++) if (MAPS[i].id === id) return MAPS[i]; return MAPS[0]; }
 function itemOf(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return list[0]; }
 
 var MISSION_POOL = [
-  { id: 'aaruul5', text: '{n} түлхүүр тавь', n: 5, stat: 'aaruul', coins: 60, gems: 0 },
-  { id: 'escape2', text: '{n} удаа зугт', n: 2, stat: 'escapes', coins: 80, gems: 1 },
-  { id: 'revive1', text: '{n} найзаа авра', n: 1, stat: 'revives', coins: 70, gems: 0 },
-  { id: 'bell3', text: '{n} хонх шид', n: 3, stat: 'bells', coins: 40, gems: 0 },
-  { id: 'games3', text: '{n} тоглолт тогло', n: 3, stat: 'games', coins: 50, gems: 0 },
-  { id: 'gift1', text: '{n} бэлэг илгээ', n: 1, stat: 'giftsSent', coins: 30, gems: 1 },
-  { id: 'hide20', text: 'Бутанд нийт {n} секунд нуугд', n: 20, stat: 'hideSec', coins: 50, gems: 0 },
-  { id: 'online1', text: 'Онлайнаар {n} тоглолт тогло', n: 1, stat: 'onlineGames', coins: 90, gems: 1 }
+  { id: 'aaruul5', text: '{n} түлхүүр тавь', n: 5, stat: 'aaruul', coins: 180, gems: 0 },
+  { id: 'escape2', text: '{n} удаа зугт', n: 2, stat: 'escapes', coins: 240, gems: 3 },
+  { id: 'revive1', text: '{n} найзаа авра', n: 1, stat: 'revives', coins: 210, gems: 0 },
+  { id: 'bell3', text: '{n} хонх шид', n: 3, stat: 'bells', coins: 120, gems: 0 },
+  { id: 'games3', text: '{n} тоглолт тогло', n: 3, stat: 'games', coins: 150, gems: 0 },
+  { id: 'gift1', text: '{n} бэлэг илгээ', n: 1, stat: 'giftsSent', coins: 90, gems: 3 },
+  { id: 'hide20', text: 'Бутанд нийт {n} секунд нуугд', n: 20, stat: 'hideSec', coins: 150, gems: 0 },
+  { id: 'online1', text: 'Онлайнаар {n} тоглолт тогло', n: 1, stat: 'onlineGames', coins: 270, gems: 3 }
 ];
 
 var DAILY_REWARDS = [
-  { coins: 50 }, { coins: 80 }, { coins: 100, gems: 1 }, { coins: 120 },
-  { coins: 150, gems: 2 }, { coins: 200 }, { coins: 300, gems: 5 }
+  { coins: 200 }, { coins: 300 }, { coins: 400, gems: 3 }, { coins: 500 },
+  { coins: 600, gems: 5 }, { coins: 800 }, { coins: 1200, gems: 20 }
 ];
 
 var ACHIEVEMENTS = [

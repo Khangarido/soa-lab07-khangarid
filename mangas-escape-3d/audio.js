@@ -98,7 +98,7 @@ var Snd = {
       case 'steps': var sp = Math.random() < 0.5 ? -0.7 : 0.7; for (var si = 0; si < 5; si++) s.thud(si * 0.42, 0.25 + si * 0.06, sp); break;
       case 'breath': s.breath(); break;
       case 'drip': s.tone(1800 + Math.random() * 600, 0.08, 'sine', 0.05, 0, null, 900); break;
-      case 'laugh': for (var li = 0; li < 4; li++) s.vox(330 + li * 8, 0.18, 0.05 * s.scare + 0.01, 300, [700, 1100, 2400], Math.random() * 2 - 1, true, li * 0.22); break;
+      case 'laugh': s.giggle({ far: true, pan: Math.random() * 2 - 1, gain: 0.08 * s.scare + 0.03, pitch: 430 + Math.random() * 90 }); break;
     }
   },
   /* Хүний дуу шиг: шуугиан + хөрөө долгион, формант шүүлтүүр */
@@ -114,6 +114,36 @@ var Snd = {
     if (pan != null && c.createStereoPanner) { var pn = c.createStereoPanner(); pn.pan.value = pan; out.connect(pn); out = pn; }
     out.connect(this.sfxG);
     o.start(t); vib.start(t); o.stop(t + dur + 0.05); vib.stop(t + dur + 0.05);
+  },
+  /* Жижиг хүүхдийн хихиналт: амьсгалтай "хи-хи-хи", дээш доош эгшиглэнэ */
+  giggle: function (o) {
+    if (!this.ctx) return; o = o || {};
+    var c = this.ctx, t0 = c.currentTime + (o.when || 0) + 0.05, rate = o.rate || 1, P = o.pitch || 470, n = o.n || (6 + Math.floor(Math.random() * 3)), G = o.gain || 0.2;
+    var bus = c.createGain(), out = bus; bus.gain.value = 1;
+    if (o.far) { var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; bus.connect(lp); out = lp; var dl = c.createDelay(1), fb = c.createGain(); dl.delayTime.value = 0.19; fb.gain.value = 0.38; lp.connect(dl); dl.connect(fb); fb.connect(dl); fb.connect(o.dest || this.sfxG); }
+    if (o.pan != null && c.createStereoPanner) { var pn = c.createStereoPanner(); pn.pan.value = o.pan; out.connect(pn); out = pn; }
+    out.connect(o.dest || this.sfxG);
+    var len = Math.floor(c.sampleRate * 0.4), nb = c.createBuffer(1, len, c.sampleRate), nd = nb.getChannelData(0); for (var i = 0; i < len; i++) nd[i] = Math.random() * 2 - 1;
+    var k = P / 450, forms = [[520 * k, 5, 1], [2900 * Math.sqrt(k), 9, 0.55], [3900 * Math.sqrt(k), 10, 0.3]];
+    var st = t0;
+    for (i = 0; i < n; i++) {
+      var dur = (0.075 + Math.random() * 0.03) / rate, f = P * (1 + 0.2 * Math.sin(Math.PI * i / Math.max(1, n - 1))) * (1 - 0.018 * i) * (0.96 + Math.random() * 0.08);
+      var osc = c.createOscillator(); osc.type = 'sawtooth'; osc.frequency.setValueAtTime(f * 1.08, st); osc.frequency.exponentialRampToValueAtTime(f * 0.88, st + dur);
+      var br = c.createBufferSource(); br.buffer = nb; var brg = c.createGain(); brg.gain.value = 0.35; br.connect(brg);
+      var syl = c.createGain(); syl.gain.setValueAtTime(0.0001, st); syl.gain.exponentialRampToValueAtTime(G, st + 0.012); syl.gain.setValueAtTime(G * 0.8, st + dur * 0.5); syl.gain.exponentialRampToValueAtTime(0.0001, st + dur);
+      forms.forEach(function (F) { var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = F[0]; bp.Q.value = F[1]; var fg = c.createGain(); fg.gain.value = F[2] * 3; osc.connect(bp); brg.connect(bp); bp.connect(fg); fg.connect(syl); });
+      syl.connect(bus);
+      // "х" амьсгал
+      var h = c.createBufferSource(); h.buffer = nb; var hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1800; var hg = c.createGain();
+      var h0 = Math.max(c.currentTime, st - 0.03 / rate); hg.gain.setValueAtTime(0.0001, h0); hg.gain.exponentialRampToValueAtTime(G * 0.35, Math.max(h0 + 0.005, st - 0.01 / rate)); hg.gain.exponentialRampToValueAtTime(0.0001, st + 0.01);
+      h.connect(hp); hp.connect(hg); hg.connect(bus); h.start(Math.max(c.currentTime, st - 0.035 / rate)); h.stop(st + 0.02);
+      osc.start(st); osc.stop(st + dur + 0.02); br.start(st); br.stop(st + dur + 0.02);
+      st += dur + (0.04 + Math.random() * 0.025) / rate;
+    }
+    // төгсгөлд амьсгаа авах (хүүхэд инээгээд амьсгаадна)
+    var inh = c.createBufferSource(); inh.buffer = nb; var ib = c.createBiquadFilter(); ib.type = 'bandpass'; ib.frequency.value = 2200 * k; ib.Q.value = 1.5; var ig = c.createGain();
+    ig.gain.setValueAtTime(0.0001, st + 0.05); ig.gain.exponentialRampToValueAtTime(G * 0.25, st + 0.05 + 0.22 / rate); ig.gain.exponentialRampToValueAtTime(0.0001, st + 0.05 + 0.32 / rate);
+    inh.connect(ib); ib.connect(ig); ig.connect(bus); inh.start(st + 0.05); inh.stop(st + 0.05 + 0.34 / rate);
   },
   distScream: function (when) {
     var c = this.ctx, t = c.currentTime + when, o = c.createOscillator(), o2 = c.createOscillator(), ws = c.createWaveShaper(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
@@ -239,15 +269,9 @@ var Snd = {
     var nbuf = function (dur) { var len = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0); for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; var s2 = c.createBufferSource(); s2.buffer = b; return s2; };
     var env = function (g, a, peak, hold, rel) { g.gain.setValueAtTime(0.0001, t + a[0]); g.gain.exponentialRampToValueAtTime(peak, t + a[0] + a[1]); g.gain.setValueAtTime(peak, t + a[0] + a[1] + hold); g.gain.exponentialRampToValueAtTime(0.0001, t + a[0] + a[1] + hold + rel); };
     if (id === 'v1') {
-      // удаашруулсан хүүхдийн инээд: "ха-ха-ха" цохилтууд, доош гулсана
-      for (var k = 0; k < 7; k++) {
-        var o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(), at = k * 0.24;
-        o.type = 'triangle'; o.frequency.setValueAtTime(520 - k * 38, t + at); o.frequency.exponentialRampToValueAtTime(330 - k * 30, t + at + 0.2);
-        var vb = c.createOscillator(), vg = c.createGain(); vb.frequency.value = 7; vg.gain.value = 18; vb.connect(vg); vg.connect(o.frequency);
-        f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 2;
-        g.gain.setValueAtTime(0.0001, t + at); g.gain.exponentialRampToValueAtTime(0.35, t + at + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + at + 0.2);
-        o.connect(f); f.connect(g); g.connect(bus); o.start(t + at); o.stop(t + at + 0.25); vb.start(t + at); vb.stop(t + at + 0.25);
-      }
+      // удаашруулсан жижиг хүүхдийн хихиналт, хоёр давхар (цуурайтай)
+      self.giggle({ dest: bus, rate: 0.62, pitch: 400, n: 8, gain: 0.5 });
+      self.giggle({ dest: bus, rate: 0.6, pitch: 385, n: 7, gain: 0.22, when: 0.07 });
     } else if (id === 'v2') {
       // зэвтэй төмөр хусах хашгираан
       var o1 = c.createOscillator(), m1 = c.createOscillator(), mg = c.createGain(), g1 = c.createGain(), bp = c.createBiquadFilter();

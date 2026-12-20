@@ -45,10 +45,10 @@ var JumpRec = {
     try { if (Snd.ctx) { if (!this.dest) { this.dest = Snd.ctx.createMediaStreamDestination(); Snd.master.connect(this.dest); } this.dest.stream.getAudioTracks().forEach(function (t) { st.addTrack(t); }); } } catch (e) { }
     var self = this, mt = this.mime();
     try { this.rec = new MediaRecorder(st, mt ? { mimeType: mt, videoBitsPerSecond: 2500000 } : {}); } catch (e) { this.rec = null; return; }
-    this.chunks = []; this.keep = keep; this.armedAt = Date.now(); this.t0 = 0;
+    this.chunks = []; this.keep = keep; this.armedAt = Date.now(); this.t0 = 0; this.peak = null;
     this.rec.ondataavailable = function (e) { if (e.data && e.data.size) self.chunks.push(e.data); };
     this.rec.onstop = function () {
-      if (self.keep && self.chunks.length) { var type = (self.rec && self.rec.mimeType) || mt || 'video/webm'; var blob = new Blob(self.chunks, { type: type }); if (self.clip) URL.revokeObjectURL(self.clip.url); self.clip = { blob: blob, url: URL.createObjectURL(blob), type: type }; if (App.onClipReady) App.onClipReady(); }
+      if (self.keep && self.chunks.length) { var type = (self.rec && self.rec.mimeType) || mt || 'video/webm'; var blob = new Blob(self.chunks, { type: type }); if (self.clip) URL.revokeObjectURL(self.clip.url); self.clip = { blob: blob, url: URL.createObjectURL(blob), type: type, peak: self.peak }; if (self.clip.peak) { self._peakImg = new Image(); self._peakImg.src = self.clip.peak; } if (App.onClipReady) App.onClipReady(); }
       self.rec = null; R3D.after = null;
     };
     R3D.after = function (src) { self.frame(src); };
@@ -62,6 +62,18 @@ var JumpRec = {
     var self = this; clearTimeout(this.stopT); this.stopT = setTimeout(function () { if (self.rec && self.rec.state !== 'inactive') self.rec.stop(); }, 2700);
   },
   abort: function () { if (this.rec) { this.keep = false; try { this.rec.stop(); } catch (e) { } } },
+  /* Story-д зориулсан босоо зураг (1080x1920) */
+  storyImage: function () {
+    var c = document.createElement('canvas'); c.width = 1080; c.height = 1920; var x = c.getContext('2d');
+    x.fillStyle = '#000'; x.fillRect(0, 0, 1080, 1920);
+    var im = this._peakImg;
+    if (im && im.complete && im.naturalWidth) { var s = 1920 * 0.62 / im.naturalHeight, w = im.naturalWidth * s; x.drawImage(im, (1080 - w) / 2, 380, w, 1920 * 0.62); }
+    var g = x.createLinearGradient(0, 300, 0, 1700); g.addColorStop(0, '#000'); g.addColorStop(0.12, 'rgba(0,0,0,0)'); g.addColorStop(0.88, 'rgba(0,0,0,0)'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, 1080, 1920);
+    x.textAlign = 'center'; x.shadowColor = '#f00'; x.shadowBlur = 40; x.fillStyle = '#e0101e'; x.font = '900 150px Rubik, Impact, sans-serif'; x.fillText(S.recEnd1, 540, 300);
+    x.shadowBlur = 0; x.fillStyle = '#fff'; x.font = '700 64px Rubik, sans-serif'; x.fillText(S.recEnd2, 540, 1720);
+    x.fillStyle = '#d3101f'; x.font = '900 90px Rubik, Impact, sans-serif'; x.fillText('TIIREN', 540, 1840);
+    return c.toDataURL('image/jpeg', 0.88);
+  },
   frame: function (src) {
     var c = this.comp; if (!c) return; var x = c.getContext('2d'), W = c.width, H = c.height;
     x.drawImage(src, 0, 0, W, H);
@@ -82,6 +94,7 @@ var JumpRec = {
       x.shadowBlur = 0; x.font = '700 ' + Math.round(H * 0.055) + 'px Rubik, sans-serif'; x.fillStyle = '#fff';
       x.fillText(S.recEnd2, W / 2, H * 0.6); x.globalAlpha = 1;
     }
+    if (this.t0 && !this.peak && Date.now() - this.t0 > 420) { try { this.peak = c.toDataURL('image/jpeg', 0.85); } catch (er) { } }
     // усан тэмдэг
     x.font = '900 ' + Math.round(H * 0.075) + 'px Rubik, Impact, sans-serif'; x.textAlign = 'right'; x.fillStyle = '#d3101f'; x.shadowColor = '#f00'; x.shadowBlur = 12;
     x.fillText('TIIREN', W - H * 0.04, H - H * 0.07); x.shadowBlur = 0;
