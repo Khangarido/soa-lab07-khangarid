@@ -4,6 +4,7 @@
 var R3D = {
   ready: false,
   EYE: 0.84, WALL_H: 1.9,
+  ZONE_C: [null, null, 'rgba(60,110,170,0.28)', 'rgba(40,150,100,0.28)', 'rgba(200,170,50,0.26)', 'rgba(40,160,175,0.26)', 'rgba(110,125,140,0.3)', 'rgba(160,60,40,0.26)', 'rgba(140,190,150,0.24)', 'rgba(180,110,40,0.3)'],
   /* Газрын зургийн харагдац: хана, шал, манан, тоосонцор */
   THEMES: {
     t0: { bg: '#020303', wall: '#8f9c88', pat: 'tile', patC: 'rgba(30,40,30,0.45)', hsl: [0.24, 0.1, 0.58], floor: [80, 10, 5, 4, 20, 6], fpat: 'tile', plaza: [200, 10, 30], ceil: '#4a4e48', bush: ['#5a5f5a', '#3a3e3a', '#2a2e2a'], dust: '#b8b8a8', fall: 0, lant: '#cfe8ff', hemi: '#40504a' },
@@ -73,10 +74,11 @@ var R3D = {
     floor.rotation.x = -Math.PI / 2; floor.position.set(w.W / 2, 0, w.H / 2); floor.receiveShadow = true; sc.add(floor);
 
     // Хана (instanced)
-    var walls = [], bushes = [];
+    var walls = [], bushes = [], decos = [];
     for (var y = 0; y < w.H; y++) for (var x = 0; x < w.W; x++) {
       var t = w.g[y * w.W + x];
-      if (t === T_WALL) walls.push([x, y]);
+      if (t === T_WALL && w.deco && w.deco[y * w.W + x]) decos.push([x, y, w.deco[y * w.W + x]]);
+      else if (t === T_WALL) walls.push([x, y]);
       else if (t === T_BUSH) bushes.push([x, y]);
     }
     var wg = new T.BoxGeometry(1, this.WALL_H, 1);
@@ -110,6 +112,23 @@ var R3D = {
       var dirs = [[0, 1, 0], [1, 0, Math.PI / 2], [0, -1, Math.PI], [-1, 0, -Math.PI / 2]];
       for (var q = 0; q < 4; q++) { if (tileAt(w, p[0] + dirs[q][0] + 0.5, p[1] + dirs[q][1] + 0.5) !== T_WALL) { g.rotation.y = dirs[q][2]; break; } }
       g.position.set(p[0] + 0.5, 0, p[1] + 0.5); g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); sc.add(g);
+    });
+
+    // Гараар зохиосон газрын эд зүйлс (ор, ширээ, тавиур...) + өрөөний хаяг
+    decos.forEach(function (p) {
+      var g = self.makeDeco(p[2], p[0] * 7 + p[1] * 13);
+      var dirs = [[0, 1, 0], [1, 0, Math.PI / 2], [0, -1, Math.PI], [-1, 0, -Math.PI / 2]];
+      for (var q = 0; q < 4; q++) { if (tileAt(w, p[0] + dirs[q][0] + 0.5, p[1] + dirs[q][1] + 0.5) !== T_WALL) { g.rotation.y = dirs[q][2]; break; } }
+      g.position.set(p[0] + 0.5, 0, p[1] + 0.5); g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); sc.add(g);
+    });
+    (w.labels || []).forEach(function (lb) {
+      var c = document.createElement('canvas'); c.width = 512; c.height = 112; var x = c.getContext('2d');
+      x.fillStyle = '#0e1a16'; x.fillRect(0, 0, 512, 112); x.strokeStyle = '#6a8a7a'; x.lineWidth = 6; x.strokeRect(4, 4, 504, 104);
+      x.font = '900 52px Rubik, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#e8f4ea'; var tw = x.measureText(lb.t).width; if (tw > 470) x.font = '900 ' + Math.floor(52 * 470 / tw) + 'px Rubik, sans-serif'; x.fillText(lb.t, 256, 58);
+      x.fillStyle = 'rgba(120,0,0,0.75)'; x.fillRect(60 + Math.random() * 300, 70, 6, 40); x.fillRect(100 + Math.random() * 300, 80, 4, 30);
+      var tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
+      var sign = new T.Mesh(new T.PlaneGeometry(1.15, 0.25), new T.MeshLambertMaterial({ map: tex, side: T.DoubleSide, emissive: new T.Color('#2a4a3a'), emissiveIntensity: 0.6 }));
+      sign.position.set(lb.x, self.WALL_H - 0.28, lb.y); sign.rotation.y = lb.ax ? 0 : Math.PI / 2; sign.rotation.z = (Math.random() - 0.5) * 0.08; sc.add(sign);
     });
 
     // Овоо
@@ -160,6 +179,49 @@ var R3D = {
 
   rnd: function (seed) { var x = seed | 0 || 1; return function () { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return ((x >>> 0) % 10000) / 10000; }; },
 
+  /* Эд зүйлс: нэг нүдэнд багтах, хана шиг саад болно */
+  makeDeco: function (k, sd) {
+    var T = THREE, g = new T.Group(), M = this.mat.bind(this);
+    var box = function (w, h, d, c, x, y, z, o) { var m = new T.Mesh(new T.BoxGeometry(w, h, d), M(c, o)); m.position.set(x || 0, y == null ? h / 2 : y, z || 0); g.add(m); return m; };
+    var cyl = function (r, h, c, x, y, z) { var m = new T.Mesh(new T.CylinderGeometry(r, r, h, 8), M(c)); m.position.set(x || 0, y, z || 0); g.add(m); return m; };
+    if (k === 'bed' || k === 'crib') {
+      var cr = k === 'crib', L = cr ? 0.6 : 0.95, Wd = cr ? 0.45 : 0.55, hh = cr ? 0.55 : 0.42;
+      box(Wd, 0.06, L, '#7a7c78', 0, hh - 0.1, 0);
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { cyl(0.02, hh, '#5a5c58', q[0] * Wd / 2, hh / 2, q[1] * L / 2); });
+      box(Wd - 0.04, 0.1, L - 0.06, sd % 3 ? '#b8b0a0' : '#a89a88', 0, hh, 0);
+      if (!cr) { box(Wd - 0.12, 0.08, 0.2, '#d8d0c0', 0, hh + 0.09, -L / 2 + 0.14); box(0.04, 0.45, Wd, '#5a5c58', 0, hh + 0.1, -L / 2).rotation.y = Math.PI / 2; }
+      else for (var bi = -2; bi <= 2; bi++) { cyl(0.012, 0.3, '#8a8478', bi * 0.09, hh + 0.15, L / 2); cyl(0.012, 0.3, '#8a8478', bi * 0.09, hh + 0.15, -L / 2); }
+      if (sd % 2) box(0.22, 0.012, 0.3, '#5a0606', (sd % 5 - 2) * 0.05, hh + 0.056, 0.1);
+    } else if (k === 'optable') {
+      box(0.5, 0.08, 0.95, '#9aa4a4', 0, 0.8, 0); cyl(0.07, 0.76, '#6a7070', 0, 0.38, 0); box(0.42, 0.04, 0.8, '#7aa8a0', 0, 0.86, 0);
+      var lamp = new T.Mesh(new T.CylinderGeometry(0.28, 0.2, 0.08, 12), M('#a8a088', { basic: 1 })); lamp.position.set(0, 1.7, 0); g.add(lamp);
+      cyl(0.015, 0.2, '#555', 0, 1.82, 0); box(0.3, 0.012, 0.25, '#6a0606', 0.05, 0.885, 0.15);
+    } else if (k === 'cart') {
+      box(0.5, 0.04, 0.4, '#8a8e8e', 0, 0.75, 0); box(0.5, 0.04, 0.4, '#8a8e8e', 0, 0.35, 0);
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { cyl(0.015, 0.75, '#6a6e6e', q[0] * 0.23, 0.38, q[1] * 0.18); });
+      box(0.12, 0.05, 0.06, '#c0c4c4', -0.1, 0.8, 0); box(0.06, 0.1, 0.06, '#3a6a8a', 0.12, 0.82, 0.05);
+    } else if (k === 'shelf') {
+      box(0.9, 1.6, 0.04, '#3a3430', 0, 0.8, -0.2);
+      for (var si = 0; si < 4; si++) { box(0.9, 0.04, 0.4, '#4a4038', 0, 0.1 + si * 0.45, 0); for (var bj = 0; bj < 5; bj++) if ((sd + si * 3 + bj) % 3) box(0.08, 0.14, 0.08, ['#c8c0a0', '#5a8a6a', '#8a3a2a', '#d8d8d8'][(sd + bj + si) % 4], -0.34 + bj * 0.17, 0.19 + si * 0.45, 0.02); }
+    } else if (k === 'desk') {
+      box(1.0, 0.95, 0.55, '#4a3424', 0, 0.475, 0); box(1.02, 0.05, 0.6, '#2a1c12', 0, 0.97, 0); box(0.3, 0.22, 0.04, '#1a1a1a', 0.2, 1.1, -0.1); box(0.16, 0.1, 0.12, '#c8c0a8', -0.25, 1.04, 0);
+    } else if (k === 'bench') {
+      box(0.95, 0.05, 0.4, '#2a3a4a', 0, 0.42, 0); box(0.95, 0.4, 0.05, '#2a3a4a', 0, 0.65, -0.18); [-0.4, 0.4].forEach(function (x) { box(0.05, 0.42, 0.36, '#3a3a3a', x, 0.21, 0); });
+    } else if (k === 'slab') {
+      box(0.55, 0.06, 0.95, '#a0a8a8', 0, 0.8, 0); cyl(0.06, 0.78, '#7a8080', 0, 0.39, 0);
+      var body = box(0.36, 0.16, 0.8, '#e4e0d6', 0, 0.91, 0); body.scale.set(1, 1, 1); box(0.2, 0.14, 0.2, '#e4e0d6', 0, 0.94, -0.42);
+      box(0.06, 0.02, 0.06, '#c8a890', 0.1, 0.89, 0.48);
+    } else if (k === 'xray') {
+      box(0.7, 0.6, 0.9, '#c8ccd0', 0, 0.3, 0); box(0.6, 0.06, 0.95, '#2a2a2a', 0, 0.63, 0); cyl(0.05, 1.2, '#9a9ea2', 0.3, 1.2, -0.35); box(0.4, 0.25, 0.4, '#d8dcde', 0.15, 1.65, -0.1);
+      var sc2 = new T.Mesh(new T.PlaneGeometry(0.35, 0.25), M('#9ad8ff', { basic: 1, fog: false })); sc2.position.set(-0.36, 0.5, 0.2); sc2.rotation.y = -Math.PI / 2; g.add(sc2);
+    } else if (k === 'toy') {
+      var br = '#6a4a2a'; var sp = function (r, x, y, z) { var m = new T.Mesh(new T.SphereGeometry(r, 8, 6), M(br)); m.position.set(x, y, z); g.add(m); };
+      sp(0.16, 0, 0.16, 0); sp(0.11, 0, 0.4, 0); sp(0.04, -0.08, 0.5, 0); sp(0.04, 0.08, 0.5, 0); box(0.04, 0.02, 0.01, '#000', 0, 0.42, 0.11);
+      box(0.9, 0.04, 0.9, '#3a2030', 0, 0.02, 0);
+    } else box(0.8, 1.0, 0.8, '#444', 0, 0.5, 0);
+    return g;
+  },
+
   floorTexture: function (w, H) {
     var s = 32, c = document.createElement('canvas'); c.width = w.W * s; c.height = w.H * s;
     var x = c.getContext('2d'), r = this.rnd(w.seed);
@@ -169,6 +231,7 @@ var R3D = {
       if (H) x.fillStyle = t === T_PLAZA ? 'hsl(' + PZ[0] + ',' + PZ[1] + '%,' + (PZ[2] + h * 6) + '%)' : t === T_GATE ? '#3a2a1c' : 'hsl(' + (F[0] + h * F[1]) + ',' + (F[2] + h * F[3]) + '%,' + (F[4] + h * F[5]) + '%)';
       else x.fillStyle = t === T_PLAZA ? '#8d8ba0' : (t === T_GATE ? '#7a5a3a' : 'hsl(' + (100 + h * 15) + ',32%,' + (24 + h * 6) + '%)');
       x.fillRect(tx * s, ty * s, s, s);
+      if (w.zone && H) { var zc = this.ZONE_C[w.zone[ty * w.W + tx]]; if (zc) { x.fillStyle = zc; x.fillRect(tx * s, ty * s, s, s); } }
     }
     // шавар, хатсан өвс, толбо
     for (var i = 0; i < w.W * w.H * 6; i++) {

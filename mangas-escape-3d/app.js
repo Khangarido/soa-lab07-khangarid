@@ -981,6 +981,7 @@ var App = {
         if (tt === T_WALL) { x.fillStyle = '#4a3a36'; x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); }
         else if (tt === T_BUSH) { x.fillStyle = '#6a4a2a'; x.fillRect(tx * s + s * 0.2, ty * s + s * 0.2, s * 0.6, s * 0.6); }
         else if (tt === T_PLAZA) { x.fillStyle = '#ff9a3a'; x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); }
+        else if (w.zone && R3D.ZONE_C[w.zone[ty * w.W + tx]]) { x.fillStyle = R3D.ZONE_C[w.zone[ty * w.W + tx]].replace(/[\d.]+\)$/, '0.55)'); x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); }
       }
     }
     var ctx = c.getContext('2d');

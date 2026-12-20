@@ -26,11 +26,58 @@ function rngFrom(seed) {
   return r;
 }
 
+
+/* ===== Гараар зохиосон газрын зураг: Эмнэлэг =====
+   Санах тэмдэгтэй хэсгүүд: доор хүлээлгийн танхим (гарц), баруун дээд тасаг, зүүн дээд мэс засал,
+   баруун/зүүн дунд хүүхдийн тасаг ба рентген, доод талд морг ба эмийн сан. Голд нь аюулгүй өрөө.
+   deco: хана шиг хаалттай боловч ор, ширээ гэх мэт эд зүйлээр зурагдана. zone: шалны өнгө. */
+function hospitalLayout() {
+  var W = 29, H = 29, g = new Uint8Array(W * H).fill(T_WALL), deco = {}, zone = new Uint8Array(W * H), labels = [];
+  var I = function (x, y) { return y * W + x; };
+  var carve = function (x0, y0, x1, y1, z) { for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) { g[I(x, y)] = T_FLOOR; zone[I(x, y)] = z; } };
+  var D = function (x, y, k) { g[I(x, y)] = T_WALL; deco[I(x, y)] = k; };
+  var B = function (x, y) { g[I(x, y)] = T_BUSH; };
+  var L = function (t, x, y, ax) { labels.push({ t: t, x: x + 0.5, y: y + 0.5, ax: ax }); }; // ax: 1 = хаалга хэвтээ ханан дээр
+  // Коридорууд (1)
+  carve(1, 10, 27, 10, 1); carve(1, 18, 27, 18, 1);          // хойд, өмнөд хонгил
+  carve(14, 1, 14, 9, 1); carve(14, 19, 14, 19, 1);           // голын хонгил
+  carve(11, 11, 17, 11, 1); carve(11, 17, 17, 17, 1); carve(11, 11, 11, 17, 1); carve(17, 11, 17, 17, 1); // аюулгүй өрөөг тойрсон
+  carve(1, 11, 1, 17, 1); carve(27, 11, 27, 17, 1);           // захын босоо хонгил
+  // Аюулгүй өрөө (9)
+  carve(13, 13, 15, 15, 9); carve(14, 12, 14, 12, 9); carve(14, 16, 14, 16, 9); carve(12, 14, 12, 14, 9); carve(16, 14, 16, 14, 9);
+  // Тасаг 1 (2): ор эгнээгээр
+  carve(2, 2, 12, 8, 2); carve(7, 9, 7, 9, 2); carve(13, 5, 13, 5, 2); L('ТАСАГ 1', 7, 9, 1);
+  [3, 5, 9, 11].forEach(function (x) { D(x, 2, 'bed'); D(x, 8, 'bed'); }); D(7, 2, 'bed'); B(2, 5); B(12, 2);
+  // Мэс засал (3)
+  carve(16, 2, 26, 8, 3); carve(21, 9, 21, 9, 3); carve(15, 5, 15, 5, 3); L('МЭС ЗАСАЛ', 21, 9, 1);
+  D(20, 5, 'optable'); D(21, 5, 'optable'); D(16, 2, 'cart'); D(26, 8, 'cart'); B(26, 2); B(16, 8); D(24, 2, 'shelf'); D(18, 2, 'shelf');
+  // Хүүхдийн тасаг (4)
+  carve(3, 12, 9, 16, 4); carve(5, 11, 5, 11, 4); carve(5, 17, 5, 17, 4); carve(10, 14, 10, 14, 4); carve(2, 14, 2, 14, 4); L('ХҮҮХДИЙН ТАСАГ', 5, 11, 1);
+  [3, 7, 9].forEach(function (x) { D(x, 12, 'crib'); D(x, 16, 'crib'); }); B(3, 13); D(7, 14, 'toy');
+  // Рентген (5)
+  carve(19, 12, 25, 16, 5); carve(23, 11, 23, 11, 5); carve(23, 17, 23, 17, 5); carve(18, 14, 18, 14, 5); carve(26, 14, 26, 14, 5); L('РЕНТГЕН', 23, 11, 1);
+  D(22, 14, 'xray'); D(21, 14, 'xray'); B(25, 12); B(25, 16); D(19, 12, 'cart');
+  // Морг (6): ханан дагуу хөргөгчийн шүүгээ = нуугдах газар
+  carve(2, 20, 8, 27, 6); carve(5, 19, 5, 19, 6); carve(9, 24, 9, 24, 6); L('МОРГ', 5, 19, 1);
+  [21, 23, 25, 27].forEach(function (y) { B(2, y); }); D(5, 23, 'slab'); D(5, 25, 'slab'); B(8, 20);
+  // Хүлээлгийн танхим (7): гарц доод талд
+  carve(10, 20, 18, 27, 7); carve(12, 19, 16, 19, 7); L('ХҮЛЭЭЛГИЙН ТАНХИМ', 14, 19, 1);
+  D(11, 22, 'desk'); D(12, 22, 'desk'); D(13, 22, 'desk'); [16, 17].forEach(function (x) { D(x, 23, 'bench'); D(x, 25, 'bench'); }); D(11, 26, 'bench'); B(18, 27); B(10, 27);
+  // Эмийн сан (8)
+  carve(20, 20, 26, 27, 8); carve(23, 19, 23, 19, 8); carve(19, 24, 19, 24, 8); L('ЭМИЙН САН', 23, 19, 1);
+  [21, 22, 24, 25].forEach(function (x) { D(x, 22, 'shelf'); D(x, 25, 'shelf'); }); B(26, 27); B(20, 27);
+  // Хонгилын шүүгээ
+  B(1, 11); B(27, 17); B(10, 10); B(18, 18);
+  g[I(14, 28)] = T_GATE; // гол хаалга (хүлээлгийн танхимын доор)
+  return { W: W, H: H, g: g, deco: deco, zone: zone, labels: labels, gate: [14, 28] };
+}
+
 function makeWorld(seed, nPlayers, diff, theme) {
   var rnd = rngFrom(seed), TM = typeof mapOf === 'function' ? mapOf(theme) : { braid: 0.16, size: 0 };
+  var HL = TM.hand === 'hospital' ? hospitalLayout() : null;
   var cw = (nPlayers <= 4 ? 12 : 14) + (TM.size || 0); // v2.4: том газрын зураг
-  var W = cw * 2 + 1, H = W;
-  var g = new Uint8Array(W * H).fill(T_WALL);
+  var W = HL ? HL.W : cw * 2 + 1, H = HL ? HL.H : W;
+  var g = HL ? HL.g : new Uint8Array(W * H).fill(T_WALL);
   var idx = function (x, y) { return y * W + x; };
   var cx = worldCenter(W), cy = worldCenter(H), x, y, i;
   /* Барилга / гянданы зохион байгуулалт: өрөөнүүд + коридор + хаалганы нүх */
@@ -44,6 +91,7 @@ function makeWorld(seed, nPlayers, diff, theme) {
     for (var yy = y0 - 1; yy <= y0 + rh; yy++) for (var xx = x0 - 1; xx <= x0 + rw; xx++) if (g[idx(xx, yy)] !== T_WALL) return false;
     return true;
   };
+  if (!HL) {
   carveRoom(cx - 1, cy - 1, 3, 3); // гэрэлтэй аюулгүй өрөө (тахилын ширээ)
   for (var tries = 0; tries < 140; tries++) {
     var rw = 3 + 2 * Math.floor(rnd() * 3), rh = 3 + 2 * Math.floor(rnd() * 2);
@@ -98,9 +146,11 @@ function makeWorld(seed, nPlayers, diff, theme) {
     var vt = g[idx(x, y - 1)] !== T_WALL && g[idx(x, y + 1)] !== T_WALL && g[idx(x - 1, y)] === T_WALL && g[idx(x + 1, y)] === T_WALL;
     if ((hz || vt) && rnd() < TM.braid && !(Math.abs(x - cx) <= 2 && Math.abs(y - cy) <= 2)) g[idx(x, y)] = T_FLOOR;
   }
+  } // !HL
   g[idx(cx, cy)] = T_PLAZA; // тахилын ширээ: түлхүүрээ энд тавина
   // Gate on outer wall
   var side = Math.floor(rnd() * 4), gx, gy, k;
+  if (HL) { gx = HL.gate[0]; gy = HL.gate[1]; } else {
   var cands = [];
   for (k = 1; k < W - 1; k++) {
     if (side === 0 && g[idx(k, 1)] === T_FLOOR) cands.push([k, 0]);
@@ -111,6 +161,7 @@ function makeWorld(seed, nPlayers, diff, theme) {
   var gc = cands[Math.floor(rnd() * cands.length)] || [1, 0];
   gx = gc[0]; gy = gc[1];
   g[idx(gx, gy)] = T_GATE;
+  } // gate
 
   var dist = bfsDist(g, W, H, cx, cy, false);
   // floor tiles list
@@ -125,7 +176,7 @@ function makeWorld(seed, nPlayers, diff, theme) {
     return (n === 1 || corner) && dist[idx(p[0], p[1])] > 4;
   });
   shuffle(deadEnds, rnd);
-  var nb = Math.min(deadEnds.length, 9 + nPlayers);
+  var nb = HL ? 0 : Math.min(deadEnds.length, 9 + nPlayers);
   for (i = 0; i < nb; i++) g[idx(deadEnds[i][0], deadEnds[i][1])] = T_BUSH;
   floors = floors.filter(function (p) { return g[idx(p[0], p[1])] === T_FLOOR; });
 
@@ -149,7 +200,7 @@ function makeWorld(seed, nPlayers, diff, theme) {
   for (i = 0; i < floors.length; i++) { var dd = dist[idx(floors[i][0], floors[i][1])]; if (dd > bd) { bd = dd; best = floors[i]; } }
 
   return {
-    seed: seed, W: W, H: H, g: g, cx: cx, cy: cy, diff: diff == null ? 0 : diff, theme: TM.id || 't0',
+    seed: seed, W: W, H: H, g: g, cx: cx, cy: cy, deco: HL ? HL.deco : null, zone: HL ? HL.zone : null, labels: HL ? HL.labels : null, diff: diff == null ? 0 : diff, theme: TM.id || 't0',
     ovoo: { x: cx + 0.5, y: cy + 0.5 },
     gate: { x: gx + 0.5, y: gy + 0.5, tx: gx, ty: gy },
     items: items, need: need,
