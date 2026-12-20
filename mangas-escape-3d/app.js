@@ -1243,6 +1243,70 @@ var App = {
     if ($('gDonate')) $('gDonate').onclick = function () { Usion.wallet.donate({}).then(function () { self.toast('❤', 'gold'); }).catch(function () { }); };
   },
 
+  /* ---------- Дүр, эд зүйлсээ Usions дээр хуваалцах ---------- */
+  loadImg: function (src) { return new Promise(function (res) { if (!src) return res(null); var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; }); },
+  // o: { kind, id, title, sub, badge, side: {kind,id,label} }
+  makeCard: function (o, tall) {
+    var self = this, W = 1080, H = tall ? 1920 : 1350;
+    var main = Preview.snap(o.kind, o.id, 900), side = o.side ? Preview.snap(o.side.kind, o.side.id, 360) : null;
+    return Promise.all([this.loadImg(main), this.loadImg(side)]).then(function (ims) {
+      var c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d');
+      var g = x.createRadialGradient(W / 2, H * 0.45, 80, W / 2, H * 0.45, H * 0.75); g.addColorStop(0, '#3a0408'); g.addColorStop(0.55, '#120004'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      x.fillStyle = 'rgba(255,255,255,0.025)'; for (var y = 0; y < H; y += 6) x.fillRect(0, y, W, 2);
+      var top = tall ? 330 : 170;
+      x.textAlign = 'center'; x.shadowColor = '#f00'; x.shadowBlur = 30; x.fillStyle = '#e8101e'; x.font = '900 84px Rubik, Impact, sans-serif';
+      x.fillText(o.title, W / 2, top); x.shadowBlur = 0;
+      if (o.sub) { x.fillStyle = '#f2e6e6'; x.font = '700 44px Rubik, sans-serif'; x.fillText(o.sub, W / 2, top + 70); }
+      var feather = function (im, sz) {
+        var t = document.createElement('canvas'); t.width = t.height = sz; var tx = t.getContext('2d'); tx.drawImage(im, 0, 0, sz, sz);
+        tx.globalCompositeOperation = 'destination-in'; var fg = tx.createRadialGradient(sz / 2, sz * 0.48, sz * 0.3, sz / 2, sz * 0.48, sz * 0.52); fg.addColorStop(0, '#000'); fg.addColorStop(1, 'rgba(0,0,0,0)'); tx.fillStyle = fg; tx.fillRect(0, 0, sz, sz);
+        return t;
+      };
+      var lit = function (fn) { if ('filter' in x) x.filter = 'brightness(1.7) contrast(1.08) saturate(1.1)'; fn(); if ('filter' in x) x.filter = 'none'; };
+      if (ims[0]) lit(function () { x.drawImage(feather(ims[0], 900), (W - 900) / 2, top + 100, 900, 900); });
+      if (ims[1]) {
+        var sy = top + 100 + 900 - 380, sx = W - 400;
+        lit(function () { x.drawImage(feather(ims[1], 360), sx, sy, 360, 360); });
+        x.fillStyle = '#fff'; x.font = '700 30px Rubik, sans-serif'; x.textAlign = 'right'; x.fillText(o.side.label, W - 40, sy + 400); x.textAlign = 'center';
+      }
+      if (o.badge) { x.fillStyle = '#d8b04a'; x.font = '800 38px Rubik, sans-serif'; x.fillText(o.badge, W / 2, top + 1080); }
+      x.fillStyle = '#d3101f'; x.shadowColor = '#f00'; x.shadowBlur = 20; x.font = '900 96px Rubik, Impact, sans-serif'; x.fillText('TIIREN', W / 2, H - 110);
+      x.shadowBlur = 0; x.fillStyle = 'rgba(255,255,255,0.75)'; x.font = '700 34px Rubik, sans-serif'; x.fillText(S.recTag, W / 2, H - 55);
+      return c.toDataURL('image/jpeg', 0.9);
+    });
+  },
+  sharePicture: function (o, text) {
+    var self = this;
+    this.makeCard(o, false).then(function (img) {
+      if (!img) return;
+      var canFeed = self.can('canShareToFeed', 'image'), canStory = self.can('canShareToUsionsStory');
+      self.modal('<h3 class="noico">' + S.shareLookT + '</h3><img class="shareimg" src="' + img + '"><div class="clip-acts" style="margin-top:10px">' +
+        (canFeed ? '<button class="btn red" id="pFeed">' + S.shareFeed + '</button>' : '') + (canStory ? '<button class="btn red" id="pStory">' + S.shareStory + '</button>' : '') +
+        '<button class="btn" id="pOut">' + S.shareOut + '</button><button class="btn" id="pSave2">' + S.saveClip + '</button><button class="btn ghost" id="pX">' + S.close + '</button></div>');
+      $('pX').onclick = function () { self.closeModal(); };
+      if ($('pFeed')) $('pFeed').onclick = function () { Usion.shareToFeed('text', { text: text, image: img, path: '/play' }).then(function () { self.toast(S.posted, 'gold'); }).catch(function (e) { self.shareErr(e); }); };
+      if ($('pStory')) $('pStory').onclick = function () { self.makeCard(o, true).then(function (tall) { return Usion.shareToUsionsStory({ image: tall, text: text.slice(0, 250), path: '/play' }); }).then(function () { self.toast(S.posted, 'gold'); }).catch(function (e) { self.shareErr(e); }); };
+      $('pOut').onclick = function () {
+        if (self.embedded && Usion.shareFile) Usion.shareFile(img, { filename: 'tiiren.jpg', mimeType: 'image/jpeg', title: 'TIIREN', text: text }).catch(function (e) { self.shareErr(e); });
+        else $('pSave2').onclick();
+      };
+      $('pSave2').onclick = function () {
+        if (self.embedded && Usion.download) Usion.download(img, 'tiiren.jpg', { destination: 'auto', mimeType: 'image/jpeg' }).then(function (r) { if (r && r.success) self.toast(S.clipSaved, 'gold'); }).catch(function (e) { self.shareErr(e); });
+        else { var a = document.createElement('a'); a.href = img; a.download = 'tiiren.jpg'; document.body.appendChild(a); a.click(); a.remove(); }
+      };
+    });
+  },
+  shareMyLook: function () {
+    var p = Meta.p, mon = MONSTERS.filter(function (m) { return m.id === (p.look.mon || 'm0'); })[0] || MONSTERS[0];
+    this.sharePicture({ kind: 'kid', id: Object.assign({}, p.look), title: Meta.name(), sub: fmt(S.lookSub, { lvl: p.level, r: p.rating }),
+      side: { kind: 'mon', id: mon.id, label: S.myMonster + ': ' + mon.name } }, S.lookText);
+  },
+  shareItem: function (c, it) {
+    var k = c === 'suit' ? this.thumbKind(c, it.id) : c === 'pet' ? ['pet', it.id] : [c, it.id];
+    var owned = this.owns(it);
+    this.sharePicture({ kind: k[0], id: k[1], title: it.name, sub: this.catName(c), badge: owned ? S.iOwnIt : '' }, owned ? fmt(S.itemTextOwn, { name: it.name }) : fmt(S.itemText, { name: it.name }));
+  },
+
   /* ---------- Хуудсууд ---------- */
   page: function (name) {
     var self = this, el = $('scr-page'), body = '', title = '';
@@ -1255,6 +1319,7 @@ var App = {
         var gb = S.gifts.map(function (g) { return '<span class="pill">' + g.icon + ' ' + (p.giftBox[g.id] || 0) + '</span>'; }).join(' ');
         body = '<div class="card"><div class="prof-top"><canvas class="avc" width="130" height="130"></canvas><div style="flex:1;min-width:180px">' +
           '<div class="field"><label>' + S.name + '</label><div class="row"><input class="input" id="pName" maxlength="18" value="' + esc(Meta.name()) + '"><button class="btn small" id="pSave">' + S.saveName + '</button></div></div>' +
+          '<button class="btn red small" id="pShareLook" style="margin:4px 0 8px">' + S.shareLook + '</button>' +
           '<div class="muted">' + S.level + ' ' + p.level + ' · ' + S.xp + ' ' + p.xp + '/' + xpNeed(p.level) + ' · ' + S.rating + ' ' + p.rating + '</div>' +
           '<div class="xpbar" style="width:100%"><i style="width:' + Math.round(p.xp / xpNeed(p.level) * 100) + '%"></i></div></div></div>' +
           '<button class="btn blue wide" style="margin-top:12px" id="pCust">👘 ' + S.customize + '</button></div>' +
@@ -1353,6 +1418,7 @@ var App = {
     this.paintAvatars(el);
     el.querySelectorAll('[data-sub]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); self.page(b.dataset.sub); }; });
     if (name === 'profile') {
+      if ($('pShareLook')) $('pShareLook').onclick = function () { Snd.fx('click'); self.shareMyLook(); };
       $('pSave').onclick = function () { var n = filterBad(($('pName').value || '').trim()).slice(0, 18); if (n) { Meta.p.name = n; Meta.save(); self.toast('✓'); } };
       $('pCust').onclick = function () { self.storeCat = 'suit'; self.page('store'); };
     }
@@ -1436,7 +1502,7 @@ var App = {
     var self = this, owned = this.owns(it), C = this.catalog(c), eq = C.cur === it.id;
     var act = eq ? '<button class="btn ghost" disabled>✓ ' + S.equipped + '</button>' : owned ? '<button class="btn green" id="vEq">' + (c === 'map' ? S.select : S.equip) + '</button>' : '<button class="btn" id="vBuy">' + (it.gem ? '💎 ' + it.gem : '🪙 ' + it.price) + '</button>';
     this.modal('<h3 style="margin:0 0 6px">' + esc(it.name) + '</h3><div class="muted">' + esc(it.desc || '') + '</div><div id="vHold" class="vhold"></div>' +
-      '<div class="row" style="gap:8px;justify-content:center;margin-top:10px">' + (c === 'msnd' ? '<button class="btn blue" id="vSnd">' + S.preview + '</button>' : '') + act + '<button class="btn ghost" id="vX">✕</button></div>');
+      '<div class="row" style="gap:8px;justify-content:center;margin-top:10px">' + (c === 'msnd' ? '<button class="btn blue" id="vSnd">' + S.preview + '</button>' : '') + act + (['suit', 'pet', 'mon', 'map'].indexOf(c) >= 0 ? '<button class="btn small" id="vShare">' + S.shareBtn + '</button>' : '') + '<button class="btn ghost" id="vX">✕</button></div>');
     var hold = $('vHold');
     if (c === 'msnd') { hold.innerHTML = '<div class="snd-big">🔊</div>'; Snd.unlock(); Snd.haunt(it.id); }
     else if (['suit', 'pet', 'mon', 'map'].indexOf(c) >= 0) { var k = this.thumbKind(c, it.id); Preview.open(k[0], k[1], hold); }
@@ -1444,6 +1510,7 @@ var App = {
     var close = function () { Preview.close(); self.closeModal(); };
     $('vX').onclick = close;
     if ($('vSnd')) $('vSnd').onclick = function () { Snd.haunt(it.id); };
+    if ($('vShare')) $('vShare').onclick = function () { Preview.close(); self.shareItem(c, it); };
     if ($('vEq')) $('vEq').onclick = function () { C.set(it); close(); self.page(name); };
     if ($('vBuy')) $('vBuy').onclick = function () { self.buyItem({ c: c, it: it }, name); };
   },

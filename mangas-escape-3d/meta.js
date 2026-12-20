@@ -24,12 +24,20 @@ var Meta = {
     var self = this, local = null;
     try { local = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (e) { }
     var base = this.merge(this.defaults(), local || {});
-    this.p = base;
-    if (!this.online) return Promise.resolve(base);
+    this.p = this.migrate(base);
+    if (!this.online) return Promise.resolve(this.p);
     return Usion.cloud.get('save').then(function (cloud) {
       if (cloud && (cloud.xp + cloud.level * 1000 >= base.xp + base.level * 1000 || !local)) self.p = self.merge(self.defaults(), cloud);
-      return self.p;
+      return (self.p = self.migrate(self.p));
     }).catch(function () { return self.p; });
+  },
+  /* Гурван толгойт төлбөртэй болсон: өмнө нь сонгосон хүмүүст үнэгүй үлдэнэ; эзэмшээгүй мангас сонгосон бол Тийрэн рүү буцаана */
+  migrate: function (p) {
+    p.owned = p.owned || {}; p.look = p.look || {};
+    if (!p.mig230) { if (p.look.mon === 'm5') p.owned.m5 = 1; p.mig230 = 1; }
+    var mon = MONSTERS.filter(function (m) { return m.id === p.look.mon; })[0];
+    if (p.look.mon && (!mon || ((mon.price || mon.gem) && !p.owned[mon.id]))) p.look.mon = 'm0';
+    return p;
   },
   merge: function (d, s) {
     for (var k in s) {

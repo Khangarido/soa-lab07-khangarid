@@ -118,6 +118,17 @@ var Preview = {
       self.busy = false; self.pump();
     }, 16);
   },
+  /* Хуваалцах зурагт зориулсан том, шууд зураг (амьд харагдацыг эвдэхгүй) */
+  snap: function (kind, id, size) {
+    if (!this.init()) return null;
+    var r = this.r, old = new THREE.Vector2(); r.getSize(old); var pr = r.getPixelRatio(), asp = this.cam.aspect, url = null;
+    try {
+      r.setPixelRatio(1); r.setSize(size, size, false); this.cam.aspect = 1; this.cam.updateProjectionMatrix();
+      var o = this.scene(kind, id); r.render(o.sc, this.cam); url = this.cv.toDataURL('image/png'); this.free(o.sc);
+    } catch (e) { console.warn(e); }
+    r.setPixelRatio(pr); r.setSize(old.x, old.y, false); this.cam.aspect = asp; this.cam.updateProjectionMatrix();
+    return url;
+  },
   free: function (sc) { sc.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); }); },
 
   /* Том, эргэдэг харагдац (Цомгийн modal дотор) */
