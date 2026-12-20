@@ -2,7 +2,7 @@
 var Snd = {
   ctx: null, master: null, musicG: null, sfxG: null,
   music: true, sfx: true, vol: 0.7,
-  track: null, timer: null, step: 0, danger: 0, scare: 0.35, chase: false, amb: null,
+  track: null, timer: null, step: 0, lowHp: false, hum: null, danger: 0, scare: 0.35, chase: false, amb: null,
   unlock: function () {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     var AC = window.AudioContext || window.webkitAudioContext;
@@ -78,26 +78,87 @@ var Snd = {
         hg.gain.setValueAtTime(0.0001, ht); hg.gain.exponentialRampToValueAtTime(0.06 * s.scare, ht + 0.6); hg.gain.exponentialRampToValueAtTime(0.0001, ht + 3);
         ho.connect(hl); hl.connect(hg); hg.connect(s.sfxG); ho.start(ht); hv.start(ht); ho.stop(ht + 3.1); hv.stop(ht + 3.1); break;
       case 'heart': s.tone(60, 0.12, 'sine', 0.5); s.tone(55, 0.12, 'sine', 0.4, 0.16); break;
+      case 'key': [1568, 2093, 2637].forEach(function (f, i) { s.tone(f, 1.2, 'sine', 0.12, i * 0.04); }); s.tone(3136, 0.6, 'triangle', 0.04, 0.1); s.noise(0.15, 0.08, 6000, 0, 2); break;
+      case 'hurt':
+        // хашгирах (формант) + цохилт
+        s.vox(520 + Math.random() * 120, 0.55, 0.5, 260, [800, 1300, 2600]); s.noise(0.25, 0.7, 160, 0, 0.8); s.tone(70, 0.3, 'sine', 0.8, 0, null, 35); break;
+      case 'farScream': s.vox(700 + Math.random() * 300, 1.6, 0.07 + s.scare * 0.06, 380, [900, 1500, 2900], Math.random() * 2 - 1, true); break;
+      case 'slam': s.noise(0.5, 0.6 * s.scare + 0.1, 120, 0, 0.6); s.tone(48, 0.6, 'sine', 0.5 * s.scare + 0.1, 0, null, 30); s.noise(1.2, 0.05, 400, 0.05, 1); break;
+      case 'clang': [347, 523, 911, 1433, 2210].forEach(function (f) { s.tone(f * (0.98 + Math.random() * 0.04), 1.8, 'sine', 0.05 * s.scare + 0.01); }); s.noise(0.1, 0.15, 3000, 0, 2); break;
+      case 'cry': for (var ci = 0; ci < 3; ci++) s.vox(480 + Math.random() * 60, 0.7, 0.05 * s.scare + 0.01, 360, [700, 1200, 2500], Math.random() * 2 - 1, true, ci * 0.85); break;
+      case 'steps': var sp = Math.random() < 0.5 ? -0.7 : 0.7; for (var si = 0; si < 5; si++) s.thud(si * 0.42, 0.25 + si * 0.06, sp); break;
+      case 'breath': s.breath(); break;
+      case 'drip': s.tone(1800 + Math.random() * 600, 0.08, 'sine', 0.05, 0, null, 900); break;
+      case 'laugh': for (var li = 0; li < 4; li++) s.vox(330 + li * 8, 0.18, 0.05 * s.scare + 0.01, 300, [700, 1100, 2400], Math.random() * 2 - 1, true, li * 0.22); break;
     }
+  },
+  /* Хүний дуу шиг: шуугиан + хөрөө долгион, формант шүүлтүүр */
+  vox: function (f, dur, gain, endF, formants, pan, far, when) {
+    if (!this.ctx) return;
+    var c = this.ctx, t = c.currentTime + (when || 0);
+    var o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.85, t); o.frequency.linearRampToValueAtTime(f, t + dur * 0.2); o.frequency.exponentialRampToValueAtTime(endF, t + dur);
+    var vib = c.createOscillator(), vg = c.createGain(); vib.frequency.value = 6 + Math.random() * 3; vg.gain.value = f * 0.03; vib.connect(vg); vg.connect(o.frequency);
+    var g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.05); g.gain.setValueAtTime(gain, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    var out = g;
+    formants.forEach(function (ff, i) { var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = ff; bp.Q.value = 6; var fg = c.createGain(); fg.gain.value = 1 / (i + 1); o.connect(bp); bp.connect(fg); fg.connect(g); });
+    if (far) { var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; g.connect(lp); out = lp; var dl = c.createDelay(); dl.delayTime.value = 0.23; var fb = c.createGain(); fb.gain.value = 0.4; lp.connect(dl); dl.connect(fb); fb.connect(dl); fb.connect(this.sfxG); }
+    if (pan != null && c.createStereoPanner) { var pn = c.createStereoPanner(); pn.pan.value = pan; out.connect(pn); out = pn; }
+    out.connect(this.sfxG);
+    o.start(t); vib.start(t); o.stop(t + dur + 0.05); vib.stop(t + dur + 0.05);
+  },
+  thud: function (when, gain, pan) {
+    var c = this.ctx, t = c.currentTime + when, o = c.createOscillator(), g = c.createGain();
+    o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain * (0.4 + this.scare), t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    var out = g; if (c.createStereoPanner) { var pn = c.createStereoPanner(); pn.pan.value = pan; g.connect(pn); out = pn; }
+    o.connect(g); out.connect(this.sfxG); o.start(t); o.stop(t + 0.25);
+  },
+  breath: function () {
+    if (!this.ctx) return;
+    var c = this.ctx, t = c.currentTime;
+    [0, 1.1].forEach(function (off, i) {
+      var len = Math.floor(c.sampleRate * 1), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+      for (var k = 0; k < len; k++) d[k] = Math.random() * 2 - 1;
+      var src = c.createBufferSource(); src.buffer = buf;
+      var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = i ? 900 : 1300; bp.Q.value = 1.5;
+      var g = c.createGain(); g.gain.setValueAtTime(0.0001, t + off); g.gain.exponentialRampToValueAtTime(0.22, t + off + 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + off + 0.95);
+      src.connect(bp); bp.connect(g); g.connect(Snd.sfxG); src.start(t + off);
+    });
+  },
+  /* Түлхүүрийн дуугаралт: ойртох тусам чангарна */
+  keyHum: function (d) {
+    if (!this.ctx) return;
+    var c = this.ctx;
+    if (!this.hum) {
+      var g = c.createGain(); g.gain.value = 0; g.connect(this.sfxG);
+      var oscs = [880, 1320.5, 1762, 2640].map(function (f, i) { var o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f; var og = c.createGain(); og.gain.value = 0.5 / (i + 1); o.connect(og); og.connect(g); o.start(); return o; });
+      var lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 4; lg.gain.value = 0.3; lfo.connect(lg); lfo.start();
+      this.hum = { g: g, oscs: oscs, lfo: lfo };
+    }
+    var v = d < 8 ? Math.pow(1 - d / 8, 2) * 0.05 : 0;
+    this.hum.g.gain.setTargetAtTime(v, c.currentTime, 0.2);
+    this.hum.oscs[0].frequency.setTargetAtTime(880 + (8 - Math.min(8, d)) * 12, c.currentTime, 0.3);
   },
   /* Хөгжим: lobby — тайван пентатоник, play — бүдүүн дуу + зүрхний цохилт, end */
   play: function (track, force) {
     if (this.track === track && !force) return;
-    if (track !== 'play') { this.ambStop(); this.chase = false; }
+    if (track !== 'play') { this.ambStop(); this.chase = false; this.lowHp = false; if (this.hum) this.keyHum(99); }
     this.track = track; this.step = 0;
     clearInterval(this.timer); this.timer = null;
     if (!this.ctx) return;
     var s = this;
     var penta = [293.7, 329.6, 392, 440, 493.9, 587.3, 659.3];
     if (track === 'lobby') {
-      var mel = [0, 2, 3, 4, 3, 2, 0, -1, 0, 2, 4, 5, 4, 3, 2, -1];
+      // Эвдэрсэн хөгжмийн хайрцаг + бүдүүн дуу
+      var box = [659.3, 622.3, 659.3, 493.9, 587.3, 523.3, 440, -1, 261.6, 329.6, 440, 493.9, -1, 329.6, 415.3, 493.9, 523.3, -1, -1, -1];
       this.timer = setInterval(function () {
-        var n = mel[s.step % mel.length];
-        if (n >= 0) s.tone(penta[n], 0.7, 'triangle', 0.16, 0, s.musicG);
-        if (s.step % 4 === 0) s.tone(penta[0] / 2, 1.4, 'sine', 0.2, 0, s.musicG);
-        if (s.step % 8 === 4) s.tone(penta[2] / 2, 1.2, 'sine', 0.14, 0, s.musicG);
+        var n = box[s.step % box.length], wob = 1 - (s.step % 40) * 0.0012;
+        if (n > 0) { s.tone(n * wob, 1.1, 'sine', 0.09, 0, s.musicG); s.tone(n * 2.01 * wob, 0.5, 'triangle', 0.025, 0, s.musicG); }
+        if (s.step % 10 === 0) { s.tone(55, 3.8, 'sawtooth', 0.06, 0, s.musicG); s.tone(58.3, 3.8, 'sine', 0.1, 0, s.musicG); }
+        if (Math.random() < 0.02) s.fx('drip');
+        if (Math.random() < 0.008) s.whisper();
         s.step++;
-      }, 380);
+      }, 420);
     } else if (track === 'play') {
       if (this.scare > 0.2) this.ambStart();
       this.timer = setInterval(function () {
@@ -113,6 +174,9 @@ var Snd = {
         if (Math.random() < 0.18 * (1 - s.scare)) s.tone(penta[Math.floor(Math.random() * 4) + 3], 0.9, 'sine', 0.06, 0, s.musicG);
         if (s.scare > 0.5 && s.step % 16 === 8) s.tone(77.8, 3, 'sawtooth', 0.05 * s.scare, 0, s.musicG);
         if (Math.random() < 0.03 * s.scare) s.fx('creak');
+        // санамсаргүй аймшгийн үйл явдал
+        if (Math.random() < 0.012 * (0.4 + s.scare)) s.fx(['farScream', 'slam', 'clang', 'cry', 'steps', 'laugh', 'drip', 'drip'][Math.floor(Math.random() * 8)]);
+        if (s.lowHp && s.step % 7 === 0) s.fx('breath');
         var beatEvery = s.danger > 0.7 ? 1 : s.danger > 0.35 ? 2 : 4;
         if (s.step % beatEvery === 0 && s.danger > 0.1) s.fx('heart');
         s.step++;
@@ -137,6 +201,71 @@ var Snd = {
     if (pan) { pan.pan.value = Math.random() * 2 - 1; g.connect(pan); out = pan; }
     out.connect(this.sfxG);
     src.start(t); trem.start(t); trem.stop(t + dur);
+  },
+  /* Мангасын улих дуу. id: v0..v4. x,z — сонсогчоос харьцангуй байрлал (null бол шууд), dist — зайгаар сулруулах */
+  haunt: function (id, x, z) {
+    if (!this.ctx) return;
+    var c = this.ctx, t = c.currentTime, out = c.createGain(), self = this;
+    out.gain.value = 1;
+    if (x != null && c.createPanner) {
+      var p = c.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 1.5; p.rolloffFactor = 0.9;
+      p.positionX ? (p.positionX.value = x, p.positionY.value = 0, p.positionZ.value = z) : p.setPosition(x, 0, z);
+      out.connect(p); p.connect(this.sfxG);
+    } else out.connect(this.sfxG);
+    // цуурай: давталттай саатал
+    var dl = c.createDelay(1), fb = c.createGain(), wet = c.createGain(); dl.delayTime.value = 0.23; fb.gain.value = 0.42; wet.gain.value = 0.5;
+    var bus = c.createGain(); bus.connect(out); bus.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(out);
+    var nbuf = function (dur) { var len = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0); for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1; var s2 = c.createBufferSource(); s2.buffer = b; return s2; };
+    var env = function (g, a, peak, hold, rel) { g.gain.setValueAtTime(0.0001, t + a[0]); g.gain.exponentialRampToValueAtTime(peak, t + a[0] + a[1]); g.gain.setValueAtTime(peak, t + a[0] + a[1] + hold); g.gain.exponentialRampToValueAtTime(0.0001, t + a[0] + a[1] + hold + rel); };
+    if (id === 'v1') {
+      // удаашруулсан хүүхдийн инээд: "ха-ха-ха" цохилтууд, доош гулсана
+      for (var k = 0; k < 7; k++) {
+        var o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(), at = k * 0.24;
+        o.type = 'triangle'; o.frequency.setValueAtTime(520 - k * 38, t + at); o.frequency.exponentialRampToValueAtTime(330 - k * 30, t + at + 0.2);
+        var vb = c.createOscillator(), vg = c.createGain(); vb.frequency.value = 7; vg.gain.value = 18; vb.connect(vg); vg.connect(o.frequency);
+        f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 2;
+        g.gain.setValueAtTime(0.0001, t + at); g.gain.exponentialRampToValueAtTime(0.35, t + at + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + at + 0.2);
+        o.connect(f); f.connect(g); g.connect(bus); o.start(t + at); o.stop(t + at + 0.25); vb.start(t + at); vb.stop(t + at + 0.25);
+      }
+    } else if (id === 'v2') {
+      // зэвтэй төмөр хусах хашгираан
+      var o1 = c.createOscillator(), m1 = c.createOscillator(), mg = c.createGain(), g1 = c.createGain(), bp = c.createBiquadFilter();
+      o1.type = 'sawtooth'; o1.frequency.setValueAtTime(1500, t); o1.frequency.linearRampToValueAtTime(2600, t + 0.6); o1.frequency.linearRampToValueAtTime(1900, t + 1.6);
+      m1.frequency.value = 83; mg.gain.value = 700; m1.connect(mg); mg.connect(o1.frequency);
+      bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 6;
+      env(g1, [0, 0.05], 0.22, 1.1, 0.6); o1.connect(bp); bp.connect(g1); g1.connect(bus);
+      var n1 = nbuf(1.8), nf = c.createBiquadFilter(), ng = c.createGain(); nf.type = 'highpass'; nf.frequency.value = 3000; env(ng, [0, 0.05], 0.12, 1, 0.6); n1.connect(nf); nf.connect(ng); ng.connect(bus);
+      o1.start(t); m1.start(t); o1.stop(t + 1.9); m1.stop(t + 1.9); n1.start(t);
+    } else if (id === 'v3') {
+      // олон хоолойн шивнээ, тал талаас
+      for (var w = 0; w < 6; w++) {
+        var at2 = w * 0.18, dur = 0.9 + Math.random() * 0.6, sn = nbuf(dur), gg = c.createGain(), pn = c.createStereoPanner ? c.createStereoPanner() : null;
+        env(gg, [at2, 0.15], 0.28, dur * 0.4, dur * 0.45);
+        [600 + Math.random() * 250, 1200 + Math.random() * 400, 2600].forEach(function (f) { var b = c.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = 10; sn.connect(b); b.connect(gg); });
+        if (pn) { pn.pan.value = Math.random() * 2 - 1; gg.connect(pn); pn.connect(bus); } else gg.connect(bus);
+        sn.start(t + at2);
+      }
+    } else if (id === 'v4') {
+      // гүн, гажсан хөөмий: доод дуу + дээд хос авиа гулсана
+      var dr = c.createOscillator(), dg = c.createGain(), ws = c.createWaveShaper(), cv = new Float32Array(256);
+      for (var i = 0; i < 256; i++) { var xx = i / 128 - 1; cv[i] = Math.tanh(xx * 4); }
+      ws.curve = cv; dr.type = 'sawtooth'; dr.frequency.setValueAtTime(62, t); dr.frequency.linearRampToValueAtTime(55, t + 2.2);
+      var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700;
+      env(dg, [0, 0.3], 0.2, 1.5, 0.7); dr.connect(ws); ws.connect(lp); lp.connect(dg); dg.connect(bus);
+      var ov = c.createOscillator(), og = c.createGain(); ov.type = 'sine';
+      ov.frequency.setValueAtTime(62 * 8, t); ov.frequency.linearRampToValueAtTime(62 * 12, t + 1.1); ov.frequency.linearRampToValueAtTime(62 * 9, t + 2.2);
+      env(og, [0.2, 0.3], 0.1, 1.2, 0.6); ov.connect(og); og.connect(bus);
+      dr.start(t); ov.start(t); dr.stop(t + 2.6); ov.stop(t + 2.6);
+    } else {
+      // чонын урт, гунигт улилт
+      var ho = c.createOscillator(), hv = c.createOscillator(), hvg = c.createGain(), hl = c.createBiquadFilter(), hg = c.createGain();
+      ho.type = 'sawtooth'; ho.frequency.setValueAtTime(240, t); ho.frequency.exponentialRampToValueAtTime(560, t + 0.6); ho.frequency.setValueAtTime(560, t + 1.3); ho.frequency.exponentialRampToValueAtTime(300, t + 2.2);
+      hv.frequency.value = 5.5; hvg.gain.value = 14; hv.connect(hvg); hvg.connect(ho.frequency);
+      hl.type = 'bandpass'; hl.frequency.value = 900; hl.Q.value = 3;
+      env(hg, [0, 0.35], 0.3, 1.2, 0.7); ho.connect(hl); hl.connect(hg); hg.connect(bus);
+      ho.start(t); hv.start(t); ho.stop(t + 2.4); hv.stop(t + 2.4);
+    }
+    setTimeout(function () { try { out.disconnect(); } catch (e) { } }, 4500);
   },
   /* Байнгын аймшгийн орчин: бүдүүн гүнгэнэх дуу + салхи */
   ambStart: function () {

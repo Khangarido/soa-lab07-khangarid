@@ -21,6 +21,7 @@ var App = {
   storeCat: 'hat', rankTab: 'friends', lastT: 0, unread: 0,
 
   init: function () {
+    window.T0 = Date.now();
     var self = this;
     $('scr-home').innerHTML = '<div class="empty" style="margin-top:40vh">' + S.loading + '</div>';
     var p = HAS_SDK ? Usion.init({ timeout: 2500 }) : Promise.reject(new Error('no sdk'));
@@ -35,6 +36,8 @@ var App = {
     var self = this, st = Meta.p.settings;
     Snd.music = st.music; Snd.sfx = st.sfx; Snd.vol = st.vol;
     Meta.rollMissions();
+    Iconize.watch();
+    var sp = $('splash'); if (sp) setTimeout(function () { sp.classList.add('out'); setTimeout(function () { sp.remove(); }, 700); }, Math.max(300, 2200 - (Date.now() - (window.T0 || Date.now()))));
     this.wireNet();
     this.wireInput();
     this.renderHome();
@@ -43,7 +46,7 @@ var App = {
     document.addEventListener('pointerdown', function () { Snd.unlock(); }, { capture: true });
     document.addEventListener('keydown', function () { Snd.unlock(); }, { capture: true });
     document.addEventListener('visibilitychange', function () { Snd.pause(document.hidden); });
-    setTimeout(function () { if (Meta.dailyAvailable() && self.scr === 'home' && !self.table) self.dailyModal(); }, 900);
+    setTimeout(function () { if (!Meta.p.look.g) self.genderModal(); else if (Meta.dailyAvailable() && self.scr === 'home' && !self.table) self.dailyModal(); }, 900);
     if (this.embedded) {
       Meta.publishFriend();
       var lp = Usion.getLaunchParams ? Usion.getLaunchParams() : {};
@@ -54,6 +57,7 @@ var App = {
 
   /* ---------- Дэлгэц солих ---------- */
   show: function (id) {
+    if (id !== 'home' && window.Preview && Preview.view && Preview.view.hero) Preview.close();
     if (id !== 'game') { document.body.classList.remove('endon'); document.body.classList.remove('scary'); Snd.monUpdate(null); }
     var self = this;
     ['home', 'rooms', 'create', 'lobby', 'game', 'page'].forEach(function (s) { $('scr-' + s).classList.toggle('on', s === id); });
@@ -111,7 +115,19 @@ var App = {
     document.querySelectorAll('.wg').forEach(function (e) { e.textContent = Meta.p.gems; });
   },
   paintAvatars: function (root) {
-    (root || document).querySelectorAll('canvas.avc').forEach(function (c) { drawAvatar(c, c.dataset.look ? JSON.parse(c.dataset.look) : Meta.p.look); });
+    // 3D хөрөг (Preview), WebGL байхгүй бол хуучин 2D зураг
+    var gl = window.Preview && Preview.init();
+    (root || document).querySelectorAll('canvas.avc').forEach(function (c) {
+      var look = c.dataset.look ? JSON.parse(c.dataset.look) : Meta.p.look;
+      if (!gl) { drawAvatar(c, look); return; }
+      var x = c.getContext('2d'), W = c.width, H = c.height, img = new Image();
+      img.onload = function () {
+        x.clearRect(0, 0, W, H); x.save(); x.beginPath(); x.arc(W / 2, H / 2, W / 2 - 2, 0, 7); x.clip();
+        x.drawImage(img, 0, 0, W, H); var gr = x.createRadialGradient(W / 2, H / 2, W * 0.3, W / 2, H / 2, W / 2); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,0.7)'); x.fillStyle = gr; x.fillRect(0, 0, W, H); x.restore();
+        x.strokeStyle = '#7a0610'; x.lineWidth = Math.max(2, W / 30); x.beginPath(); x.arc(W / 2, H / 2, W / 2 - x.lineWidth / 2, 0, 7); x.stroke();
+      };
+      Preview.thumb('face', look, img);
+    });
   },
   bindGo: function (root) {
     var self = this;
@@ -127,7 +143,7 @@ var App = {
   /* ---------- Нүүр ---------- */
   renderHome: function () {
     var self = this, el = $('scr-home');
-    el.innerHTML = this.topbar() + '<div class="scroll"><div class="wrap"><div class="hero"><canvas id="heroCv"></canvas><h1 class="title">' + S.gameName + '</h1><p class="tagline">' + S.tagline + '</p></div>' +
+    el.innerHTML = this.topbar() + '<div class="scroll"><div class="wrap"><div class="hero"><div class="hero3d" id="heroHold"><canvas id="heroCv"></canvas></div><h1 class="title" data-text="' + S.gameName + '">' + S.gameName + '</h1><span class="drips">' + [8, 19, 33, 47, 61, 74, 88].map(function (l, i) { return '<i style="left:' + l + '%;animation-delay:' + (i * 0.57).toFixed(2) + 's"></i>'; }).join('') + '</span><p class="tagline">' + S.tagline + '</p></div>' +
       '<div class="modes"><button class="mode m1" id="bOnline"><span class="ic">🌐</span><div><b>' + S.playOnline + '</b><span>' + S.playOnlineSub + '</span></div></button>' +
       '<button class="mode m2" id="bSolo"><span class="ic">🤖</span><div><b>' + S.playSolo + '</b><span>' + S.playSoloSub + '</span></div></button>' +
       '<button class="mode m3" id="bFriends"><span class="ic">👫</span><div><b>' + S.playFriends + '</b><span>' + S.playFriendsSub + '</span></div></button>' +
@@ -141,10 +157,14 @@ var App = {
     el.querySelectorAll('#hDiff [data-diff]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); Meta.p.settings.lvl = +b.dataset.diff; Meta.save(); self.toast(S.scaryWarn, 'red'); self.renderHome(); }; });
     this.bindGo(el); this.paintAvatars(el);
     Snd.play('lobby');
+    // 3D мангас нүүрэн дээр
+    var hh = $('heroHold');
+    if (window.Preview && Preview.init()) { Preview.open('mon', Meta.p.look.mon || 'm0', hh); if (Preview.view) { Preview.view.hero = 1; Preview.view.yaw = 0.25; } this.heroGL = true; }
+    else this.heroGL = false;
   },
 
   drawHero: function (t) {
-    var c = $('heroCv'); if (!c || this.scr !== 'home') return;
+    var c = $('heroCv'); if (!c || this.scr !== 'home' || this.heroGL) return;
     var w = c.clientWidth, h = c.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
     if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
     var x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -244,7 +264,7 @@ var App = {
       list.forEach(function (a) {
         var full = a.c >= a.s, play = a.p !== 'lobby';
         html += '<div class="room"><div class="info"><b>' + esc(a.n) + '</b><span class="tag ' + (play ? 'r' : 'g') + '">' + (play ? S.inGame : S.waiting) + '</span><span class="tag">👥 ' + a.c + '/' + a.s + '</span><span class="tag">' + S.diffIcons[a.d == null ? 0 : a.d] + ' ' + S.diffNames[a.d == null ? 0 : a.d] + '</span>' +
-          (a.pt ? '<span class="tag r">' + S.partyOn + '</span>' : '') + (a.b ? '<span class="tag">🤖</span>' : '') + (a.a ? '<span class="tag y">⏱️</span>' : '<span class="tag y">👑</span>') + '</div>' +
+          '<span class="tag">' + mapOf(a.mp).icon + '</span>' + (a.pt ? '<span class="tag r">' + S.partyOn + '</span>' : '') + (a.b ? '<span class="tag">🤖</span>' : '') + (a.a ? '<span class="tag y">⏱️</span>' : '<span class="tag y">👑</span>') + '</div>' +
           '<button class="btn small ' + (play || full ? 'ghost' : 'green') + '" data-join="' + esc(a.t) + '">' + (play ? S.watch : full ? S.full : S.join) + '</button></div>';
       });
     }
@@ -292,7 +312,7 @@ var App = {
     var meta = {
       id: rid(6), name: o.name, size: o.size, auto: !!o.auto, bots: !!o.bots, host: Net.me, ep: 0,
       members: [{ id: Net.me, name: Meta.name(), look: Meta.p.look, lvl: Meta.p.level, seat: 0, bot: 0 }],
-      phase: 'lobby', cd: null, inv: o.inv || [], solo: !!o.solo, pv: o.pv ? 1 : 0, spect: [], diff: o.diff == null ? 0 : o.diff, party: o.party ? 1 : 0, monSeat: -1
+      phase: 'lobby', cd: null, inv: o.inv || [], solo: !!o.solo, pv: o.pv ? 1 : 0, spect: [], diff: o.diff == null ? 0 : o.diff, party: o.party ? 1 : 0, monSeat: -1, map: this.owns(mapOf(Meta.p.mapSel)) ? mapOf(Meta.p.mapSel).id : 't0'
     };
     this.enterTable(new Table(meta, true));
   },
@@ -372,7 +392,8 @@ var App = {
     var keepInput = $('chatInL') ? $('chatInL').value : '';
     var focused = document.activeElement && document.activeElement.id === 'chatInL';
     el.innerHTML = '<div class="phead"><button class="btn ghost small" id="lBack">← ' + S.leave + '</button><h2>' + esc(m.name || S.lobby) + '</h2><span class="pill">👥 ' + t.humans().length + '/' + (m.size || '?') + '</span></div>' +
-      '<div class="lobby-main"><div class="lobby-left">' + (t.host ? '<div class="lobbydiff">' + this.diffSeg('lDiff', m.diff == null ? 0 : m.diff) + '</div>' : '<div class="lobbydiff"><span class="pill">' + S.difficulty + ': ' + S.diffIcons[m.diff == null ? 0 : m.diff] + ' ' + S.diffNames[m.diff == null ? 0 : m.diff] + '</span></div>') + (t.host ? '<div class="toggle lparty"><span>👹 ' + S.party + ' <small>' + S.partyDesc + '</small></span><div class="sw ' + (m.party ? 'on' : '') + '" id="lParty"></div></div>' : (m.party ? '<div class="lobbydiff"><span class="pill red">' + S.partyOn + ' · ' + S.partyDesc + '</span></div>' : '')) + '<div class="seats">' + seats + '</div><div class="lobby-status">' + esc(status) + '</div>' +
+      '<div class="lobby-main"><div class="lobby-left">' + (t.host ? '<div class="lobbydiff">' + this.diffSeg('lDiff', m.diff == null ? 0 : m.diff) + '</div>' : '<div class="lobbydiff"><span class="pill">' + S.difficulty + ': ' + S.diffIcons[m.diff == null ? 0 : m.diff] + ' ' + S.diffNames[m.diff == null ? 0 : m.diff] + '</span></div>') + (t.host ? '<div class="lobbymap">' + MAPS.map(function (mp) { var ok = self.owns(mp); return '<button data-map="' + mp.id + '" class="' + ((m.map || 't0') === mp.id ? 'on' : '') + (ok ? '' : ' lock') + '">' + mp.icon + ' ' + esc(mp.name) + (ok ? '' : ' 🔒') + '</button>'; }).join('') + '</div>' : '<div class="lobbydiff"><span class="pill">' + mapOf(m.map).icon + ' ' + esc(mapOf(m.map).name) + '</span></div>') +
+      (t.host ? '<div class="toggle lparty"><span>👹 ' + S.party + ' <small>' + S.partyDesc + '</small></span><div class="sw ' + (m.party ? 'on' : '') + '" id="lParty"></div></div>' : (m.party ? '<div class="lobbydiff"><span class="pill red">' + S.partyOn + ' · ' + S.partyDesc + '</span></div>' : '')) + '<div class="seats">' + seats + '</div><div class="lobby-status">' + esc(status) + '</div>' +
       '<div class="lobby-actions">' + (canStart ? '<button class="btn green" id="lStart">▶ ' + S.start + '</button>' : '') +
       (Net.mode === 'online' && this.embedded ? '<button class="btn blue" id="lInvite">✉️ ' + S.invite + '</button>' : '') +
       (this.micAvailable() ? '<button class="btn ghost" id="lMic">' + (this.voice ? '🔇 ' + S.micOff : '🎤 ' + S.micOn) + '</button>' : '') + '</div></div>' +
@@ -381,6 +402,7 @@ var App = {
     if ($('lStart')) $('lStart').onclick = function () { Snd.fx('click'); t.post('start', {}); };
     if ($('lInvite')) $('lInvite').onclick = function () { self.inviteFromLobby(); };
     el.querySelectorAll('#lDiff [data-diff]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); if (!t.host || t.meta.phase !== 'lobby') return; t.meta.diff = +b.dataset.diff; t.broadcastLobby(); self.renderLobby(); }; });
+    el.querySelectorAll('[data-map]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); if (!t.host || t.meta.phase !== 'lobby') return; var mp = mapOf(b.dataset.map); if (!self.owns(mp)) { self.toast(S.mapLocked, 'red'); return; } t.meta.map = mp.id; t.broadcastLobby(); self.renderLobby(); }; });
     if ($('lParty')) $('lParty').onclick = function () { Snd.fx('click'); if (!t.host || t.meta.phase !== 'lobby') return; t.meta.party = t.meta.party ? 0 : 1; t.broadcastLobby(); self.renderLobby(); };
     if ($('lMic')) $('lMic').onclick = function () { self.toggleMic(); };
     el.querySelectorAll('[data-seat]').forEach(function (s) { s.onclick = function () { self.playerCard(+s.dataset.seat); }; });
@@ -574,6 +596,8 @@ var App = {
     if ($('hMic')) $('hMic').onclick = function () { self.toggleMic(); };
     $('hLeave').onclick = function () { self.confirmLeave(); };
     $('hBell').onclick = function () { self.useAction(); };
+    var hw = document.createElement('button'); hw.className = 'bigbtn howl'; hw.id = 'hHowl'; hw.innerHTML = '📢<span class="badge" id="hHowlCd"></span>'; hw.style.display = 'none';
+    $('hudAct').insertBefore(hw, $('hBell')); hw.onclick = function () { self.doHowl(); };
     Snd.play('play');
   },
   openChat: function () {
@@ -598,6 +622,10 @@ var App = {
     if (!row || ((row[4] >> 4) & 7) <= 0) { this.toast(S.noBells); return; }
     t.post('act', { k: 'bell', d: r2(this.me.d) });
   },
+  doHowl: function () {
+    var t = this.table; if (!this.amMon() || !t.snap || t.snap.ph !== 'run' || t.snap.m[8] > 0) return;
+    t.post('act', { k: 'howl' });
+  },
   amMon: function () { var t = this.table, sn = t && t.snap; return !!(sn && sn.mp != null && sn.mp >= 0 && sn.mp === t.mySeat()); },
   myRow: function () {
     var t = this.table, seat = t && t.mySeat();
@@ -611,7 +639,7 @@ var App = {
     var mine = t.mySeat(), w = t.world;
     switch (e[0]) {
       case 'run': $('introOv').classList.remove('on'); break;
-      case 'pick': if (e[1] === mine) { Snd.fx('pick'); this.vibrate(30); } break;
+      case 'pick': if (e[1] === mine) { Snd.fx('key'); this.vibrate(30); } break;
       case 'pickb': if (e[1] === mine) Snd.fx('pickb'); break;
       case 'dep': Snd.fx('dep'); this.toast(fmt(S.offered, { name: this.nameOf(e[1]), n: e[2], need: w ? w.need : 7 })); break;
       case 'gate': Snd.fx('gate'); this.toast(S.gateOpen, 'gold'); this.vibrate([60, 40, 60]); break;
@@ -625,9 +653,24 @@ var App = {
         if (e[1] === mine) { if (!this.jumpAt) { this.toast(S.youCaught, 'red'); this.vibrate(300); } }
         else this.toast(fmt(S.caught, { name: this.nameOf(e[1]) }), 'red');
         break;
+      case 'hurt':
+        if (e[1] === mine) {
+          Snd.fx('hurt'); this.vibrate([120, 40, 200]); this.hurtAt = Date.now();
+          var bo = $('bloodOv'); bo.classList.remove('on'); void bo.offsetWidth; bo.classList.add('on');
+          document.body.classList.remove('shake'); void document.body.offsetWidth; document.body.classList.add('shake');
+          this.toast(fmt(S.youHurt, { hp: e[2] }), 'red');
+        } else if (this.amMon()) { Snd.fx('roar'); this.vibrate(60); this.toast(fmt(S.youHit, { name: this.nameOf(e[1]) }), 'red'); }
+        else if (this.me && t.snap) { var hdx = t.snap.m[0] - this.me.x, hdy = t.snap.m[1] - this.me.y; if (hdx * hdx + hdy * hdy < 144) Snd.fx('farScream'); }
+        break;
       case 'rev': Snd.fx('rev'); this.toast(fmt(S.revived, { a: this.nameOf(e[2]), b: this.nameOf(e[1]) }), 'gold'); break;
       case 'esc': Snd.fx('esc'); this.toast(e[1] === mine ? S.youEscaped : fmt(S.escaped, { name: this.nameOf(e[1]) }), 'gold'); break;
       case 'bell': Snd.fx('bell'); this.flashes.push({ x: e[1], y: e[2], until: Date.now() + 1500 }); break;
+      case 'howl': {
+        var hm = t.memberBySeat(e[1]), sid = hm && hm.look && hm.look.msnd || 'v0';
+        if (this.amMon()) Snd.haunt(sid);
+        else if (this.me && t.snap) { var hx = t.snap.m[0] - this.me.x, hy = t.snap.m[1] - this.me.y, c0 = Math.cos(this.yaw), s0 = Math.sin(this.yaw); Snd.haunt(sid, hx * -s0 + hy * c0, -(hx * c0 + hy * s0)); this.vibrate(120); }
+        break;
+      }
       case 'stun':
         if (this.amMon()) { Snd.fx('bell'); this.vibrate(200); this.toast(S.monStunned, 'gold'); this.stunAt = Date.now(); }
         else this.toast(S.monStunKids, 'gold');
@@ -651,6 +694,7 @@ var App = {
       if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
       self.keys[e.key.toLowerCase()] = 1;
       if (e.key === ' ') { e.preventDefault(); self.useAction(); }
+      if (e.key === 'h' || e.key === 'р') self.doHowl();
       if (e.key === 'Enter') { e.preventDefault(); if (document.pointerLockElement) document.exitPointerLock(); self.openChat(); setTimeout(function () { var i = $('chatInG'); if (i) i.focus(); }, 30); }
       if (e.key.indexOf('Arrow') === 0) e.preventDefault();
     });
@@ -736,7 +780,7 @@ var App = {
     if (this.yawSeed !== w.seed + ':' + seat + ':' + amMon && pos0) {
       row = pos0;
       // Эхлэхэд овоо руу биш, гарц руу харуулна
-      this.yawSeed = w.seed + ':' + seat;
+      this.yawSeed = w.seed + ':' + seat + ':' + amMon;
       var best = 0, bd = -1;
       for (var a = 0; a < 4; a++) { var ang = a * Math.PI / 2, d = 0; while (d < 6 && !solid(w, row[1] + Math.cos(ang) * (d + 0.5), row[2] + Math.sin(ang) * (d + 0.5))) d++; if (d > bd) { bd = d; best = ang; } }
       this.yaw = best; this.pitch = 0;
@@ -832,6 +876,7 @@ var App = {
     this.pings = this.pings.filter(function (p) { return p.until > now; });
     R3D.render({
       w: w, sn: sn, seat: seat, me: this.me, yaw: this.yaw, pitch: this.pitch, disp: this.disp, mdisp: mon,
+      monSkin: sn.mp >= 0 ? ((tb.memberBySeat(sn.mp) || {}).look || {}).mon : 'm0',
       st: st, car: car, tps: tps, focus: focus, moving: moving, t: t, dt: dt, jump: amMon ? 0 : jump, amMon: amMon, stun: this.stunAt ? Math.max(0, 1 - (now - this.stunAt) / 900) : 0,
       bob: moving ? Math.sin(this.bobT) * 0.025 : 0,
       bubbles: this.bubbles, flashes: this.flashes, pings: this.pings,
@@ -840,11 +885,14 @@ var App = {
     }, W, H);
 
     this.drawMinimap(w, sn, seat, st, car, tps ? focus : this.me, amMon);
+    Snd.keyHum(sn.ph === 'run' && st === 0 && !amMon ? R3D.nearKey : 99);
 
     // Аюулын улаан хүрээ + зүрхний цохилт
     var md = Math.sqrt(Math.pow(mon.x - focus.x, 2) + Math.pow(mon.y - focus.y, 2));
     var danger = st === 0 && !amMon ? Math.max(0, Math.min(1, 1 - (md - 1.5) / 6)) : 0;
     Snd.danger = sn.ph === 'run' ? danger : 0;
+    var gl = $('glitchOv'); gl.style.opacity = danger > 0.4 ? ((danger - 0.4) * (0.5 + Math.random() * 0.8)).toFixed(2) : 0;
+    if (danger > 0.6 && Math.random() < 0.04) { gl.style.transform = 'translate(' + ((Math.random() - 0.5) * 20) + 'px,0)'; } else gl.style.transform = '';
     $('vign').style.opacity = danger > 0.05 ? Math.min(1, danger * (0.6 + D.scare * 0.5) * (0.8 + Math.sin(t * 10) * 0.2)).toFixed(2) : 0;
     this.danger = danger; this.st = st; this.car = car; this.row = row; this.isMon = amMon;
     document.body.classList.toggle('monview', amMon);
@@ -874,12 +922,12 @@ var App = {
     if (!this.miniBase || this.miniSeed !== w.seed) {
       var b = this.miniBase = document.createElement('canvas'); b.width = b.height = px; this.miniSeed = w.seed;
       var x = b.getContext('2d');
-      x.fillStyle = 'rgba(30,60,40,0.85)'; x.fillRect(0, 0, px, px);
+      x.fillStyle = 'rgba(14,8,8,0.9)'; x.fillRect(0, 0, px, px);
       for (var ty = 0; ty < w.H; ty++) for (var tx = 0; tx < w.W; tx++) {
         var tt = w.g[ty * w.W + tx];
-        if (tt === T_WALL) { x.fillStyle = '#d9c9b0'; x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); }
-        else if (tt === T_BUSH) { x.fillStyle = '#46b863'; x.fillRect(tx * s + s * 0.2, ty * s + s * 0.2, s * 0.6, s * 0.6); }
-        else if (tt === T_PLAZA) { x.fillStyle = '#9cc7ff'; x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); }
+        if (tt === T_WALL) { x.fillStyle = '#4a3a36'; x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); }
+        else if (tt === T_BUSH) { x.fillStyle = '#6a4a2a'; x.fillRect(tx * s + s * 0.2, ty * s + s * 0.2, s * 0.6, s * 0.6); }
+        else if (tt === T_PLAZA) { x.fillStyle = '#ff9a3a'; x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); }
       }
     }
     var ctx = c.getContext('2d');
@@ -908,6 +956,10 @@ var App = {
     } else ctx.drawImage(this.miniBase, 0, 0);
     if (sn.go) { ctx.fillStyle = '#ffe58a'; ctx.fillRect(w.gate.tx * s - s * 0.3, w.gate.ty * s - s * 0.3, s * 1.6, s * 1.6); }
     var self = this;
+    if (!amMon && me) sn.it.forEach(function (it) {
+      if (it[3] !== 'a') return; var dd = Math.pow(it[1] - me.x, 2) + Math.pow(it[2] - me.y, 2); if (dd > 36) return;
+      ctx.fillStyle = 'rgba(150,215,255,' + (0.35 + 0.35 * Math.sin(Date.now() / 200)) * (1 - dd / 36) + ')'; ctx.beginPath(); ctx.arc(it[1] * s, it[2] * s, s * 0.55, 0, 7); ctx.fill();
+    });
     sn.P.forEach(function (r) {
       if (r[0] === seat || (r[4] & 3) === 2) return;
       var p = self.disp[r[0]]; if (!p) return;
@@ -931,10 +983,20 @@ var App = {
     var tb = this.table, sn = tb && tb.snap; if (!sn) return;
     var c = this.hudCache || (this.hudCache = {});
     var secs = Math.ceil(sn.tl / 1000), mm = Math.floor(secs / 60), ss = secs % 60;
-    var top = '<span class="pill">⏳ ' + mm + ':' + (ss < 10 ? '0' : '') + ss + '</span><span class="pill">🧀 ' + sn.off + '/' + (tb.world ? tb.world.need : 7) + '</span>' + (sn.go ? '<span class="pill" style="color:#ffe58a">🚪</span>' : '') +
+    var top = '<span class="pill timer' + (secs <= 60 ? ' low' : '') + '">⏳ ' + mm + ':' + (ss < 10 ? '0' : '') + ss + '</span><span class="pill">🗝️ ' + sn.off + '/' + (tb.world ? tb.world.need : 7) + '</span>' + (sn.go ? '<span class="pill" style="color:#ffe58a">🚪</span>' : '') +
       (sn.mp >= 0 ? '<span class="pill red">' + (this.isMon ? '🦴 ' + (sn.m[7] || 0) : '👹 ' + esc(this.nameOf(sn.mp).slice(0, 8))) + '</span>' : '');
     if (c.top !== top) { $('hudTop').innerHTML = top; c.top = top; $('hudTop').classList.toggle('many', sn.mp >= 0); }
     var st = this.st, row = this.row, msg = '';
+    var hpI = row ? sn.P.indexOf(row) : -1, hp = hpI >= 0 && sn.hp ? sn.hp[hpI] : 100;
+    if (this.isMon || st !== 0) hp = st === 1 ? 0 : 100;
+    var hpKey = (this.isMon ? 'm' : '') + hp + st;
+    if (c.hp !== hpKey) {
+      c.hp = hpKey; var hb2 = $('hpBar'); hb2.style.display = this.isMon || st === -1 || st === 2 ? 'none' : '';
+      hb2.querySelector('i').style.width = hp + '%'; hb2.querySelector('b').textContent = '❤ ' + hp;
+      hb2.classList.toggle('crit', hp > 0 && hp <= 34);
+      var low = !this.isMon && st === 0 && hp <= 34 && sn.ph === 'run';
+      document.body.classList.toggle('lowhp', low); Snd.lowHp = low;
+    }
     var inBush = row && this.me && tb.world && tileAt(tb.world, this.me.x, this.me.y) === T_BUSH;
     var inPlaza = row && this.me && tb.world && tileAt(tb.world, this.me.x, this.me.y) === T_PLAZA;
     if (this.isMon) {
@@ -948,17 +1010,20 @@ var App = {
     else if (st === 2) msg = '🏃 ' + S.youEscaped;
     else if (st === 1) msg = '👻 ' + ((row[4] >> 7) & 1 ? S.ghostFinal : S.ghostHint);
     else if (sn.ph === 'run') {
-      if (row && (row[4] >> 3) & 1) msg = '🌿 ' + S.hiding;
+      if (row && (row[4] >> 3) & 1) msg = '🚪 ' + S.hiding;
       else if (this.danger > 0.5) msg = '⚠️ ' + S.mangasNear;
       else if (sn.go) msg = '🚪 ' + S.gateOpen;
-      else if (this.car) msg = '🧀 ' + S.carrying;
-      else if (inPlaza) msg = '🪨 ' + S.safeZone;
-      else if (inBush) msg = '🌿 ' + S.itchy;
+      else if (this.car) msg = '🗝️ ' + S.carrying;
+      else if (inPlaza) msg = '🕯️ ' + S.safeZone;
+      else if (inBush) msg = '🚪 ' + S.itchy;
+      else if (R3D.nearKey < 6) msg = '🗝️ ' + S.keyNear;
     }
     if (c.msg !== msg) { $('hudMsg').textContent = msg; c.msg = msg; }
     var bells = row ? (row[4] >> 4) & 7 : 0;
     var btn = st === 1 ? '📍' : '🔔';
     var bKey = btn + bells + st;
+    var hwb = $('hHowl');
+    if (hwb) { hwb.style.display = this.isMon ? '' : 'none'; if (this.isMon) { var hc = sn.m[8] || 0; $('hHowlCd').textContent = hc; $('hHowlCd').style.display = hc > 0 ? 'flex' : 'none'; hwb.disabled = hc > 0; } }
     if (this.isMon) {
       var cd = sn.m[6] || 0, mKey = 'm' + cd + sn.m[5] + sn.m[4];
       if (c.b !== mKey) {
@@ -996,7 +1061,7 @@ var App = {
     var rows = sn.P.map(function (r) {
       var x = r[6] || [0, 0, 0, 0], stt = r[4] & 3;
       return '<div class="res-row"><span class="chip" style="background:' + SEAT_COLORS[r[0]] + '">' + (r[0] + 1) + '</span><span class="n">' + esc(self.nameOf(r[0])) + '</span>' +
-        '<span>' + (stt === 2 ? '🏃' : '👻') + '</span><span title="' + S.statAaruul + '">🧀' + x[0] + '</span><span title="' + S.statRevive + '">💚' + x[1] + '</span></div>';
+        '<span>' + (stt === 2 ? '🏃' : '👻') + '</span><span title="' + S.statAaruul + '">🗝️' + x[0] + '</span><span title="' + S.statRevive + '">💚' + x[1] + '</span></div>';
     }).join('');
     if (res.mp >= 0) rows = '<div class="res-row mon"><span class="chip" style="background:#8a1010">👹</span><span class="n">' + esc(self.nameOf(res.mp)) + '</span><span>' + (monWin ? '🏆' : '') + '</span><span title="' + S.statCatches + '">🦴' + (res.mc || 0) + '</span><span></span></div>' + rows;
     var head = amMon ? '<div class="banner ' + (monWin ? '' : 'lose') + '">' + (monWin ? '👹 ' + S.monWin : '🏃 ' + S.monLose) + '</div><div class="bsub">' + (monWin ? S.monWinSub : fmt(S.monLoseSub, { n: res.esc.length })) + '</div>'
@@ -1035,31 +1100,24 @@ var App = {
           '<div class="card"><h3>🏅 ' + S.achievements + '</h3><div class="stats">' + achs + '</div></div>';
         break;
       }
-      case 'store': {
-        title = S.store;
-        var cats = ['hat', 'deel', 'hair', 'hairColor', 'skin', 'acc', 'bg', 'frame'];
-        var catBar = '<div class="cats">' + cats.map(function (c) { return '<button data-cat="' + c + '" class="' + (self.storeCat === c ? 'on' : '') + '">' + S[c] + '</button>'; }).join('') + '</div>';
-        var items = COSMETICS[this.storeCat].map(function (it, i) {
-          var owned = p.owned[it.id] || (!it.price && !it.gem), eq = p.look[self.storeCat] === it.id;
-          var look = Object.assign({}, p.look); look[self.storeCat] = it.id;
-          var btn = eq ? '<button class="btn small ghost" disabled>✓ ' + S.equipped + '</button>' : owned ? '<button class="btn small green" data-eq="' + i + '">' + S.equip + '</button>' :
-            '<button class="btn small" data-buy="' + i + '">' + (it.gem ? '💎 ' + it.gem : '🪙 ' + it.price) + '</button>';
-          return '<div class="item ' + (eq ? 'eq' : '') + '"><canvas class="avc" width="92" height="92" data-look=\'' + esc(JSON.stringify(look)) + '\'></canvas><div class="nm">' + esc(it.name) + '</div>' + btn + '</div>';
-        }).join('');
-        body = '<p class="muted" style="margin-top:0">' + S.storeNote + '</p><div class="grid">' + items + '</div>' +
+      case 'store':
+      case 'gallery': {
+        var gal = name === 'gallery';
+        title = gal ? S.gallery : S.store;
+        if (gal) this.pageParent = 'more';
+        var cats = ['suit', 'pet', 'mon', 'msnd', 'map', 'hat', 'deel', 'hair', 'hairColor', 'skin', 'acc', 'bg', 'frame'];
+        if (cats.indexOf(this.storeCat) < 0) this.storeCat = 'suit';
+        var catBar = gal ? '' : '<div class="cats">' + cats.map(function (c) { return '<button data-cat="' + c + '" class="' + (self.storeCat === c ? 'on' : '') + '">' + self.catName(c) + '</button>'; }).join('') + '</div>';
+        var gsel = '<div class="gender-row"><span>' + S.gender + ':</span><button data-g="m" class="' + (p.look.g !== 'f' ? 'on' : '') + '">👦 ' + S.boy + '</button><button data-g="f" class="' + (p.look.g === 'f' ? 'on' : '') + '">👧 ' + S.girl + '</button></div>';
+        var section = function (c) { return '<div class="grid">' + self.catalog(c).list.map(function (it, i) { return self.itemCard(c, it, i); }).join('') + '</div>'; };
+        if (gal) body = '<p class="muted" style="margin-top:0">' + S.galleryDesc + '</p>' + gsel + cats.slice(0, 5).map(function (c) { return '<h3 class="galh">' + self.catName(c) + '</h3>' + section(c); }).join('');
+        else body = '<p class="muted" style="margin-top:0">' + S.priceNote + '</p>' + (['suit', 'pet', 'hat', 'deel', 'hair', 'hairColor', 'skin', 'acc'].indexOf(this.storeCat) >= 0 ? gsel : '') + section(this.storeCat) +
           '<div class="card" style="margin-top:14px"><div class="row"><div style="flex:1"><b>💎 ' + S.exchange + '</b><div class="muted">' + S.exchangeDesc + '</div></div><button class="btn small" id="sEx">💎 → 🪙</button></div></div>';
         el.innerHTML = this.pageHead(title) + catBar + '<div class="scroll" style="padding-top:0"><div class="wrap">' + body + '</div></div>';
         this.pageWire(el, name);
+        this.wireItems(el, name);
         el.querySelectorAll('[data-cat]').forEach(function (b) { b.onclick = function () { self.storeCat = b.dataset.cat; self.page('store'); }; });
-        el.querySelectorAll('[data-eq]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); Meta.equip(self.storeCat, COSMETICS[self.storeCat][+b.dataset.eq]); self.page('store'); }; });
-        el.querySelectorAll('[data-buy]').forEach(function (b) {
-          b.onclick = function () {
-            var it = COSMETICS[self.storeCat][+b.dataset.buy];
-            if (Meta.buy(self.storeCat, it)) { Snd.fx('coin'); self.toast(S.bought, 'gold'); Meta.equip(self.storeCat, it); self.page('store'); }
-            else self.toast(S.notEnough, 'red');
-          };
-        });
-        $('sEx').onclick = function () { if (Meta.exchange()) { Snd.fx('coin'); } else self.toast(S.notEnough, 'red'); };
+        if ($('sEx')) $('sEx').onclick = function () { if (Meta.exchange()) { Snd.fx('coin'); } else self.toast(S.notEnough, 'red'); };
         return;
       }
       case 'missions': {
@@ -1083,7 +1141,7 @@ var App = {
       }
       case 'more': {
         title = S.more;
-        body = '<div class="menu">' + [['howto', '📖', S.howTo], ['library', '📚', S.library], ['ach', '🏅', S.achievements], ['settings', '⚙️', S.settings], ['feedback', '✉️', S.feedback]].map(function (x) {
+        body = '<div class="menu">' + [['gallery', '🖼️', S.gallery], ['howto', '📖', S.howTo], ['library', '📚', S.library], ['ach', '🏅', S.achievements], ['settings', '⚙️', S.settings], ['feedback', '✉️', S.feedback]].map(function (x) {
           return '<button data-sub="' + x[0] + '"><span class="e">' + x[1] + '</span>' + x[2] + '</button>';
         }).join('') + '</div><p class="ver">' + S.gameName + ' · ' + S.version + ' ' + VERSION + '</p>';
         break;
@@ -1123,14 +1181,14 @@ var App = {
   },
   pageWire: function (el, name) {
     var self = this;
-    if (['howto', 'library', 'ach', 'settings', 'feedback'].indexOf(name) < 0) this.pageParent = null;
+    if (['howto', 'library', 'ach', 'settings', 'feedback', 'gallery'].indexOf(name) < 0) this.pageParent = null;
     this.show('page');
     $('pgBack').onclick = function () { self.back(); };
     this.paintAvatars(el);
     el.querySelectorAll('[data-sub]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); self.page(b.dataset.sub); }; });
     if (name === 'profile') {
       $('pSave').onclick = function () { var n = filterBad(($('pName').value || '').trim()).slice(0, 18); if (n) { Meta.p.name = n; Meta.save(); self.toast('✓'); } };
-      $('pCust').onclick = function () { self.page('store'); };
+      $('pCust').onclick = function () { self.storeCat = 'suit'; self.page('store'); };
     }
     if (name === 'missions') {
       if ($('mDaily')) $('mDaily').onclick = function () { var r = Meta.claimDaily(); if (r) { Snd.fx('coin'); self.toast('🪙 +' + r.coins + (r.gems ? ' 💎 +' + r.gems : ''), 'gold'); } self.page('missions'); };
@@ -1161,6 +1219,69 @@ var App = {
         }
       };
     }
+  },
+
+  /* ---------- Дэлгүүр / Цомгийн туслах ---------- */
+  catName: function (c) { return { mon: S.monsters, msnd: S.monSounds, map: S.maps }[c] || S[c]; },
+  catalog: function (c) {
+    var p = Meta.p;
+    if (c === 'mon') return { list: MONSTERS, cur: p.look.mon || 'm0', set: function (it) { Meta.equip('mon', it); } };
+    if (c === 'msnd') return { list: MON_SOUNDS, cur: p.look.msnd || 'v0', set: function (it) { Meta.equip('msnd', it); } };
+    if (c === 'map') return { list: MAPS, cur: p.mapSel || 't0', set: function (it) { p.mapSel = it.id; Meta.save(); } };
+    return { list: COSMETICS[c], cur: p.look[c], set: function (it) { Meta.equip(c, it); } };
+  },
+  owns: function (it) { return !!(Meta.p.owned[it.id] || (!it.price && !it.gem)); },
+  itemCard: function (c, it, i) {
+    var C = this.catalog(c), owned = this.owns(it), eq = C.cur === it.id;
+    var btn = eq ? '<button class="btn small ghost" disabled>✓ ' + (c === 'map' ? S.selected : S.equipped) + '</button>' : owned ? '<button class="btn small green" data-eq="' + c + ':' + i + '">' + (c === 'map' ? S.select : S.equip) + '</button>' :
+      '<button class="btn small" data-buy="' + c + ':' + i + '">' + (it.gem ? '💎 ' + it.gem : '🪙 ' + it.price) + '</button>';
+    var pic;
+    if (c === 'msnd') pic = '<button class="snd-ic" data-snd="' + it.id + '">🔊</button>';
+    else if (['suit', 'pet', 'mon', 'map'].indexOf(c) >= 0) pic = '<img class="thumb3d" data-tk="' + c + '" data-tid="' + it.id + '" alt="">';
+    else { var look = Object.assign({}, Meta.p.look); look[c] = it.id; pic = '<canvas class="avc" width="92" height="92" data-look=\'' + esc(JSON.stringify(look)) + '\'></canvas>'; }
+    return '<div class="item ' + (eq ? 'eq' : '') + (owned ? '' : ' locked') + '" data-view="' + c + ':' + i + '">' + pic + '<div class="nm">' + esc(it.name) + '</div>' + (it.desc ? '<div class="ds">' + esc(it.desc) + '</div>' : '') + btn + '</div>';
+  },
+  thumbKind: function (c, id) {
+    if (c === 'suit') return ['kid', Object.assign({}, Meta.p.look, { suit: id, pet: 'p0' })];
+    if (c === 'pet') return ['pet', id];
+    return [c, id];
+  },
+  wireItems: function (el, name) {
+    var self = this;
+    el.querySelectorAll('img[data-tk]').forEach(function (im) { var k = self.thumbKind(im.dataset.tk, im.dataset.tid); Preview.thumb(k[0], k[1], im); });
+    var get = function (v) { var a = v.split(':'); return { c: a[0], it: self.catalog(a[0]).list[+a[1]] }; };
+    el.querySelectorAll('[data-snd]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); Snd.unlock(); Snd.haunt(b.dataset.snd); }; });
+    el.querySelectorAll('[data-eq]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); Snd.fx('click'); var g = get(b.dataset.eq); self.catalog(g.c).set(g.it); self.page(name); }; });
+    el.querySelectorAll('[data-buy]').forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); self.buyItem(get(b.dataset.buy), name); }; });
+    el.querySelectorAll('[data-view]').forEach(function (d) { d.onclick = function () { var g = get(d.dataset.view); self.viewItem(g.c, g.it, name); }; });
+    el.querySelectorAll('[data-g]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); Meta.p.look.g = b.dataset.g; Meta.save(); Meta.publishFriend(); Preview.cache = {}; self.page(name); }; });
+  },
+  buyItem: function (g, name) {
+    if (Meta.buy(g.c, g.it)) { Snd.fx('coin'); this.toast(S.bought, 'gold'); this.catalog(g.c).set(g.it); this.closeModal(); Preview.close(); this.page(name); }
+    else this.toast(S.notEnough, 'red');
+  },
+  /* Том 3D харагдац: эргүүлж харах, сонсох, худалдаж авах */
+  viewItem: function (c, it, name) {
+    var self = this, owned = this.owns(it), C = this.catalog(c), eq = C.cur === it.id;
+    var act = eq ? '<button class="btn ghost" disabled>✓ ' + S.equipped + '</button>' : owned ? '<button class="btn green" id="vEq">' + (c === 'map' ? S.select : S.equip) + '</button>' : '<button class="btn" id="vBuy">' + (it.gem ? '💎 ' + it.gem : '🪙 ' + it.price) + '</button>';
+    this.modal('<h3 style="margin:0 0 6px">' + esc(it.name) + '</h3><div class="muted">' + esc(it.desc || '') + '</div><div id="vHold" class="vhold"></div>' +
+      '<div class="row" style="gap:8px;justify-content:center;margin-top:10px">' + (c === 'msnd' ? '<button class="btn blue" id="vSnd">' + S.preview + '</button>' : '') + act + '<button class="btn ghost" id="vX">✕</button></div>');
+    var hold = $('vHold');
+    if (c === 'msnd') { hold.innerHTML = '<div class="snd-big">🔊</div>'; Snd.unlock(); Snd.haunt(it.id); }
+    else if (['suit', 'pet', 'mon', 'map'].indexOf(c) >= 0) { var k = this.thumbKind(c, it.id); Preview.open(k[0], k[1], hold); }
+    else { var look = Object.assign({}, Meta.p.look); look[c] = it.id; hold.innerHTML = '<canvas class="avc" width="180" height="180" data-look=\'' + esc(JSON.stringify(look)) + '\'></canvas>'; this.paintAvatars(hold); }
+    var close = function () { Preview.close(); self.closeModal(); };
+    $('vX').onclick = close;
+    if ($('vSnd')) $('vSnd').onclick = function () { Snd.haunt(it.id); };
+    if ($('vEq')) $('vEq').onclick = function () { C.set(it); close(); self.page(name); };
+    if ($('vBuy')) $('vBuy').onclick = function () { self.buyItem({ c: c, it: it }, name); };
+  },
+  /* Анх ороход хүү/охин сонгох */
+  genderModal: function () {
+    var self = this, mk = function (g) { var l = Object.assign({}, Meta.p.look, { g: g }); return '<button class="gpick" data-gp="' + g + '"><canvas class="avc" width="120" height="120" data-look=\'' + esc(JSON.stringify(l)) + '\'></canvas><b>' + (g === 'f' ? '👧 ' + S.girl : '👦 ' + S.boy) + '</b></button>'; };
+    this.modal('<h2 style="margin:0">' + S.chooseGender + '</h2><div class="muted">' + S.chooseGenderSub + '</div><div class="row" style="gap:14px;justify-content:center;margin-top:12px">' + mk('m') + mk('f') + '</div>');
+    this.paintAvatars($('modalBox'));
+    $('modalBox').querySelectorAll('[data-gp]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); Meta.p.look.g = b.dataset.gp; Meta.save(); Meta.publishFriend(); self.closeModal(); self.renderHome(); }; });
   },
 
   loadRank: function () {

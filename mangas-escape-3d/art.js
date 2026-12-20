@@ -12,9 +12,12 @@ function lookOf(l) {
   return {
     skin: cos(l.skin, 'skin').c, hair: (cos(l.hair, 'hair')).id, hairC: cos(l.hairColor, 'hairColor').c,
     deel: cos(l.deel, 'deel'), hat: cos(l.hat, 'hat').id, acc: cos(l.acc, 'acc').id,
-    bg: cos(l.bg, 'bg'), frame: cos(l.frame, 'frame')
+    bg: cos(l.bg, 'bg'), frame: cos(l.frame, 'frame'),
+    g: l.g === 'f' ? 'f' : 'm', suit: cos(l.suit, 'suit').id, pet: cos(l.pet, 'pet')
   };
 }
+/* Скин сонгосон бол дээлийн өнгийг дарна */
+function suitDeel(L) { var su = cos(L.suit, 'suit'); return su.c ? { c: su.c, t: su.t } : L.deel; }
 
 function rr(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -39,11 +42,11 @@ function drawKid(ctx, x, y, s, look, dir, t, o) {
   if (o.hidden) ctx.globalAlpha = 0.45;
   // shadow
   if (!o.ghost) { ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(0, s * 0.36 - bob, s * 0.3, s * 0.1, 0, 0, 7); ctx.fill(); }
-  var bodyC = o.ghost ? '#bfe3ff' : L.deel.c, trim = o.ghost ? '#e8f6ff' : L.deel.t;
-  // braids behind
-  if (!o.ghost && (L.hair === 'h2' || L.hair === 'h3')) {
+  var SD = suitDeel(L), bodyC = o.ghost ? '#bfe3ff' : SD.c, trim = o.ghost ? '#e8f6ff' : SD.t;
+  // braids behind (охин бол богино үс урт сүлжмэл болно)
+  if (!o.ghost && (L.hair === 'h2' || L.hair === 'h3' || (L.g === 'f' && L.hair === 'h1'))) {
     ctx.fillStyle = L.hairC; ctx.strokeStyle = INK; ctx.lineWidth = lw;
-    var bx = L.hair === 'h3' ? [-0.2, 0.2] : [0];
+    var bx = L.hair === 'h3' || (L.g === 'f' && L.hair === 'h1') ? [-0.2, 0.2] : [0];
     bx.forEach(function (b) { rr(ctx, s * (b - 0.06), -s * 0.2, s * 0.12, s * 0.42, s * 0.06); ctx.fill(); ctx.stroke(); });
   }
   // body (deel)
@@ -57,6 +60,7 @@ function drawKid(ctx, x, y, s, look, dir, t, o) {
     ctx.moveTo(-s * 0.2, -s * 0.06); ctx.lineTo(-s * 0.27, s * 0.33); ctx.quadraticCurveTo(0, s * 0.4, s * 0.27, s * 0.33); ctx.lineTo(s * 0.2, -s * 0.06);
   }
   ctx.closePath(); fillStroke(ctx, bodyC, lw);
+  if (!o.ghost) drawSuitBody(ctx, L, s, lw, t);
   if (!o.ghost) {
     // sash + collar
     ctx.fillStyle = trim; ctx.fillRect(-s * 0.24, s * 0.12, s * 0.48, s * 0.07);
@@ -76,6 +80,12 @@ function drawKid(ctx, x, y, s, look, dir, t, o) {
   ctx.fillStyle = INK;
   ctx.beginPath(); ctx.ellipse(-s * 0.085 + ex, hy + ey, s * 0.033, s * 0.045, 0, 0, 7); ctx.fill();
   ctx.beginPath(); ctx.ellipse(s * 0.085 + ex, hy + ey, s * 0.033, s * 0.045, 0, 0, 7); ctx.fill();
+  if (L.g === 'f' && !o.ghost) {
+    // сормуус
+    ctx.strokeStyle = INK; ctx.lineWidth = lw * 0.5; ctx.beginPath();
+    [-1, 1].forEach(function (sx) { var cx = sx * s * 0.085 + ex, cy = hy + ey - s * 0.04; ctx.moveTo(cx + sx * s * 0.02, cy + s * 0.005); ctx.lineTo(cx + sx * s * 0.055, cy - s * 0.02); ctx.moveTo(cx, cy); ctx.lineTo(cx + sx * s * 0.02, cy - s * 0.03); });
+    ctx.stroke();
+  }
   ctx.fillStyle = '#fff';
   ctx.beginPath(); ctx.arc(-s * 0.075 + ex, hy + ey - s * 0.015, s * 0.012, 0, 7); ctx.arc(s * 0.095 + ex, hy + ey - s * 0.015, s * 0.012, 0, 7); ctx.fill();
   if (!o.ghost) { ctx.fillStyle = 'rgba(240,90,110,0.45)'; ctx.beginPath(); ctx.arc(-s * 0.14 + ex * 0.6, hy + s * 0.08, s * 0.035, 0, 7); ctx.arc(s * 0.14 + ex * 0.6, hy + s * 0.08, s * 0.035, 0, 7); ctx.fill(); }
@@ -84,11 +94,55 @@ function drawKid(ctx, x, y, s, look, dir, t, o) {
   ctx.stroke();
   if (!o.ghost) {
     if (L.acc === 'a2') { ctx.strokeStyle = INK; ctx.lineWidth = lw * 0.7; ctx.beginPath(); ctx.arc(-s * 0.085 + ex, hy + ey, s * 0.06, 0, 7); ctx.moveTo(s * 0.145 + ex, hy + ey); ctx.arc(s * 0.085 + ex, hy + ey, s * 0.06, 0, 7); ctx.moveTo(-s * 0.025 + ex, hy + ey); ctx.lineTo(s * 0.025 + ex, hy + ey); ctx.stroke(); }
-    drawHat(ctx, L, s, hy, lw, t);
+    if (L.suit === 'u0') drawHat(ctx, L, s, hy, lw, t);
+    drawSuitHead(ctx, L, s, hy, lw, t);
     if (L.acc === 'a1') { ctx.fillStyle = '#7fc8ff'; ctx.beginPath(); ctx.moveTo(-s * 0.18, -s * 0.06); ctx.quadraticCurveTo(0, s * 0.05, s * 0.18, -s * 0.06); ctx.lineTo(s * 0.06, s * 0.2); ctx.lineTo(-s * 0.02, s * 0.02); ctx.closePath(); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = lw * 0.6; ctx.stroke(); }
     if (L.acc === 'a5') drawEagle(ctx, s * 0.3, -s * 0.08, s * 0.32, lw, t);
   }
   ctx.restore();
+}
+
+/* Скины биеийн нэмэлт */
+function drawSuitBody(ctx, L, s, lw, t) {
+  ctx.strokeStyle = INK; ctx.lineWidth = lw * 0.6;
+  if (L.suit === 'u1') { // мөрний хуяг
+    ctx.fillStyle = '#9aa3ad'; [-1, 1].forEach(function (sx) { ctx.beginPath(); ctx.arc(sx * s * 0.2, -s * 0.02, s * 0.09, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); });
+    ctx.fillStyle = '#d8b04a'; ctx.beginPath(); ctx.arc(0, s * 0.06, s * 0.05, 0, 7); ctx.fill(); ctx.stroke();
+  } else if (L.suit === 'u2') { // унжлага, толь
+    ctx.strokeStyle = '#c9b27a'; ctx.lineWidth = lw * 0.5;
+    for (var i = 0; i < 9; i++) { var x = -s * 0.24 + i * s * 0.06; ctx.beginPath(); ctx.moveTo(x, s * 0.2); ctx.lineTo(x + Math.sin(t * 3 + i) * s * 0.02, s * 0.4); ctx.stroke(); }
+    ctx.fillStyle = '#e8eef5'; ctx.strokeStyle = INK; ctx.lineWidth = lw * 0.6; ctx.beginPath(); ctx.arc(0, s * 0.04, s * 0.06, 0, 7); ctx.fill(); ctx.stroke();
+  } else if (L.suit === 'u3') { // үүргэвч
+    ctx.fillStyle = '#3a7bd5'; ctx.fillRect(-s * 0.08, s * 0.0, s * 0.16, s * 0.08); ctx.strokeRect(-s * 0.08, 0, s * 0.16, s * 0.08);
+  } else if (L.suit === 'u4') { // үслэг зах
+    ctx.fillStyle = '#f2ead8'; for (var k = -3; k <= 3; k++) { ctx.beginPath(); ctx.arc(k * s * 0.06, -s * 0.04, s * 0.05, 0, 7); ctx.fill(); }
+  } else if (L.suit === 'u5') { // нөмрөг
+    ctx.fillStyle = 'rgba(20,18,30,0.85)'; ctx.beginPath(); ctx.moveTo(-s * 0.22, -s * 0.08); ctx.lineTo(-s * 0.32, s * 0.36); ctx.lineTo(s * 0.32, s * 0.36); ctx.lineTo(s * 0.22, -s * 0.08); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (L.suit === 'u6') { // хайрс
+    ctx.fillStyle = '#ffd24a'; for (var j = 0; j < 4; j++) { ctx.beginPath(); ctx.arc(0, s * (0.0 + j * 0.08), s * 0.035, 0, Math.PI); ctx.fill(); }
+  }
+}
+/* Скины толгойн нэмэлт */
+function drawSuitHead(ctx, L, s, hy, lw, t) {
+  ctx.strokeStyle = INK; ctx.lineWidth = lw * 0.7;
+  if (L.suit === 'u1') { // дуулга, өд
+    ctx.fillStyle = '#7d8691'; ctx.beginPath(); ctx.arc(0, hy - s * 0.02, s * 0.27, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#c23a2b'; ctx.beginPath(); ctx.moveTo(0, hy - s * 0.28); ctx.quadraticCurveTo(s * 0.18, hy - s * 0.5, s * 0.08, hy - s * 0.28); ctx.fill(); ctx.stroke();
+  } else if (L.suit === 'u2') { // өдтэй толгойн гоёл
+    ['#c9b27a', '#7a2a22', '#3a6bd1', '#c9b27a', '#7a2a22'].forEach(function (c, i) { ctx.fillStyle = c; ctx.save(); ctx.translate(0, hy - s * 0.2); ctx.rotate((i - 2) * 0.35); ctx.beginPath(); ctx.ellipse(0, -s * 0.15, s * 0.04, s * 0.13, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); });
+  } else if (L.suit === 'u3') { // шилэн малгай
+    ctx.fillStyle = 'rgba(180,220,255,0.3)'; ctx.beginPath(); ctx.arc(0, hy, s * 0.33, 0, 7); ctx.fill(); ctx.strokeStyle = '#eef1f6'; ctx.lineWidth = lw; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.ellipse(-s * 0.14, hy - s * 0.16, s * 0.05, s * 0.09, -0.6, 0, 7); ctx.fill();
+  } else if (L.suit === 'u4') { // үнэгэн малгай
+    ctx.fillStyle = '#c0703a'; ctx.beginPath(); ctx.arc(0, hy - s * 0.06, s * 0.28, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f2ead8'; ctx.fillRect(-s * 0.29, hy - s * 0.09, s * 0.58, s * 0.07); ctx.strokeRect(-s * 0.29, hy - s * 0.09, s * 0.58, s * 0.07);
+  } else if (L.suit === 'u5') { // малгай-нөмрөг
+    ctx.fillStyle = '#1c1a26'; ctx.beginPath(); ctx.arc(0, hy, s * 0.31, Math.PI * 0.95, Math.PI * 2.05); ctx.lineTo(s * 0.25, hy + s * 0.15); ctx.lineTo(-s * 0.25, hy + s * 0.15); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(0,0,0,0)';
+  } else if (L.suit === 'u6') { // луугийн эвэр
+    ctx.fillStyle = '#ffd24a'; [-1, 1].forEach(function (sx) { ctx.beginPath(); ctx.moveTo(sx * s * 0.12, hy - s * 0.2); ctx.lineTo(sx * s * 0.22, hy - s * 0.42); ctx.lineTo(sx * s * 0.2, hy - s * 0.18); ctx.closePath(); ctx.fill(); ctx.stroke(); });
+    ctx.fillStyle = '#2e9e5b'; ctx.beginPath(); ctx.arc(0, hy - s * 0.03, s * 0.27, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
 }
 
 function drawHair(ctx, L, s, hy, lw) {
@@ -341,6 +395,7 @@ function drawAvatar(canvas, look, opts) {
   if (L.bg.id === 'b2') { ctx.fillStyle = '#fff'; for (var i = 0; i < 12; i++) ctx.fillRect((i * 37) % size, (i * 23) % (size * 0.5), 2, 2); }
   if (L.bg.id === 'b5') { ctx.fillStyle = 'rgba(255,255,255,0.35)'; for (i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(size * (0.1 + i * 0.17), size * 0.2, size * 0.04, 0, 7); ctx.fill(); } }
   drawKid(ctx, size / 2, size * 0.68, size * 0.9, look, Math.PI / 2, opts.t || 0, {});
+  if (L.pet && L.pet.icon) { ctx.font = Math.round(size * 0.26) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(L.pet.icon, size * 0.78, size * 0.78); }
   ctx.restore();
   ctx.beginPath(); ctx.arc(size / 2, size / 2, size / 2 - 3, 0, 7);
   ctx.lineWidth = L.frame.id === 'f0' ? 3 : 5; ctx.strokeStyle = L.frame.c; ctx.stroke();

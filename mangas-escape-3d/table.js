@@ -86,7 +86,7 @@ Table.prototype.broadcastLobby = function () {
 
 Table.prototype.announce = function () {
   var m = this.meta;
-  var a = { t: m.id, n: m.name, c: this.humans().length, s: m.size, p: m.phase, h: Net.me, a: m.auto ? 1 : 0, b: m.bots ? 1 : 0, inv: m.inv || [], pv: m.pv ? 1 : 0, d: m.diff == null ? 0 : m.diff, pt: m.party ? 1 : 0 };
+  var a = { t: m.id, n: m.name, c: this.humans().length, s: m.size, p: m.phase, h: Net.me, a: m.auto ? 1 : 0, b: m.bots ? 1 : 0, inv: m.inv || [], pv: m.pv ? 1 : 0, d: m.diff == null ? 0 : m.diff, pt: m.party ? 1 : 0, mp: m.map || 't0' };
   Net.send('ann', a);
   Dir.add(a, Net.me);
 };
@@ -193,7 +193,7 @@ Table.prototype.startGame = function () {
 
 Table.prototype.buildSim = function (snap, secret) {
   var m = this.meta;
-  this.world = makeWorld(m.seed, kidCount(m), m.diff);
+  this.world = makeWorld(m.seed, kidCount(m), m.diff, m.map);
   if (!snap) { this.seenEv = {}; this.snap = null; this.prevSnap = null; }
   var ms = m.party && m.monSeat != null ? m.monSeat : -1;
   var seats = m.members.filter(function (x) { return x.seat !== ms; }).map(function (x) { return { seat: x.seat, id: x.id, name: x.name, bot: !!x.bot }; });
@@ -338,7 +338,7 @@ Table.prototype.handle = function (type, d, from) {
       var wasPhase = m.phase;
       this.meta = st; this.lastHost = now;
       if (st.phase === 'play' && (!this.world || this.world.seed !== st.seed)) {
-        this.world = makeWorld(st.seed, kidCount(st), st.diff);
+        this.world = makeWorld(st.seed, kidCount(st), st.diff, st.map);
         this.snap = null; this.prevSnap = null; this.seenEv = {};
       }
       if (st.phase === 'lobby') { this.world = null; this.snap = null; }
@@ -397,6 +397,7 @@ Table.prototype.handle = function (type, d, from) {
         var am = this.memberById(from);
         if (am && d.k === 'bell') this.sim.throwBell(am.seat, d.d);
         if (am && d.k === 'lunge' && am.seat === this.sim.monSeat) this.sim.lunge();
+        if (am && d.k === 'howl' && am.seat === this.sim.monSeat) this.sim.howl();
       }
       break;
     case 'start': if (this.host && from === Net.me) this.startGame(); break;

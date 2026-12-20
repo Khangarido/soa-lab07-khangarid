@@ -14,8 +14,8 @@ function Sim(world, seats, rngState, monSeat) {
   seats.forEach(function (s, i) {
     var a = (i / Math.max(1, seats.length)) * Math.PI * 2;
     self.P[s.seat] = {
-      x: world.ovoo.x + Math.cos(a) * 1.6, y: world.ovoo.y + Math.sin(a) * 1.6, d: a, m: 0,
-      st: 0, car: 0, bells: 1, rev: 0, hide: 0, itch: 0, deaths: 0, hidden: 0,
+      x: world.ovoo.x + Math.cos(a) * 0.75, y: world.ovoo.y + Math.sin(a) * 0.75, d: a, m: 0,
+      st: 0, car: 0, bells: 1, rev: 0, hide: 0, itch: 0, deaths: 0, hidden: 0, hp: 100, inv: 0,
       s: { a: 0, r: 0, b: 0, hs: 0, c: 0 }, path: null, pi: 0, think: 0, lastIn: 0
     };
   });
@@ -54,6 +54,7 @@ Sim.restore = function (world, seats, snap, secret) {
     q.rev = p[5] || 0;
     if (p[6]) { q.s.a = p[6][0]; q.s.r = p[6][1]; q.s.b = p[6][2]; q.s.c = p[6][3]; q.deaths = p[6][3]; }
   });
+  (snap.hp || []).forEach(function (h, i) { var s = seats[i]; if (s && sim.P[s.seat]) sim.P[s.seat].hp = h; });
   if (snap.res) sim.res = snap.res;
   return sim;
 };
@@ -95,6 +96,12 @@ Sim.prototype.lunge = function () {
   m.lunge = 1.2; m.lcd = 7; this.ev(['lunge']);
 };
 
+Sim.prototype.howl = function () {
+  var m = this.mon;
+  if (this.monSeat < 0 || this.ph !== 'run' || m.hcd > 0) return;
+  m.hcd = 8; this.ev(['howl', this.monSeat]);
+};
+
 Sim.prototype.throwBell = function (seat, d) {
   var p = this.P[seat]; if (!p || p.st !== 0 || p.bells <= 0 || this.ph !== 'run') return;
   p.bells--; p.s.b++;
@@ -126,7 +133,9 @@ Sim.prototype.tick = function (dt) {
   // Per-player rules
   this.seats.forEach(function (s) {
     var p = self.P[s.seat];
+    if (p.inv > 0) p.inv -= dt;
     if (p.st === 0) {
+      if (inSafe(w, p.x, p.y) && p.hp < 100) p.hp = Math.min(100, p.hp + dt * 10);
       var t = tileAt(w, p.x, p.y);
       if (t === T_BUSH) {
         p.hide += dt;
@@ -144,7 +153,7 @@ Sim.prototype.tick = function (dt) {
         }
       }
       // deposit
-      if (p.car && Math.abs(p.x - w.ovoo.x) < 1.7 && Math.abs(p.y - w.ovoo.y) < 1.7) {
+      if (p.car && Math.abs(p.x - w.ovoo.x) < 1.2 && Math.abs(p.y - w.ovoo.y) < 1.2) {
         p.car = 0; self.off++; p.s.a++;
         self.ev(['dep', s.seat, self.off]);
         if (self.off >= w.need && !self.go) { self.go = 1; self.ev(['gate']); }
@@ -162,7 +171,7 @@ Sim.prototype.tick = function (dt) {
       });
       if (saver >= 0 && p.deaths < self.D.maxD) {
         p.rev += dt / (3 + 2 * (p.deaths - 1));
-        if (p.rev >= 1) { p.st = 0; p.rev = 0; self.P[saver].s.r++; self.ev(['rev', s.seat, saver]); }
+        if (p.rev >= 1) { p.st = 0; p.rev = 0; p.hp = 50; p.inv = 2; self.P[saver].s.r++; self.ev(['rev', s.seat, saver]); }
       } else p.rev = Math.max(0, p.rev - dt * 0.5);
     }
   });
@@ -241,21 +250,37 @@ Sim.prototype.monTick = function (dt) {
     var p = self.P[s.seat];
     if (ate || p.st !== 0 || p.hidden || inSafe(w, p.x, p.y)) return;
     var dx = p.x - m.x, dy = p.y - m.y;
-    if (dx * dx + dy * dy < 0.62 * 0.62) {
-      p.st = 1; p.deaths++; p.s.c++; p.hidden = 0; p.rev = 0;
-      if (p.car) { p.car = 0; self.items.push({ id: self.nextItemId++, x: r2(p.x), y: r2(p.y), k: 'a' }); }
-      m.pause = EAT_PAUSE; m.st = 0; m.target = -1; ate = true;
+    if (dx * dx + dy * dy < 0.62 * 0.62 && p.inv <= 0) {
+      ate = true;
+      if (!self.hit(s.seat)) { m.pause = 0.8; return; } // шархдуулаад түр зогсоно
+      m.pause = EAT_PAUSE; m.st = 0; m.target = -1;
       // after eating, the Mangas wanders off somewhere far
       var far = w.floors[Math.floor(self.rnd() * w.floors.length)];
       m.path = findPath(w, m.x, m.y, far[0], far[1], true, false); m.pi = 0;
-      self.ev(['caught', s.seat]);
     }
   });
 };
 
+/* Мангас цохилоо: амь багасна, тэг болбол баригдана. true = баригдсан */
+Sim.prototype.hit = function (seat) {
+  var p = this.P[seat], m = this.mon, w = this.w;
+  p.hp -= this.D.dmg; p.inv = 1.6;
+  if (p.hp > 0) {
+    // түлхэгдэж холдоно
+    var dx = p.x - m.x, dy = p.y - m.y, l = Math.sqrt(dx * dx + dy * dy) || 1, o = { x: p.x, y: p.y };
+    moveCircle(w, o, dx / l * 0.7, dy / l * 0.7, 0.28, !!this.go); p.x = o.x; p.y = o.y;
+    this.ev(['hurt', seat, Math.round(p.hp)]);
+    return false;
+  }
+  p.hp = 0; p.st = 1; p.deaths++; p.s.c++; p.hidden = 0; p.rev = 0;
+  if (p.car) { p.car = 0; this.items.push({ id: this.nextItemId++, x: r2(p.x), y: r2(p.y), k: 'a' }); }
+  this.ev(['caught', seat]);
+  return true;
+};
+
 Sim.prototype.humanMonTick = function (dt) {
   var m = this.mon, w = this.w, self = this;
-  m.stun = Math.max(0, m.stun - dt); m.lunge = Math.max(0, m.lunge - dt); m.lcd = Math.max(0, m.lcd - dt);
+  m.stun = Math.max(0, m.stun - dt); m.lunge = Math.max(0, m.lunge - dt); m.lcd = Math.max(0, m.lcd - dt); m.hcd = Math.max(0, (m.hcd || 0) - dt);
   if (m.pause > 0) { m.pause -= dt; m.st = 0; return; }
   // нүдний өнгө: хүүхэд харагдаж байвал эсвэл дайрч байвал улаан
   var sees = m.lunge > 0;
@@ -271,11 +296,10 @@ Sim.prototype.humanMonTick = function (dt) {
     var p = self.P[s.seat];
     if (p.st !== 0 || p.hidden || inSafe(w, p.x, p.y)) return false;
     var dx = p.x - m.x, dy = p.y - m.y;
-    if (dx * dx + dy * dy < 0.62 * 0.62) {
-      p.st = 1; p.deaths++; p.s.c++; p.hidden = 0; p.rev = 0; m.catches++;
-      if (p.car) { p.car = 0; self.items.push({ id: self.nextItemId++, x: r2(p.x), y: r2(p.y), k: 'a' }); }
-      m.pause = EAT_PAUSE * 0.6; m.lunge = 0;
-      self.ev(['caught', s.seat]);
+    if (dx * dx + dy * dy < 0.62 * 0.62 && p.inv <= 0) {
+      m.lunge = 0;
+      if (!self.hit(s.seat)) { m.pause = 0.7; return true; }
+      m.catches++; m.pause = EAT_PAUSE * 0.6;
       return true;
     }
     return false;
@@ -383,7 +407,7 @@ Sim.prototype.snap = function (withStats) {
   return {
     ph: this.ph, tl: Math.max(0, Math.round(this.tl)), off: this.off, go: this.go, evId: this.evId,
     it: this.items.map(function (it) { return [it.id, r2(it.x), r2(it.y), it.k]; }),
-    m: [r2(this.mon.x), r2(this.mon.y), this.mon.st, r2(this.mon.d), this.mon.pause > 0 ? 1 : 0, this.mon.lunge > 0 ? 1 : this.mon.stun > 0 ? 2 : 0, Math.ceil(this.mon.lcd), this.mon.catches],
+    m: [r2(this.mon.x), r2(this.mon.y), this.mon.st, r2(this.mon.d), this.mon.pause > 0 ? 1 : 0, this.mon.lunge > 0 ? 1 : this.mon.stun > 0 ? 2 : 0, Math.ceil(this.mon.lcd), this.mon.catches, Math.ceil(this.mon.hcd || 0)],
     mp: this.monSeat,
     P: this.seats.map(function (s) {
       var p = self.P[s.seat];
@@ -392,6 +416,7 @@ Sim.prototype.snap = function (withStats) {
       if (withStats) row.push([p.s.a, p.s.r, p.s.b, p.s.c, Math.round(p.s.hs)]);
       return row;
     }),
+    hp: this.seats.map(function (s) { return Math.round(self.P[s.seat].hp); }),
     ev: this.events.map(function (e) { return [e.id].concat(e.e); }),
     res: this.res
   };

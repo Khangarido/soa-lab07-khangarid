@@ -4,9 +4,9 @@
    дээд хугацаа, maxD — хэд дэх баригдалтаас хойш сэргэхгүй, map — газрын зураг (3 бүтэн, 2 явсан газар, 1 ойр орчим, 0 байхгүй),
    light — гэрлийн хүрээ, scare — аймшгийн хэмжээ (0 хүүхэлдэйн, 1 жинхэнэ аймшиг), mul — шагналын үржвэр */
 var DIFFS = [
-  { need: 7, time: 6, mon: 1, vis: 6.5, hear: 0, ignore: 0, hide: 8, maxD: 3, map: 2, beacon: 1, light: 0.85, scare: 0.85, mul: 1 },
-  { need: 8, time: 5, mon: 1.12, vis: 8, hear: 3, ignore: 0.4, hide: 6, maxD: 3, map: 1, beacon: 0, light: 0.76, scare: 1, mul: 1.4 },
-  { need: 10, time: 4, mon: 1.22, vis: 10, hear: 5, ignore: 0.6, hide: 4, maxD: 2, map: 0, beacon: 0, light: 0.68, scare: 1, mul: 2 }
+  { need: 7, time: 6, dmg: 34, mon: 1, vis: 6.5, hear: 0, ignore: 0, hide: 8, maxD: 3, map: 2, beacon: 1, light: 0.85, scare: 0.85, mul: 1 },
+  { need: 8, time: 5, dmg: 50, mon: 1.12, vis: 8, hear: 3, ignore: 0.4, hide: 6, maxD: 3, map: 1, beacon: 0, light: 0.76, scare: 1, mul: 1.4 },
+  { need: 10, time: 4, dmg: 100, mon: 1.22, vis: 10, hear: 5, ignore: 0.6, hide: 4, maxD: 2, map: 0, beacon: 0, light: 0.68, scare: 1, mul: 2 }
 ];
 function diffOf(d) { d = d == null ? 0 : d | 0; return DIFFS[Math.max(0, Math.min(DIFFS.length - 1, d))]; }
 
@@ -26,41 +26,79 @@ function rngFrom(seed) {
   return r;
 }
 
-function makeWorld(seed, nPlayers, diff) {
-  var rnd = rngFrom(seed);
-  var cw = nPlayers <= 4 ? 10 : 12;
+function makeWorld(seed, nPlayers, diff, theme) {
+  var rnd = rngFrom(seed), TM = typeof mapOf === 'function' ? mapOf(theme) : { braid: 0.16, size: 0 };
+  var cw = (nPlayers <= 4 ? 10 : 12) + (TM.size || 0);
   var W = cw * 2 + 1, H = W;
   var g = new Uint8Array(W * H).fill(T_WALL);
   var idx = function (x, y) { return y * W + x; };
-  // Recursive backtracker
-  var stack = [[1, 1]];
-  g[idx(1, 1)] = T_FLOOR;
+  var cx = worldCenter(W), cy = worldCenter(H), x, y, i;
+  /* Барилга / гянданы зохион байгуулалт: өрөөнүүд + коридор + хаалганы нүх */
+  var room = new Int16Array(W * H).fill(-1), rooms = [];
+  var carveRoom = function (x0, y0, rw, rh) {
+    for (var yy = y0; yy < y0 + rh; yy++) for (var xx = x0; xx < x0 + rw; xx++) { g[idx(xx, yy)] = T_FLOOR; room[idx(xx, yy)] = rooms.length; }
+    rooms.push({ x: x0, y: y0, w: rw, h: rh });
+  };
+  var free = function (x0, y0, rw, rh) {
+    if (x0 < 1 || y0 < 1 || x0 + rw > W - 1 || y0 + rh > H - 1) return false;
+    for (var yy = y0 - 1; yy <= y0 + rh; yy++) for (var xx = x0 - 1; xx <= x0 + rw; xx++) if (g[idx(xx, yy)] !== T_WALL) return false;
+    return true;
+  };
+  carveRoom(cx - 1, cy - 1, 3, 3); // гэрэлтэй аюулгүй өрөө (тахилын ширээ)
+  for (var tries = 0; tries < 140; tries++) {
+    var rw = 3 + 2 * Math.floor(rnd() * 3), rh = 3 + 2 * Math.floor(rnd() * 2);
+    var rx = 1 + 2 * Math.floor(rnd() * ((W - rw - 1) / 2)), ry = 1 + 2 * Math.floor(rnd() * ((H - rh - 1) / 2));
+    if (free(rx, ry, rw, rh)) carveRoom(rx, ry, rw, rh);
+  }
+  // үлдсэн зайд коридор (recursive backtracker)
   var dirs = [[2, 0], [-2, 0], [0, 2], [0, -2]];
-  while (stack.length) {
-    var cur = stack[stack.length - 1];
-    var opts = [];
-    for (var i = 0; i < 4; i++) {
-      var nx = cur[0] + dirs[i][0], ny = cur[1] + dirs[i][1];
-      if (nx > 0 && ny > 0 && nx < W - 1 && ny < H - 1 && g[idx(nx, ny)] === T_WALL) opts.push(dirs[i]);
-    }
-    if (!opts.length) { stack.pop(); continue; }
-    var d = opts[Math.floor(rnd() * opts.length)];
-    g[idx(cur[0] + d[0] / 2, cur[1] + d[1] / 2)] = T_FLOOR;
-    g[idx(cur[0] + d[0], cur[1] + d[1])] = T_FLOOR;
-    stack.push([cur[0] + d[0], cur[1] + d[1]]);
-  }
-  // Braid: open extra walls so there are loops to escape through
-  for (var y = 1; y < H - 1; y++) for (var x = 1; x < W - 1; x++) {
+  for (y = 1; y < H - 1; y += 2) for (x = 1; x < W - 1; x += 2) {
     if (g[idx(x, y)] !== T_WALL) continue;
-    var h = g[idx(x - 1, y)] !== T_WALL && g[idx(x + 1, y)] !== T_WALL && g[idx(x, y - 1)] === T_WALL && g[idx(x, y + 1)] === T_WALL;
-    var v = g[idx(x, y - 1)] !== T_WALL && g[idx(x, y + 1)] !== T_WALL && g[idx(x - 1, y)] === T_WALL && g[idx(x + 1, y)] === T_WALL;
-    if ((h || v) && rnd() < 0.16) g[idx(x, y)] = T_FLOOR;
+    var stack = [[x, y]]; g[idx(x, y)] = T_FLOOR;
+    while (stack.length) {
+      var cur = stack[stack.length - 1], opts = [];
+      for (i = 0; i < 4; i++) { var nx = cur[0] + dirs[i][0], ny = cur[1] + dirs[i][1]; if (nx > 0 && ny > 0 && nx < W - 1 && ny < H - 1 && g[idx(nx, ny)] === T_WALL) opts.push(dirs[i]); }
+      if (!opts.length) { stack.pop(); continue; }
+      var d = opts[Math.floor(rnd() * opts.length)];
+      g[idx(cur[0] + d[0] / 2, cur[1] + d[1] / 2)] = T_FLOOR; g[idx(cur[0] + d[0], cur[1] + d[1])] = T_FLOOR;
+      stack.push([cur[0] + d[0], cur[1] + d[1]]);
+    }
   }
-  // Central plaza (Овоо)
-  var cx = Math.floor(W / 2), cy = Math.floor(H / 2);
-  for (var yy = cy - 2; yy <= cy + 2; yy++) for (var xx = cx - 2; xx <= cx + 2; xx++) {
-    g[idx(xx, yy)] = (Math.abs(xx - cx) <= 1 && Math.abs(yy - cy) <= 1) ? T_PLAZA : T_FLOOR;
+  // өрөө бүрт 1-3 хаалга (аюулгүй өрөөнд 4 тал бүрт)
+  rooms.forEach(function (r, ri) {
+    var cands = [];
+    for (var xx = r.x; xx < r.x + r.w; xx += 2) { cands.push([xx, r.y - 1, xx, r.y - 2]); cands.push([xx, r.y + r.h, xx, r.y + r.h + 1]); }
+    for (var yy = r.y; yy < r.y + r.h; yy += 2) { cands.push([r.x - 1, yy, r.x - 2, yy]); cands.push([r.x + r.w, yy, r.x + r.w + 1, yy]); }
+    cands = cands.filter(function (c) { return c[2] > 0 && c[3] > 0 && c[2] < W - 1 && c[3] < H - 1 && g[idx(c[2], c[3])] !== T_WALL; });
+    shuffle(cands, rnd);
+    var nd = ri === 0 ? 4 : 1 + Math.floor(rnd() * 3);
+    if (ri === 0) cands = [[cx, cy - 2], [cx, cy + 2], [cx - 2, cy], [cx + 2, cy]].map(function (c) { return [c[0], c[1]]; });
+    for (var k = 0; k < Math.min(nd, cands.length); k++) g[idx(cands[k][0], cands[k][1])] = T_FLOOR;
+  });
+  // нэгтгэх: хүрэхгүй хэсгийг ойрын хүрдэг хэсэгтэй холбоно
+  for (var pass = 0; pass < 60; pass++) {
+    var dd0 = bfsDist(g, W, H, cx, cy, false), fixed = false;
+    for (y = 1; y < H - 1 && !fixed; y++) for (x = 1; x < W - 1 && !fixed; x++) {
+      if (g[idx(x, y)] !== T_WALL) continue;
+      var a = (x > 1 && g[idx(x - 1, y)] !== T_WALL) ? dd0[idx(x - 1, y)] : null, b = (x < W - 2 && g[idx(x + 1, y)] !== T_WALL) ? dd0[idx(x + 1, y)] : null;
+      var c2 = (y > 1 && g[idx(x, y - 1)] !== T_WALL) ? dd0[idx(x, y - 1)] : null, e2 = (y < H - 2 && g[idx(x, y + 1)] !== T_WALL) ? dd0[idx(x, y + 1)] : null;
+      if ((a != null && b != null && (a < 0) !== (b < 0)) || (c2 != null && e2 != null && (c2 < 0) !== (e2 < 0))) { g[idx(x, y)] = T_FLOOR; fixed = true; }
+    }
+    if (!fixed) break;
   }
+  // мухар замыг хэсэгчлэн хааж, гогцоо нэмнэ (барилга шиг)
+  for (var it2 = 0; it2 < 3; it2++) for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) {
+    if (g[idx(x, y)] !== T_FLOOR || room[idx(x, y)] >= 0) continue;
+    var n = 0; for (i = 0; i < 4; i++) if (g[idx(x + [1, -1, 0, 0][i], y + [0, 0, 1, -1][i])] !== T_WALL) n++;
+    if (n === 1 && rnd() < 0.35) g[idx(x, y)] = T_WALL;
+  }
+  for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) {
+    if (g[idx(x, y)] !== T_WALL) continue;
+    var hz = g[idx(x - 1, y)] !== T_WALL && g[idx(x + 1, y)] !== T_WALL && g[idx(x, y - 1)] === T_WALL && g[idx(x, y + 1)] === T_WALL;
+    var vt = g[idx(x, y - 1)] !== T_WALL && g[idx(x, y + 1)] !== T_WALL && g[idx(x - 1, y)] === T_WALL && g[idx(x + 1, y)] === T_WALL;
+    if ((hz || vt) && rnd() < TM.braid && !(Math.abs(x - cx) <= 2 && Math.abs(y - cy) <= 2)) g[idx(x, y)] = T_FLOOR;
+  }
+  g[idx(cx, cy)] = T_PLAZA; // тахилын ширээ: түлхүүрээ энд тавина
   // Gate on outer wall
   var side = Math.floor(rnd() * 4), gx, gy, k;
   var cands = [];
@@ -78,11 +116,13 @@ function makeWorld(seed, nPlayers, diff) {
   // floor tiles list
   var floors = [];
   for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) if (g[idx(x, y)] === T_FLOOR) floors.push([x, y]);
-  // Bushes in dead ends / corridors away from center
+  // Нуугдах шүүгээ: мухар зам ба өрөөний буланд
   var deadEnds = floors.filter(function (p) {
     var n = 0;
     for (var i = 0; i < 4; i++) { var t = g[idx(p[0] + [1, -1, 0, 0][i], p[1] + [0, 0, 1, -1][i])]; if (t !== T_WALL && t !== T_GATE) n++; }
-    return n === 1 && dist[idx(p[0], p[1])] > 4;
+    var wl = function (dx, dy) { return g[idx(p[0] + dx, p[1] + dy)] === T_WALL; };
+    var corner = room[idx(p[0], p[1])] > 0 && ((wl(1, 0) || wl(-1, 0)) && (wl(0, 1) || wl(0, -1)));
+    return (n === 1 || corner) && dist[idx(p[0], p[1])] > 4;
   });
   shuffle(deadEnds, rnd);
   var nb = Math.min(deadEnds.length, 9 + nPlayers);
@@ -109,7 +149,7 @@ function makeWorld(seed, nPlayers, diff) {
   for (i = 0; i < floors.length; i++) { var dd = dist[idx(floors[i][0], floors[i][1])]; if (dd > bd) { bd = dd; best = floors[i]; } }
 
   return {
-    seed: seed, W: W, H: H, g: g, cx: cx, cy: cy, diff: diff == null ? 0 : diff,
+    seed: seed, W: W, H: H, g: g, cx: cx, cy: cy, diff: diff == null ? 0 : diff, theme: TM.id || 't0',
     ovoo: { x: cx + 0.5, y: cy + 0.5 },
     gate: { x: gx + 0.5, y: gy + 0.5, tx: gx, ty: gy },
     items: items, need: need,
@@ -166,9 +206,10 @@ function hitCircle(w, x, y, r, gateOpen) {
   return false;
 }
 
-/* Овооны 5x5 бүс — Мангас орохгүй */
-function safeIdx(W, n) { var c = Math.floor(W / 2), x = n % W, y = (n / W) | 0; return Math.abs(x - c) <= 2 && Math.abs(y - c) <= 2; }
-function inSafe(w, x, y) { return Math.abs(Math.floor(x) - w.cx) <= 2 && Math.abs(Math.floor(y) - w.cy) <= 2; }
+/* Аюулгүй жижиг өрөө (3x3) — Мангас орохгүй */
+function worldCenter(W) { var c = Math.floor(W / 2); return c % 2 ? c - 1 : c; }
+function safeIdx(W, n) { var c = worldCenter(W), x = n % W, y = (n / W) | 0; return Math.abs(x - c) <= 1 && Math.abs(y - c) <= 1; }
+function inSafe(w, x, y) { return Math.abs(Math.floor(x) - w.cx) <= 1 && Math.abs(Math.floor(y) - w.cy) <= 1; }
 
 /* BFS зай. monster=true бол Овоо (plaza)-г хаалттай гэж үзнэ */
 function bfsDist(g, W, H, sx, sy, monster) {

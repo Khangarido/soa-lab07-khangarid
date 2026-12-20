@@ -10,7 +10,8 @@ var Meta = {
     return {
       v: 1, name: '', coins: 150, gems: 3, xp: 0, level: 1, rating: 1000,
       owned: { s1: 1, s2: 1, s3: 1, s4: 1, h1: 1, h2: 1, c1: 1, c2: 1, d1: 1, d2: 1, n0: 1, a0: 1, b1: 1, f0: 1 },
-      look: { skin: 's2', hair: 'h1', hairColor: 'c1', deel: 'd1', hat: 'n0', acc: 'a0', bg: 'b1', frame: 'f0' },
+      look: { skin: 's2', hair: 'h1', hairColor: 'c1', deel: 'd1', hat: 'n0', acc: 'a0', bg: 'b1', frame: 'f0', g: '', suit: 'u0', pet: 'p0', mon: 'm0', msnd: 'v0' },
+      mapSel: 't0',
       daily: { last: '', streak: 0 },
       missions: { day: '', list: [] },
       stats: { games: 0, onlineGames: 0, escapes: 0, aaruul: 0, revives: 0, bells: 0, caught: 0, hideSec: 0, giftsSent: 0, giftsRecv: 0, wins: 0 },

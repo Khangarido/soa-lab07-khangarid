@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1d1640">
-<title>Мангасаас Зугтаа 3D</title>
+<meta name="theme-color" content="#050000">
+<title>TIIREN</title>
 <link rel="preload" href="fonts/rubik-cyr.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 <link rel="icon" href="icon-256.png">
 </head>
 <body>
+<div id="splash"><img src="media/tiiren-glitch.webp" alt=""></div>
 <div id="app">
   <section id="scr-home" class="scr on"></section>
   <section id="scr-rooms" class="scr"></section>
@@ -19,6 +20,10 @@
     <canvas id="cv"></canvas>
     <div class="vign" id="vign"></div>
     <div class="jump" id="jumpOv"></div>
+    <div class="blood-ov" id="bloodOv"></div>
+    <div class="glitch-ov" id="glitchOv"></div>
+    <div class="lowhp-ov" id="lowOv"></div>
+    <div class="hpbar" id="hpBar"><i></i><b>❤ 100</b></div>
     <canvas class="mini" id="mini"></canvas>
     <div class="hud-top" id="hudTop"></div>
     <div class="hud-msg" id="hudMsg"></div>
@@ -38,12 +43,14 @@
 <div class="toasts" id="toasts"></div>
 <script src="three.min.js"></script>
 <script src="strings.js"></script>
+<script src="icons.js"></script>
 <script src="world.js"></script>
 <script src="sim.js"></script>
 <script src="net.js"></script>
 <script src="table.js"></script>
 <script src="art.js"></script>
 <script src="r3d.js"></script>
+<script src="preview.js"></script>
 <script src="audio.js"></script>
 <script src="meta.js"></script>
 <script src="app.js"></script>
