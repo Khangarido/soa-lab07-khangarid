@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Нарлаг парк: Таван шөнө</title>
+<meta name="usion:kind" content="game">
 <meta name="claude:search" content="A Mongolian-language night-watch horror game set in an abandoned children's park. The player sits in a guard room, watches grainy security cameras, closes doors, burns juniper, plays a radio and keeps quiet to survive five nights against ghosts. Dark, lamp-lit, phone-first survival horror in the five-nights genre.">
 
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e8e2d6;touch-action:manipulation}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e8e2d6;touch-action:manipulation;overscroll-behavior:none}
 canvas{display:block}
 #office{position:fixed;inset:0;width:100%;height:100%}
 button{font:inherit;color:inherit;border:0;cursor:pointer}
@@ -57,13 +58,26 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 #screenBox .body{font-size:16px;line-height:1.6;text-align:left;white-space:pre-line}
 #screenBox .doc{background:#d9cfb8;color:#2a2218;padding:14px;border-radius:4px;font-family:Georgia,serif;margin:12px 0;text-align:left;white-space:pre-line;transform:rotate(-1deg);box-shadow:0 4px 18px #000}
 #screenBtn{margin-top:20px;padding:14px 28px;border-radius:14px;background:#6b2a1f;border:2px solid #d9633f;font-size:18px;font-weight:700}
+#board{margin-top:18px;text-align:left}
+#board[hidden]{display:none}
+#tabs{display:flex;gap:8px;margin-bottom:8px}
+#tabs button{flex:1;padding:10px;border-radius:10px;background:#1d1a17;border:1px solid #5a4b3a;font-size:15px;font-weight:600}
+#tabs button.sel{background:#3a2a1c;border-color:#e8a33a}
+#rows{display:flex;flex-direction:column;gap:4px;min-height:44px}
+.row{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;background:#ffffff0d;font-size:15px;text-align:left;width:100%}
+.row.me{background:#e8a33a33;outline:1px solid #e8a33a}
+.row img{width:26px;height:26px;border-radius:50%;object-fit:cover}
+.row .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .r{width:24px;opacity:.7}
+#boardMsg{font-size:14px;opacity:.75;padding:8px 2px}
+#boardMsg button{margin-left:8px;padding:6px 12px;border-radius:8px;background:#3a2a1c;border:1px solid #e8a33a}
 #scare{position:fixed;inset:0;width:100%;height:100%;z-index:30}
 #smoke{position:fixed;inset:0;z-index:7;pointer-events:none;background:radial-gradient(circle at 50% 70%,#cfd8c8aa,#9aa89400 70%);opacity:0;transition:opacity .4s}
 #smoke.show{opacity:1}
 </style>
 </head>
 <body>
-<canvas id="office"></canvas>
+<canvas id="office" draggable="false"></canvas>
 <div id="smoke"></div>
 <div id="hud">
   <div id="top"><span id="nightLbl">Шөнө 1</span><span id="clock">00:00</span></div>
@@ -85,7 +99,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer}
 <div id="sub"></div>
 <div id="call" hidden><h4>📞 Гомбо гуай</h4><div id="callTxt"></div><button class="x" id="callX">✕</button></div>
 <div id="ask" hidden><p id="askTxt"></p><div class="opts" id="askOpts"></div><div id="askT"></div></div>
-<div id="screen" hidden><div id="screenBox"><h2 id="screenH"></h2><div id="screenBody"></div><button id="screenBtn"></button></div></div>
+<div id="screen" hidden><div id="screenBox"><h2 id="screenH"></h2><div id="screenBody"></div><button id="screenBtn"></button><div id="board" hidden><div id="tabs"><button id="tabF" class="sel">Найзууд</button><button id="tabG">Дэлхий</button></div><div id="rows"></div><div id="boardMsg"></div></div></div></div>
 <canvas id="scare" hidden></canvas>
 
 <script>
@@ -129,18 +143,35 @@ const DEATH = {
   dark:'Дэнлүү унтарлаа. Харанхуйд түлхүүр шажигнав...\n«Олчихлоо.»',
 };
 
-// ---------- persistence / SDK (feature-detected, unverified against real Usions SDK) ----------
+// ---------- persistence / Usions SDK ----------
 const SAVE_KEY = 'narlag_v1';
+const U = () => window.Usion || null;
+let sdkReady = false;
 function loadSave(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)) || {night:1,best:0}; }catch(e){ return {night:1,best:0}; } }
 function writeSave(s){
   try{ localStorage.setItem(SAVE_KEY, JSON.stringify(s)); }catch(e){}
-  try{ const st = window.Usion && window.Usion.storage; if(st){ (st.setItem||st.set).call(st, SAVE_KEY, JSON.stringify(s)); } }catch(e){}
+  try{ if(sdkReady && U().storage) U().storage.set(SAVE_KEY, s).catch(()=>{}); }catch(e){}
 }
 function submitScore(score){
+  try{ if(sdkReady && U().leaderboard) return U().leaderboard.submit(Math.max(0, Math.round(score))); }catch(e){}
+  return Promise.resolve(null);
+}
+function sdkInit(){
+  const u = U(); if(!u || typeof u.init !== 'function') return;
   try{
-    const U = window.Usion; if(!U) return;
-    if(U.leaderboard && U.leaderboard.submit) U.leaderboard.submit(score);
-    else if(U.submitScore) U.submitScore(score);
+    u.init(async () => {
+      sdkReady = true;
+      try{
+        const v = u.storage ? await u.storage.get(SAVE_KEY) : null;
+        const remote = v ? (typeof v === 'string' ? JSON.parse(v) : v) : null;
+        if(remote && remote.night){
+          const changed = remote.night !== save.night;
+          save = {night: remote.night, best: Math.max(remote.best||0, save.best||0)};
+          try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){}
+          if(changed && G && G.state === 'play' && G.time < 40) newNight(save.night);
+        } else if(save.night > 1 || save.best > 0){ writeSave(save); }
+      }catch(e){}
+    });
   }catch(e){}
 }
 let save = loadSave();
@@ -298,8 +329,8 @@ function answerAsk(r){
 function kill(who){
   if(G.over) return;
   G.over = true; G.state = 'dead'; radioStop(); closeCam(true); $('ask').hidden = true; $('call').hidden = true;
-  submitScore((G.n-1)*1000 + Math.floor(G.time/ (HOUR*6) * 900));
-  jumpscare(who, () => showScreen({h:'Баригдлаа', body:DEATH[who] + '\n\n«Нарлаг»-т арван тав дахь сүнс нэмэгдлээ.', btn:'Дахин оролдох', on:()=>{ hideScreen(); newNight(G.n); }}));
+  const score = (G.n-1)*1000 + Math.floor(G.time/(HOUR*6)*900);
+  jumpscare(who, () => { showScreen({h:'Баригдлаа', body:DEATH[who] + '\n\n«Нарлаг»-т арван тав дахь сүнс нэмэгдлээ.', btn:'Дахин оролдох', on:()=>{ hideScreen(); newNight(G.n); }}); endWithBoard(score); });
 }
 function winNight(){
   G.over = true; G.state = 'won'; radioStop(); closeCam(true); $('ask').hidden = true; $('call').hidden = true;
@@ -308,14 +339,16 @@ function winNight(){
   save.best = Math.max(save.best||0, n);
   save.night = n < 5 ? n+1 : 1;
   writeSave(save);
-  submitScore(n*1000 + Math.floor(G.oil));
+  const score = n*1000 + Math.floor(G.oil);
   $('clock').textContent = '06:00';
   setTimeout(() => {
     if(n < 5){
       const c = CLUES[n];
       showScreen({h:c.h, body:c.body, doc:c.doc, after:c.after, btn:'Шөнө '+(n+1)+' →', on:()=>{ hideScreen(); newNight(n+1); }});
+      endWithBoard(score);
     } else {
       showScreen({h:ENDING_GOOD.h, doc:ENDING_GOOD.doc, body:ENDING_GOOD.body, btn:'Дахин эхлэх', on:()=>{ hideScreen(); newNight(1); }});
+      endWithBoard(score);
     }
   }, 1400);
 }
@@ -483,6 +516,45 @@ function showScreen({h, body='', doc='', after='', btn, on}){
   $('screenBtn').textContent = btn; screenCb = on; $('screen').hidden = false;
 }
 function hideScreen(){ $('screen').hidden = true; }
+
+// ---------- records board ----------
+let boardTab = 'F', boardData = {F:null, G:null}, boardErr = false;
+function esc(t){ return String(t==null?'':t); }
+function renderBoard(){
+  const rows = $('rows'), msg = $('boardMsg'); rows.innerHTML = ''; msg.textContent = '';
+  $('tabF').classList.toggle('sel', boardTab==='F'); $('tabG').classList.toggle('sel', boardTab==='G');
+  const list = boardData[boardTab];
+  if(boardErr && !list){ msg.textContent = 'Ачаалж чадсангүй.'; const b = document.createElement('button'); b.textContent = 'Дахин'; b.onclick = () => loadBoard(); msg.appendChild(b); return; }
+  if(!list){ msg.textContent = 'Ачаалж байна...'; return; }
+  if(!list.length){ msg.textContent = boardTab==='F' ? 'Найзуудын рекорд алга.' : 'Рекорд алга.'; return; }
+  list.forEach(e => {
+    const r = document.createElement(e.is_me ? 'div' : 'button');
+    r.className = 'row' + (e.is_me ? ' me' : '');
+    const rk = document.createElement('span'); rk.className = 'r'; rk.textContent = esc(e.rank); r.appendChild(rk);
+    if(e.avatar){ const im = document.createElement('img'); im.src = e.avatar; im.alt = ''; im.draggable = false; r.appendChild(im); }
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = esc(e.name || '—'); r.appendChild(n);
+    const sc = document.createElement('b'); sc.textContent = esc(e.score); r.appendChild(sc);
+    if(!e.is_me){ r.type = 'button'; r.setAttribute('aria-label', esc(e.name)); r.onclick = () => { try{ U().user.openProfile(e.user_id); }catch(x){} }; }
+    rows.appendChild(r);
+  });
+}
+async function loadBoard(){
+  const u = U(); if(!sdkReady || !u || !u.leaderboard){ $('board').hidden = true; return; }
+  $('board').hidden = false; boardErr = false; boardData = {F:null, G:null}; renderBoard();
+  const [f, g] = await Promise.allSettled([u.leaderboard.friends(), u.leaderboard.top({limit:10})]);
+  if(f.status === 'fulfilled') boardData.F = f.value || [];
+  if(g.status === 'fulfilled') boardData.G = g.value || [];
+  boardErr = f.status !== 'fulfilled' || g.status !== 'fulfilled';
+  renderBoard();
+}
+function endWithBoard(score){
+  $('board').hidden = !(sdkReady && U() && U().leaderboard);
+  if($('board').hidden) return;
+  boardData = {F:null, G:null}; renderBoard();
+  submitScore(score).catch(()=>{}).finally(loadBoard);
+}
+$('tabF').onclick = () => { boardTab = 'F'; renderBoard(); };
+$('tabG').onclick = () => { boardTab = 'G'; renderBoard(); };
 $('screenBtn').onclick = () => { firstGesture(); screenCb && screenCb(); };
 
 // ---------- drawing ----------
@@ -693,6 +765,7 @@ function loop(now){
 window.__narlag = { get G(){ return G; }, newNight, kill, winNight };
 
 newNight(save.night || 1);
+sdkInit();
 requestAnimationFrame(loop);
 })();
 </script>
