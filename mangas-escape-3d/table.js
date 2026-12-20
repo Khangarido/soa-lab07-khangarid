@@ -198,7 +198,7 @@ Table.prototype.startGame = function () {
 
 Table.prototype.buildSim = function (snap, secret) {
   var m = this.meta;
-  this.world = makeWorld(m.seed, kidCount(m), m.diff, m.map);
+  this.world = makeWorld(m.seed, kidCount(m), m.diff, m.map, m.fl);
   if (!snap) { this.seenEv = {}; this.snap = null; this.prevSnap = null; }
   var ms = m.party && m.monSeat != null ? m.monSeat : -1;
   var seats = m.members.filter(function (x) { return x.seat !== ms; }).map(function (x) { return { seat: x.seat, id: x.id, name: x.name, bot: !!x.bot, role: seatRole(x) }; });
@@ -362,7 +362,7 @@ Table.prototype.handle = function (type, d, from) {
       this.meta = st; this.lastHost = now;
       if (st.phase === 'play' && wasPhase !== 'play') { this.playAt = now; this.lastHost = now; }
       if (st.phase === 'play' && (!this.world || this.world.seed !== st.seed)) {
-        this.world = makeWorld(st.seed, kidCount(st), st.diff, st.map);
+        this.world = makeWorld(st.seed, kidCount(st), st.diff, st.map, st.fl);
         this.snap = null; this.prevSnap = null; this.seenEv = {};
       }
       if (st.phase === 'lobby') { this.world = null; this.snap = null; }

@@ -703,3 +703,10 @@ body.endon .stabar, body.monview .stabar, body.jumping .stabar { display: none !
 .roleic .svgi { width: 58px; height: 58px; }
 @media (max-height: 420px) { .bigbtn.sm { width: 54px; height: 54px; } .hud-act { gap: 8px; } }
 .bigbtn.mskill { background: radial-gradient(#5a0a3a, #1a0210) !important; border-color: #ff4ac0 !important; }
+
+/* v2.8 олон давхар */
+.fadeov { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 5; }
+.fadeov.on { animation: fadeHop .7s ease-out; }
+@keyframes fadeHop { 0% { opacity: 1; } 100% { opacity: 0; } }
+.pill.floor { color: #8fe0ff; }
+.flseg { margin-top: 6px; }

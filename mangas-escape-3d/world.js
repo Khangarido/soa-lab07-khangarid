@@ -10,7 +10,7 @@ var DIFFS = [
 ];
 function diffOf(d) { d = d == null ? 0 : d | 0; return DIFFS[Math.max(0, Math.min(DIFFS.length - 1, d))]; }
 
-var T_FLOOR = 0, T_WALL = 1, T_BUSH = 2, T_PLAZA = 3, T_GATE = 4;
+var T_FLOOR = 0, T_WALL = 1, T_BUSH = 2, T_PLAZA = 3, T_GATE = 4, T_STAIR = 5;
 
 function rngFrom(seed) {
   var a = seed >>> 0;
@@ -72,9 +72,94 @@ function hospitalLayout() {
   return { W: W, H: H, g: g, deco: deco, zone: zone, labels: labels, gate: [14, 28] };
 }
 
-function makeWorld(seed, nPlayers, diff, theme) {
+/* Олон давхар: давхрууд Y тэнхлэгийн дагуу дараалж байрлана (давхар бүр өөрийн ханан хүрээтэй тул
+   хооронд нь харагдахгүй). Шатны нүд (T_STAIR) дээр гишгэвэл дараагийн давхрын шатны гарц руу шилжинэ.
+   Тахилын ширээ, аюулгүй өрөө 1-р давхарт, гарах хаалга хамгийн дээд давхарт. */
+function makeWorld(seed, nPlayers, diff, theme, fl) {
+  var base = makeFloor(seed, nPlayers, diff, theme, false);
+  fl = Math.max(1, Math.min(3, fl | 0 || 1));
+  base.nf = 1; base.FH = base.H; base.portal = {}; base.stairs = [];
+  if (fl < 2) return base;
+  var W = base.W, FH = base.H, H = FH * fl, rnd = rngFrom((seed ^ 0x51ab3) >>> 0);
+  var g = new Uint8Array(W * H).fill(T_WALL), subs = [base];
+  for (var k = 1; k < fl; k++) subs.push(makeFloor((seed + k * 7919) >>> 0, nPlayers, diff, theme, true));
+  var fls = [], items = [], id = 1, need = base.need, x, y;
+  subs.forEach(function (s, k) {
+    for (y = 0; y < Math.min(s.H, FH); y++) for (x = 0; x < Math.min(s.W, W); x++) {
+      var t = s.g[y * s.W + x];
+      if (k > 0 && t === T_PLAZA) t = T_FLOOR;
+      if (t === T_GATE && k !== fl - 1) t = T_WALL;
+      g[(y + k * FH) * W + x] = t;
+    }
+  });
+  // Хаалга: дээд давхрын хаалга (гараар зохиосон 1-р давхрынх хаагдсан)
+  var top = subs[fl - 1], gate = { x: top.gate.x, y: top.gate.y + (fl - 1) * FH, tx: top.gate.tx, ty: top.gate.ty + (fl - 1) * FH };
+  // Шат: давхар бүрийн хооронд 2 шат. Мухар хонгил (ганц гарцтай ханын нүд) сийлж хийнэ
+  var portal = {}, stairs = [];
+  var alcoves = function (k) {
+    var out = [];
+    for (y = 2; y < FH - 2; y++) for (x = 2; x < W - 2; x++) {
+      var i = (y + k * FH) * W + x; if (g[i] !== T_WALL) continue;
+      var nb = [[1, 0], [-1, 0], [0, 1], [0, -1]], open = null, n = 0;
+      nb.forEach(function (d) { var t = g[i + d[0] + d[1] * W]; if (t !== T_WALL) { n++; open = d; } });
+      if (n !== 1 || g[i + open[0] + open[1] * W] !== T_FLOOR) continue;
+      if (k === 0 && Math.abs(x - base.cx) + Math.abs(y - base.cy) < 5) continue;
+      out.push([x, y + k * FH, x + open[0], y + k * FH + open[1]]);
+    }
+    shuffle(out, rnd); return out;
+  };
+  var pick = function (list, avoid) {
+    for (var i = 0; i < list.length; i++) { var c = list[i]; if (avoid.every(function (a) { return Math.abs(a[0] - c[0]) + Math.abs(a[1] - c[1]) > 9; })) return list.splice(i, 1)[0]; }
+    return list.shift();
+  };
+  var used = [];
+  for (k = 0; k < fl - 1; k++) {
+    var A = alcoves(k), B = alcoves(k + 1);
+    for (var j = 0; j < 2; j++) {
+      var a = pick(A, used), b = pick(B, used); if (!a || !b) continue;
+      used.push(a, b);
+      g[a[1] * W + a[0]] = T_STAIR; g[b[1] * W + b[0]] = T_STAIR;
+      portal[a[1] * W + a[0]] = [b[2], b[3]]; portal[b[1] * W + b[0]] = [a[2], a[3]];
+      stairs.push({ x: a[0], y: a[1], ex: a[2], ey: a[3], up: 1, to: k + 1 }, { x: b[0], y: b[1], ex: b[2], ey: b[3], up: 0, to: k });
+    }
+  }
+  // Түлхүүр: давхар бүрт хуваана (1-р давхарт бага), хонх давхар бүрт 2
+  var keyShare = [], left = need;
+  for (k = 0; k < fl; k++) { var sh = k === fl - 1 ? left : Math.round(need * (k === 0 ? 0.3 : (1 - 0.3) / (fl - 1))); keyShare.push(sh); left -= sh; }
+  subs.forEach(function (s, k) {
+    var ks = s.items.filter(function (it) { return it.k === 'a'; }), bs = s.items.filter(function (it) { return it.k === 'b'; });
+    for (var i = 0; i < keyShare[k]; i++) { var it = ks[i % ks.length]; items.push({ id: id++, x: it.x + (i >= ks.length ? 0 : 0), y: it.y + k * FH, k: 'a' }); }
+    bs.slice(0, 2).forEach(function (it) { items.push({ id: id++, x: it.x, y: it.y + k * FH, k: 'b' }); });
+    s.floors.forEach(function (p) { if (g[(p[1] + k * FH) * W + p[0]] === T_FLOOR) fls.push([p[0], p[1] + k * FH]); });
+  });
+  // Мангас 2-р давхарт, шатнаас хол
+  var s2 = subs[1], ms = { x: s2.monSpawn.x, y: s2.monSpawn.y + FH };
+  var zone = null, deco = null;
+  if (base.zone) { zone = new Uint8Array(W * H); zone.set(base.zone); }
+  if (base.deco) { deco = new Array(W * H); for (var di = 0; di < base.deco.length; di++) deco[di] = base.deco[di]; }
+  return {
+    seed: seed, W: W, H: H, g: g, cx: base.cx, cy: base.cy, deco: deco, zone: zone, labels: base.labels, diff: base.diff, theme: base.theme,
+    ovoo: base.ovoo, gate: gate, items: items, need: need, monSpawn: ms, floors: fls,
+    nf: fl, FH: FH, portal: portal, stairs: stairs
+  };
+}
+function floorOf(w, y) { return w.FH ? Math.max(0, Math.min((w.nf || 1) - 1, Math.floor(y / w.FH))) : 0; }
+/* Шатан дээр зогсож байвал нөгөө давхрын гарц руу шилжүүлнэ. true = шилжлээ */
+function portalHop(w, o) {
+  if (!w.portal) return false;
+  var i = Math.floor(o.y) * w.W + Math.floor(o.x), d = w.portal[i];
+  if (!d) return false;
+  o.x = d[0] + 0.5; o.y = d[1] + 0.5; return true;
+}
+/* Хост: (ax,ay)-аас (bx,by) руу үсрэлт шатаар хийгдсэн эсэх */
+function portalJumpOk(w, ax, ay, bx, by) {
+  if (!w.stairs) return false;
+  return w.stairs.some(function (s) { var d = w.portal[s.y * w.W + s.x]; return Math.abs(ax - s.x - 0.5) + Math.abs(ay - s.y - 0.5) < 2.2 && Math.abs(bx - d[0] - 0.5) + Math.abs(by - d[1] - 0.5) < 2.2; });
+}
+
+function makeFloor(seed, nPlayers, diff, theme, noHand) {
   var rnd = rngFrom(seed), TM = typeof mapOf === 'function' ? mapOf(theme) : { braid: 0.16, size: 0 };
-  var HL = TM.hand === 'hospital' ? hospitalLayout() : null;
+  var HL = TM.hand === 'hospital' && !noHand ? hospitalLayout() : null;
   var cw = (nPlayers <= 4 ? 12 : 14) + (TM.size || 0); // v2.4: том газрын зураг
   var W = HL ? HL.W : cw * 2 + 1, H = HL ? HL.H : W;
   var g = HL ? HL.g : new Uint8Array(W * H).fill(T_WALL);
@@ -306,6 +391,7 @@ function findPath(w, sx, sy, tx, ty, monster, gateOpen) {
       if (prev[n] !== -1) continue;
       prev[n] = c; q[qt++] = n;
     }
+    if (w.portal && g[c] === T_STAIR) { var pd = w.portal[c]; if (pd) { var pn = pd[1] * W + pd[0]; if (prev[pn] === -1) { prev[pn] = c; q[qt++] = pn; } } }
   }
   if (prev[t] === -1) return null;
   var path = [], c2 = t;

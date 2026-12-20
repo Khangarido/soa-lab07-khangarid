@@ -121,6 +121,27 @@ var R3D = {
       for (var q = 0; q < 4; q++) { if (tileAt(w, p[0] + dirs[q][0] + 0.5, p[1] + dirs[q][1] + 0.5) !== T_WALL) { g.rotation.y = dirs[q][2]; break; } }
       g.position.set(p[0] + 0.5, 0, p[1] + 0.5); g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); sc.add(g);
     });
+    // Шат: дээш бол гишгүүр өгсөнө, доош бол харанхуй нүх руу уруудна. Үүдэн дээр гэрэлтэй самбар
+    (w.stairs || []).forEach(function (st) {
+      var g = new T.Group(), up = st.up, col = up ? '#5ad1ff' : '#ff9a3a';
+      for (var si = 0; si < 6; si++) {
+        var hh = up ? 0.12 + si * 0.28 : 0.02, z = 0.42 - si * 0.16;
+        var stp = new T.Mesh(new T.BoxGeometry(0.9, up ? hh : 0.04, 0.17), self.mat(up ? (si % 2 ? '#4a4038' : '#3a322c') : ['#2a221c', '#1c1612', '#120e0a', '#0a0806', '#050403', '#000'][si]));
+        stp.position.set(0, up ? hh / 2 : -0.01 - si * 0.001, z); g.add(stp);
+      }
+      if (!up) { var hole = new T.Mesh(new T.PlaneGeometry(0.9, self.WALL_H), self.mat('#000', { basic: 1 })); hole.position.set(0, self.WALL_H / 2, -0.49); g.add(hole); }
+      [-0.47, 0.47].forEach(function (sx) { var rl = new T.Mesh(new T.BoxGeometry(0.04, 0.04, 1.0), self.mat('#6a5a4a')); rl.position.set(sx, up ? 0.9 : 0.8, 0); rl.rotation.x = up ? 0.9 : -0.25; g.add(rl); });
+      var c = document.createElement('canvas'); c.width = 256; c.height = 96; var x = c.getContext('2d');
+      x.fillStyle = '#05080a'; x.fillRect(0, 0, 256, 96); x.strokeStyle = col; x.lineWidth = 5; x.strokeRect(4, 4, 248, 88);
+      x.fillStyle = col; x.font = '900 46px Rubik, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText((up ? '↑ ' : '↓ ') + (st.to + 1) + '-Р ДАВХАР'.replace('-Р ДАВХАР', ''), 128, 50);
+      x.font = '700 18px Rubik, sans-serif'; x.fillText(up ? 'ДЭЭШ' : 'ДООШ', 128, 82);
+      var tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
+      var sign = new T.Mesh(new T.PlaneGeometry(0.7, 0.26), new T.MeshBasicMaterial({ map: tex, fog: false, side: T.DoubleSide }));
+      sign.position.set(0, self.WALL_H - 0.3, 0.5); g.add(sign);
+      var dx = st.ex - st.x, dy = st.ey - st.y;
+      g.rotation.y = dx === 1 ? Math.PI / 2 : dx === -1 ? -Math.PI / 2 : dy === -1 ? Math.PI : 0;
+      g.position.set(st.x + 0.5, 0, st.y + 0.5); sc.add(g);
+    });
     (w.labels || []).forEach(function (lb) {
       var c = document.createElement('canvas'); c.width = 512; c.height = 112; var x = c.getContext('2d');
       x.fillStyle = '#0e1a16'; x.fillRect(0, 0, 512, 112); x.strokeStyle = '#6a8a7a'; x.lineWidth = 6; x.strokeRect(4, 4, 504, 104);

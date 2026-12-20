@@ -27,7 +27,7 @@ function Sim(world, seats, rngState, monSeat) {
   this.nextItemId = 100;
   this.off = 0; this.go = 0;
   this.mon = { x: world.monSpawn.x, y: world.monSpawn.y, d: 0, st: 0, path: null, pi: 0, repath: 0, target: -1, pause: 0, last: null, search: 0, noise: null, stun: 0, lunge: 0, lcd: 0, lastIn: 0, catches: 0, kind: 'm0', scd: 12, inv: 0 };
-  this.tl = Math.round(this.D.time * 60000 * Math.max(1, world.W / 21)); this.intro = INTRO_MS; this.ph = 'intro';
+  this.tl = Math.round(this.D.time * 60000 * Math.max(1, world.W / 21) * (1 + 0.45 * ((world.nf || 1) - 1))); this.intro = INTRO_MS; this.ph = 'intro';
   this.evId = 0; this.events = []; this.res = null;
 }
 
@@ -78,6 +78,7 @@ Sim.prototype.setInput = function (seat, x, y, d, m, now) {
   var dt = p.lastIn ? Math.min(1, (now - p.lastIn) / 1000) : 0.2;
   var maxD = (p.st === 1 ? SPD.ghost : SPD.run) * (m === 2 ? sprintOf(p.role).mul : 1) * (p.slow > 0 ? Math.max(0.15, p.slowF) : 1) * dt * 1.8 + 0.6;
   var rx = x, ry = y;
+  if (dist > maxD && portalJumpOk(this.w, p.x, p.y, x, y) && !hitCircle(this.w, x, y, 0.2, this.go)) { p.x = x; p.y = y; p.d = d; p.m = m ? 1 : 0; p.lastIn = now; return; } // шатаар өөр давхарт гарлаа
   if (dist > maxD && dist > 0) { x = p.x + dx / dist * maxD; y = p.y + dy / dist * maxD; }
   if (hitCircle(this.w, x, y, 0.2, this.go)) {
     // Булан тойроход хязгаарласан цэг хананд орж болно: жинхэнэ цэг чөлөөтэй, ойрхон бол түүнийг авна
@@ -95,6 +96,7 @@ Sim.prototype.monInput = function (x, y, d, mv, now) {
   var dx = x - m.x, dy = y - m.y, dist = Math.sqrt(dx * dx + dy * dy);
   var dt = m.lastIn ? Math.min(1, (now - m.lastIn) / 1000) : 0.2;
   var maxD = this.monSpeed() * dt * 1.8 + 0.6;
+  if (dist > maxD && portalJumpOk(this.w, m.x, m.y, x, y) && !hitCircle(this.w, x, y, 0.2, false)) { m.x = x; m.y = y; m.lastIn = now; return; }
   if (dist > maxD && dist > 0) { x = m.x + dx / dist * maxD; y = m.y + dy / dist * maxD; }
   m.lastIn = now;
   if (hitCircle(this.w, x, y, 0.2, false) || inSafe(this.w, x, y)) return;
@@ -303,6 +305,7 @@ Sim.prototype.monTick = function (dt) {
   if (m.path && m.pi < m.path.length) {
     var n = m.path[m.pi];
     if (this.monStep(n[0], n[1], dt)) m.pi++;
+    portalHop(w, m);
   } else if (m.st !== 2) {
     if (m.st === 3 || m.st === 1) {
       m.search -= dt;
@@ -490,6 +493,7 @@ Sim.prototype.botTick = function (seat, dt) {
   p.d = Math.atan2(dy, dx); p.m = sprint ? 2 : 1;
   if (d <= sp) { p.x = n[0]; p.y = n[1]; p.pi++; }
   else moveCircle(w, p, dx / d * sp, dy / d * sp, 0.28, this.go);
+  portalHop(w, p);
 };
 
 /* ---- Snapshot (бодит цагийн payload-ын хэмжээг бага байлгана) ---- */

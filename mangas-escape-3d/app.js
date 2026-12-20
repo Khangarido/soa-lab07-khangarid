@@ -106,6 +106,12 @@ var App = {
     for (var i = 0; i < DIFFS.length; i++) h += '<button data-diff="' + i + '" class="' + (cur === i ? 'on' : '') + '">' + S.diffIcons[i] + ' ' + S.diffNames[i] + '</button>';
     return h + '</div><div class="diffdesc">' + S.diffDesc[cur] + (DIFFS[cur].mul !== 1 ? ' · ' + fmt(S.diffBonus, { n: DIFFS[cur].mul }) : '') + '</div>';
   },
+  myFl: function () { var f = Meta.p.settings.fl; return f >= 1 && f <= 3 ? f : 1; },
+  flSeg: function (id, cur) {
+    var h = '<div class="seg diffseg flseg" id="' + id + '">';
+    for (var i = 1; i <= 3; i++) h += '<button data-fl="' + i + '" class="' + (cur === i ? 'on' : '') + '">' + fmt(S.floorN, { n: i }) + '</button>';
+    return h + '</div><div class="diffdesc">' + S.floorsDesc[cur - 1] + '</div>';
+  },
   myProfile: function () { return { name: Meta.name(), look: Meta.p.look, lvl: Meta.p.level }; },
 
   topbar: function () {
@@ -153,13 +159,14 @@ var App = {
       '<button class="tile" id="bOnline"><span class="ic">🌐</span><b>' + S.playRooms + '</b></button>' +
       '<button class="tile" id="bFriends"><span class="ic">👫</span><b>' + S.tileFriends + '</b></button>' +
       '<button class="tile red" id="bMonster"><span class="ic">👹</span><b>' + S.tileMonster + '</b></button></div>' +
-      '<div class="homediff"><div class="lbl">' + S.difficulty + '</div>' + this.diffSeg('hDiff', this.myDiff()) + '</div></div>' +
+      '<div class="homediff"><div class="lbl">' + S.difficulty + '</div>' + this.diffSeg('hDiff', this.myDiff()) + '<div class="lbl" style="margin-top:8px">' + S.floors + '</div>' + this.flSeg('hFl', this.myFl()) + '</div></div>' +
       '<p class="ver">' + S.version + ' ' + VERSION + '</p></div></div>' + this.nav();
     $('bOnline').onclick = function () { Snd.fx('click'); self.goOnline(); };
     $('bSolo').onclick = function () { Snd.fx('click'); self.goSolo(); };
     $('bPlay').onclick = function () { Snd.fx('click'); self.quickMatch(); };
     $('bFriends').onclick = function () { Snd.fx('click'); self.goFriends(); };
     $('bMonster').onclick = function () { Snd.fx('click'); self.goSolo(true); };
+    el.querySelectorAll('#hFl [data-fl]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); Meta.p.settings.fl = +b.dataset.fl; Meta.save(); self.renderHome(); }; });
     el.querySelectorAll('#hDiff [data-diff]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); Meta.p.settings.lvl = +b.dataset.diff; Meta.save(); self.toast(S.scaryWarn, 'red'); self.renderHome(); }; });
     this.bindGo(el); this.paintAvatars(el);
     Snd.play('lobby');
@@ -320,6 +327,7 @@ var App = {
       '<div class="field"><label>' + S.roomName + '</label><input class="input" id="cName" maxlength="24" value="' + esc(o.name) + '"></div>' +
       '<div class="field"><label>' + S.roomSize + '</label><div class="seg" id="cSize">' + sizes + '</div></div>' +
       '<div class="field"><label>' + S.difficulty + '</label>' + this.diffSeg('cDiff', o.diff) + '</div>' +
+      '<div class="field"><label>' + S.floors + '</label>' + this.flSeg('cFl', o.fl || this.myFl()) + '</div>' +
       '<div class="field"><div class="seg" id="cMode"><button data-auto="1" class="' + (o.auto ? 'on' : '') + '">⏱️ ' + S.roomAuto + '</button><button data-auto="0" class="' + (!o.auto ? 'on' : '') + '">👑 ' + S.roomHostStart + '</button></div></div>' +
       '<div class="toggle"><span>🤖 ' + S.roomBots + '</span><div class="sw ' + (o.bots ? 'on' : '') + '" id="cBots"></div></div>' +
       '<div class="toggle"><span>👹 ' + S.roomParty + '</span><div class="sw ' + (o.party ? 'on' : '') + '" id="cParty"></div></div>' +
@@ -327,6 +335,7 @@ var App = {
     $('cBack').onclick = function () { self.back(); };
     $('cName').oninput = function () { o.name = this.value; };
     el.querySelectorAll('[data-size]').forEach(function (b) { b.onclick = function () { o.size = +b.dataset.size; self.renderCreate(); }; });
+    el.querySelectorAll('#cFl [data-fl]').forEach(function (b) { b.onclick = function () { o.fl = +b.dataset.fl; self.renderCreate(); }; });
     el.querySelectorAll('#cDiff [data-diff]').forEach(function (b) { b.onclick = function () { o.diff = +b.dataset.diff; self.renderCreate(); }; });
     el.querySelectorAll('[data-auto]').forEach(function (b) { b.onclick = function () { o.auto = b.dataset.auto === '1'; self.renderCreate(); }; });
     $('cBots').onclick = function () { o.bots = !o.bots; self.renderCreate(); };
@@ -339,7 +348,7 @@ var App = {
     var meta = {
       id: rid(6), name: o.name, size: o.size, auto: !!o.auto, bots: !!o.bots, host: Net.me, ep: 0,
       members: [{ id: Net.me, name: Meta.name(), look: Meta.p.look, lvl: Meta.p.level, seat: 0, bot: 0 }],
-      phase: 'lobby', cd: null, inv: o.inv || [], solo: !!o.solo, pv: o.pv ? 1 : 0, spect: [], diff: o.diff == null ? 0 : o.diff, party: o.party ? 1 : 0, monSeat: -1, map: this.owns(mapOf(Meta.p.mapSel)) ? mapOf(Meta.p.mapSel).id : 't0'
+      phase: 'lobby', cd: null, inv: o.inv || [], solo: !!o.solo, pv: o.pv ? 1 : 0, spect: [], diff: o.diff == null ? 0 : o.diff, fl: o.fl || this.myFl(), party: o.party ? 1 : 0, monSeat: -1, map: this.owns(mapOf(Meta.p.mapSel)) ? mapOf(Meta.p.mapSel).id : 't0'
     };
     this.enterTable(new Table(meta, true));
   },
@@ -420,7 +429,7 @@ var App = {
     var keepInput = $('chatInL') ? $('chatInL').value : '';
     var focused = document.activeElement && document.activeElement.id === 'chatInL';
     el.innerHTML = '<div class="phead"><button class="btn ghost small" id="lBack">← ' + S.leave + '</button><h2>' + esc(m.name || S.lobby) + '</h2><span class="pill">👥 ' + t.humans().length + '/' + (m.size || '?') + '</span></div>' +
-      '<div class="lobby-main"><div class="lobby-left">' + (t.host ? '<div class="lobbydiff">' + this.diffSeg('lDiff', m.diff == null ? 0 : m.diff) + '</div>' : '<div class="lobbydiff"><span class="pill">' + S.difficulty + ': ' + S.diffIcons[m.diff == null ? 0 : m.diff] + ' ' + S.diffNames[m.diff == null ? 0 : m.diff] + '</span></div>') + (t.host ? '<div class="lobbymap">' + MAPS.map(function (mp) { var ok = self.owns(mp); return '<button data-map="' + mp.id + '" class="' + ((m.map || 't0') === mp.id ? 'on' : '') + (ok ? '' : ' lock') + '">' + mp.icon + ' ' + esc(mp.name) + (ok ? '' : ' 🔒') + '</button>'; }).join('') + '</div>' : '<div class="lobbydiff"><span class="pill">' + mapOf(m.map).icon + ' ' + esc(mapOf(m.map).name) + '</span></div>') +
+      '<div class="lobby-main"><div class="lobby-left">' + (t.host ? '<div class="lobbydiff">' + this.diffSeg('lDiff', m.diff == null ? 0 : m.diff) + this.flSeg('lFl', m.fl || 1) + '</div>' : '<div class="lobbydiff"><span class="pill">' + S.difficulty + ': ' + S.diffIcons[m.diff == null ? 0 : m.diff] + ' ' + S.diffNames[m.diff == null ? 0 : m.diff] + '</span> <span class="pill floor">' + fmt(S.floorN, { n: m.fl || 1 }) + '</span></div>') + (t.host ? '<div class="lobbymap">' + MAPS.map(function (mp) { var ok = self.owns(mp); return '<button data-map="' + mp.id + '" class="' + ((m.map || 't0') === mp.id ? 'on' : '') + (ok ? '' : ' lock') + '">' + mp.icon + ' ' + esc(mp.name) + (ok ? '' : ' 🔒') + '</button>'; }).join('') + '</div>' : '<div class="lobbydiff"><span class="pill">' + mapOf(m.map).icon + ' ' + esc(mapOf(m.map).name) + '</span></div>') +
       (t.host ? '<div class="toggle lparty"><span>👹 ' + S.party + ' <small>' + S.partyDesc + '</small></span><div class="sw ' + (m.party ? 'on' : '') + '" id="lParty"></div></div>' : (m.party ? '<div class="lobbydiff"><span class="pill red">' + S.partyOn + ' · ' + S.partyDesc + '</span></div>' : '')) + '<div class="seats">' + seats + '</div><div class="lobby-status">' + esc(status) + '</div>' +
       '<div class="lobby-actions">' + (canStart ? '<button class="btn green" id="lStart">▶ ' + S.start + '</button>' : '') +
       (Net.mode === 'online' && this.embedded ? '<button class="btn blue" id="lInvite">✉️ ' + S.invite + '</button>' : '') +
@@ -429,6 +438,7 @@ var App = {
     $('lBack').onclick = function () { self.back(); };
     if ($('lStart')) $('lStart').onclick = function () { Snd.fx('click'); t.post('start', {}); };
     if ($('lInvite')) $('lInvite').onclick = function () { self.inviteFromLobby(); };
+    el.querySelectorAll('#lFl [data-fl]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); if (!t.host || t.meta.phase !== 'lobby') return; t.meta.fl = +b.dataset.fl; t.broadcastLobby(); self.renderLobby(); }; });
     el.querySelectorAll('#lDiff [data-diff]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); if (!t.host || t.meta.phase !== 'lobby') return; t.meta.diff = +b.dataset.diff; t.broadcastLobby(); self.renderLobby(); }; });
     el.querySelectorAll('[data-map]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); if (!t.host || t.meta.phase !== 'lobby') return; var mp = mapOf(b.dataset.map); if (!self.owns(mp)) { self.toast(S.mapLocked, 'red'); return; } t.meta.map = mp.id; t.broadcastLobby(); self.renderLobby(); }; });
     if ($('lParty')) $('lParty').onclick = function () { Snd.fx('click'); if (!t.host || t.meta.phase !== 'lobby') return; t.meta.party = t.meta.party ? 0 : 1; t.broadcastLobby(); self.renderLobby(); };
@@ -656,6 +666,14 @@ var App = {
     if (!row || ((row[4] >> 4) & 7) <= 0) { this.toast(S.noBells); return; }
     t.post('act', { k: 'bell', d: r2(this.me.d) });
   },
+  /* Шат: өөр давхарт шилжинэ (харанхуйлж, алхаа сонсогдоно) */
+  tryHop: function (w) {
+    if (!w.portal || !portalHop(w, this.me)) return;
+    this.hopAt = Date.now(); Snd.fx('steps'); Snd.fx('creak');
+    var fo = $('fadeOv'); if (fo) { fo.classList.remove('on'); void fo.offsetWidth; fo.classList.add('on'); }
+    this.toast(fmt(S.floorNow, { n: floorOf(w, this.me.y) + 1, all: w.nf }));
+    if (this.table) { this.table.lastIn = 0; }
+  },
   myRole: function () { var r = Meta.p.look.role; return r && this.owns(roleOf(r)) ? r : 'r0'; },
   mySkillCd: function () {
     var t = this.table, sn = t && t.snap, seat = t && t.mySeat(); if (!sn || !sn.sc) return 0;
@@ -875,13 +893,14 @@ var App = {
       // Тоглогч-мангас: өөрийн хөдөлгөөнийг урьдчилан тооцно (хост хурдыг шалгана)
       if (!this.me || this.meMon !== true) { this.me = { x: sn.m[0], y: sn.m[1], d: this.yaw }; this.meMon = true; }
       var cdx = sn.m[0] - this.me.x, cdy = sn.m[1] - this.me.y;
-      if ((!tb.host && cdx * cdx + cdy * cdy > 1.3 * 1.3) || sn.m[4]) { this.me.x = sn.m[0]; this.me.y = sn.m[1]; }
+      if (((!tb.host && cdx * cdx + cdy * cdy > 1.3 * 1.3) && Date.now() - (this.hopAt || 0) > 1000) || sn.m[4]) { this.me.x = sn.m[0]; this.me.y = sn.m[1]; }
       if (sn.ph === 'run' && !sn.m[4]) {
         var mv = this.inputVec();
         if (mv) {
           var Dm = diffOf(w.diff), msp = (SPD.hunt + Math.min(0.4, sn.off * 0.06) + (sn.go ? 0.2 : 0)) * Dm.mon * (sn.m[5] === 1 ? 1.75 : sn.m[5] === 2 ? 0.4 : 1);
           var ox = this.me.x, oy = this.me.y;
           moveCircle(w, this.me, mv.x * msp * dt, mv.y * msp * dt, 0.2, false);
+          this.tryHop(w);
           if (inSafe(w, this.me.x, this.me.y)) { this.me.x = ox; this.me.y = oy; }
           moving = true;
         }
@@ -895,7 +914,8 @@ var App = {
       // Серверийн (хостын) байрлалаас удаан зөрвөл тэнд нь буцаана (гацаж харагдахаас сэргийлнэ)
       var dd2 = ddx * ddx + ddy * ddy, nowR = Date.now();
       if (dd2 > 0.9 * 0.9) { if (!this.divSince) this.divSince = nowR; } else this.divSince = 0;
-      if (dd2 > 2.5 * 2.5 || (this.divSince && nowR - this.divSince > (tb.host ? 300 : 700))) { this.me.x = row[1]; this.me.y = row[2]; this.divSince = 0; }
+      if (nowR - (this.hopAt || 0) < 1000) this.divSince = 0; // шатаар шилжсэний дараа хост гүйцэх хүртэл хүлээнэ
+      else if (dd2 > 2.5 * 2.5 || (this.divSince && nowR - this.divSince > (tb.host ? 300 : 700))) { this.me.x = row[1]; this.me.y = row[2]; this.divSince = 0; }
       if (sn.ph === 'run' && st !== 2) {
         var v = this.inputVec();
         var SPr = sprintOf(this.myRole()), sprinting = false;
@@ -907,6 +927,7 @@ var App = {
           }
           if (this.slowUntil > Date.now()) sp *= this.slowF;
           moveCircle(w, this.me, v.x * sp * dt, v.y * sp * dt, 0.28, !!sn.go);
+          if (st === 0 || st === 1) this.tryHop(w);
           moving = true;
         } else this.sprintOn = false;
         if (!sprinting) { this.sta = Math.min(SPr.max, this.sta + dt * SPr.regen * (v ? 0.6 : 1)); if (this.staLock && this.sta >= SPr.max * 0.35) this.staLock = 0; }
@@ -1023,14 +1044,15 @@ var App = {
     var dpr = Math.min(2, window.devicePixelRatio || 1), px = Math.round(size * dpr);
     if (c.width !== px) { c.width = c.height = px; this.miniBase = null; }
     var s = px / w.W;
-    if (!this.miniBase || this.miniSeed !== w.seed) {
-      var b = this.miniBase = document.createElement('canvas'); b.width = b.height = px; this.miniSeed = w.seed;
+    if (!this.miniBase || this.miniSeed !== w.seed + ':' + w.H) {
+      var b = this.miniBase = document.createElement('canvas'); b.width = px; b.height = Math.ceil(w.H * s); this.miniSeed = w.seed + ':' + w.H;
       var x = b.getContext('2d');
       x.fillStyle = 'rgba(14,8,8,0.9)'; x.fillRect(0, 0, px, px);
       for (var ty = 0; ty < w.H; ty++) for (var tx = 0; tx < w.W; tx++) {
         var tt = w.g[ty * w.W + tx];
         if (tt === T_WALL) { x.fillStyle = '#4a3a36'; x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); }
         else if (tt === T_BUSH) { x.fillStyle = '#6a4a2a'; x.fillRect(tx * s + s * 0.2, ty * s + s * 0.2, s * 0.6, s * 0.6); }
+        else if (tt === T_STAIR) { x.fillStyle = '#5ad1ff'; x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); }
         else if (tt === T_PLAZA) { x.fillStyle = '#ff9a3a'; x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); }
         else if (w.zone && R3D.ZONE_C[w.zone[ty * w.W + tx]]) { x.fillStyle = R3D.ZONE_C[w.zone[ty * w.W + tx]].replace(/[\d.]+\)$/, '0.55)'); x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); }
       }
@@ -1044,10 +1066,10 @@ var App = {
     ctx.save(); ctx.scale(k, k); ctx.translate(-ox * s, -oy * s);
     if (mode === 2) {
       // Зөвхөн явж үзсэн газраа харуулна
-      if (this.expSeed !== w.seed || !this.expC || this.expC.width !== px) {
-        this.expSeed = w.seed; this.exp = new Uint8Array(w.W * w.H);
-        this.expC = document.createElement('canvas'); this.expC.width = this.expC.height = px;
-        var ec = this.expC.getContext('2d'); ec.fillStyle = 'rgba(8,10,24,0.95)'; ec.fillRect(0, 0, px, px);
+      if (this.expSeed !== w.seed + ':' + w.H || !this.expC || this.expC.width !== px) {
+        this.expSeed = w.seed + ':' + w.H; this.exp = new Uint8Array(w.W * w.H);
+        this.expC = document.createElement('canvas'); this.expC.width = px; this.expC.height = Math.ceil(w.H * s);
+        var ec = this.expC.getContext('2d'); ec.fillStyle = 'rgba(8,10,24,0.95)'; ec.fillRect(0, 0, px, this.expC.height);
       }
       if (me) {
         var e2 = this.expC.getContext('2d'), mx = Math.floor(me.x), my = Math.floor(me.y);
@@ -1060,7 +1082,7 @@ var App = {
       ctx.drawImage(this.miniBase, 0, 0); ctx.drawImage(this.expC, 0, 0);
     } else if (mode === 1 && me) {
       // Ойр орчмыг л харуулна
-      ctx.save(); ctx.fillStyle = 'rgba(8,10,24,0.9)'; ctx.fillRect(0, 0, px, px);
+      ctx.save(); ctx.fillStyle = 'rgba(8,10,24,0.9)'; ctx.fillRect(0, 0, px, w.H * s);
       ctx.beginPath(); ctx.arc(me.x * s, me.y * s, s * 4.5, 0, 7); ctx.clip();
       ctx.drawImage(this.miniBase, 0, 0); ctx.restore();
     } else ctx.drawImage(this.miniBase, 0, 0);
@@ -1105,13 +1127,21 @@ var App = {
     if (!show) return;
     var tx = null, ty = null, label, stepN;
     if (sn.go) { tx = w.gate.tx + 0.5; ty = w.gate.ty + 0.5; label = S.objGate; stepN = 3; }
-    else if (car) { var c = worldCenter(w.W); tx = c + 0.5; ty = worldCenter(w.H) + 0.5; label = S.objAltar; stepN = 2; }
+    else if (car) { tx = w.cx + 0.5; ty = w.cy + 0.5; label = S.objAltar; stepN = 2; }
     else {
       label = S.objKeys + ' · ' + sn.off + '/' + w.need; stepN = 1;
       // хамгийн ойрын түлхүүр рүү луужин (Энгийн: хаана ч, Хэцүү: 10 нүд, Хар дарсан зүүд: 6 нүд)
       var R = [1e9, 100, 36][w.diff | 0] || 36, bd = R, me0 = this.me;
-      sn.it.forEach(function (it) { if (it[3] !== 'a') return; var d2 = Math.pow(it[1] - me0.x, 2) + Math.pow(it[2] - me0.y, 2); if (d2 < bd) { bd = d2; tx = it[1]; ty = it[2]; } });
+      var myF = floorOf(w, me0.y), anyOther = false;
+      sn.it.forEach(function (it) { if (it[3] !== 'a') return; if (floorOf(w, it[2]) !== myF) { anyOther = true; if (w.diff) return; } var d2 = Math.pow(it[1] - me0.x, 2) + Math.pow(it[2] - me0.y, 2) + (floorOf(w, it[2]) !== myF ? 1e6 : 0); if (d2 < bd) { bd = d2; tx = it[1]; ty = it[2]; } });
+      if (tx == null && anyOther && w.nf > 1) { var ok = sn.it.filter(function (it) { return it[3] === 'a' && floorOf(w, it[2]) !== myF; })[0]; if (ok) { tx = ok[1]; ty = ok[2]; } }
       if (tx != null) label = S.objNearKey + ' · ' + sn.off + '/' + w.need;
+    }
+    // Зорилго өөр давхарт: хамгийн ойрын тохирох шат руу заана
+    if (tx != null && w.nf > 1 && floorOf(w, ty) !== floorOf(w, this.me.y)) {
+      var mf = floorOf(w, this.me.y), up = floorOf(w, ty) > mf, bs = null, bsd = 1e9, me1 = this.me;
+      w.stairs.forEach(function (s) { if (floorOf(w, s.y) !== mf || !!s.up !== up) return; var d3 = Math.pow(s.x + 0.5 - me1.x, 2) + Math.pow(s.y + 0.5 - me1.y, 2); if (d3 < bsd) { bsd = d3; bs = s; } });
+      if (bs) { tx = bs.x + 0.5; ty = bs.y + 0.5; label += ' · ' + (up ? S.stairUp : S.stairDown); }
     }
     if (hidden) label = S.objHide;
     var key = stepN + label;
@@ -1145,7 +1175,7 @@ var App = {
     var c = this.hudCache || (this.hudCache = {});
     var secs = Math.ceil(sn.tl / 1000), mm = Math.floor(secs / 60), ss = secs % 60;
     var kidsAll = sn.P.filter(function (r) { return r[0] !== sn.mp; }), aliveN = kidsAll.filter(function (r) { return (r[4] & 3) === 0; }).length;
-    var top = '<span class="pill timer' + (secs <= 60 ? ' low' : '') + '">⏳ ' + mm + ':' + (ss < 10 ? '0' : '') + ss + '</span><span class="pill alive' + (aliveN <= 1 ? ' low' : '') + '" title="' + S.aliveNow + '">👤 ' + aliveN + '/' + kidsAll.length + '</span><span class="pill">🗝️ ' + sn.off + '/' + (tb.world ? tb.world.need : 7) + '</span>' + (sn.go ? '<span class="pill" style="color:#ffe58a">🚪</span>' : '') +
+    var top = '<span class="pill timer' + (secs <= 60 ? ' low' : '') + '">⏳ ' + mm + ':' + (ss < 10 ? '0' : '') + ss + '</span><span class="pill alive' + (aliveN <= 1 ? ' low' : '') + '" title="' + S.aliveNow + '">👤 ' + aliveN + '/' + kidsAll.length + '</span><span class="pill">🗝️ ' + sn.off + '/' + (tb.world ? tb.world.need : 7) + '</span>' + (tb.world && tb.world.nf > 1 && this.me ? '<span class="pill floor">' + fmt(S.floorPill, { n: floorOf(tb.world, this.me.y) + 1, all: tb.world.nf }) + '</span>' : '') + (sn.go ? '<span class="pill" style="color:#ffe58a">🚪</span>' : '') +
       (sn.mp >= 0 ? '<span class="pill red">' + (this.isMon ? '🦴 ' + (sn.m[7] || 0) : '👹 ' + esc(this.nameOf(sn.mp).slice(0, 8))) + '</span>' : '');
     if (c.top !== top) { $('hudTop').innerHTML = top; c.top = top; $('hudTop').classList.toggle('many', sn.mp >= 0); }
     var st = this.st, row = this.row, msg = '';
