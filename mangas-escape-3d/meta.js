@@ -64,15 +64,17 @@ var Meta = {
 
   /* Тоглолтын дараах шагнал */
   reward: function (r) {
-    var coins = 15 + r.a * 10 + r.r * 12 + (r.esc ? 40 : 0) + (r.win ? 20 : 0);
-    var xp = 20 + r.a * 10 + r.r * 15 + (r.esc ? 30 : 0);
+    var mul = diffOf(r.diff).mul;
+    var coins = Math.round((15 + r.a * 10 + r.r * 12 + (r.esc ? 40 : 0) + (r.win ? 20 : 0)) * mul);
+    var xp = Math.round((20 + r.a * 10 + r.r * 15 + (r.esc ? 30 : 0)) * mul);
     var st = this.p.stats;
     st.games++; if (r.online) st.onlineGames++;
     st.aaruul += r.a; st.revives += r.r; st.bells += r.b; st.caught += r.c; st.hideSec += r.hs;
+    if (r.esc && r.diff === 4) st.hellEscapes = (st.hellEscapes || 0) + 1;
     if (r.esc) st.escapes++; if (r.win) st.wins++;
     this.p.coins += coins;
     var ups = this.addXp(xp);
-    var delta = (r.esc ? 18 : -6) + r.a * 3 + r.r * 4 + (r.win ? 6 : 0);
+    var delta = Math.round(((r.esc ? 18 : -6) + r.a * 3 + r.r * 4 + (r.win ? 6 : 0)) * (r.esc || r.win ? mul : 2 - mul));
     if (!r.online) delta = Math.round(delta / 3);
     this.p.rating = Math.max(0, this.p.rating + delta);
     this.checkMissions(); this.checkAch();

@@ -1,10 +1,11 @@
 /* Хост талын тоглоомын симуляц. Хост ямар ч тоглогч байж болно. */
 var SPD = { run: 3.2, carry: 2.5, ghost: 3.7, patrol: 1.9, invest: 2.4, chase: 2.75 };
-var VISION = 6.5, EAT_PAUSE = 3, MAX_DEATHS = 3;
-var GAME_MS = 6 * 60 * 1000, INTRO_MS = 3500, HIDE_MAX = 8, ITCH_CD = 5;
+var EAT_PAUSE = 3;
+var INTRO_MS = 3500, ITCH_CD = 5;
 
 function Sim(world, seats, rngState) {
   this.w = world;
+  this.D = diffOf(world.diff);
   this.rnd = rngFrom(rngState || (world.seed ^ 0x5bd1e995));
   this.seats = seats; // [{seat,id,name,bot}]
   this.P = {};
@@ -21,7 +22,7 @@ function Sim(world, seats, rngState) {
   this.nextItemId = 100;
   this.off = 0; this.go = 0;
   this.mon = { x: world.monSpawn.x, y: world.monSpawn.y, d: 0, st: 0, path: null, pi: 0, repath: 0, target: -1, pause: 0, last: null, search: 0, noise: null };
-  this.tl = GAME_MS; this.intro = INTRO_MS; this.ph = 'intro';
+  this.tl = this.D.time * 60000; this.intro = INTRO_MS; this.ph = 'intro';
   this.evId = 0; this.events = []; this.res = null;
 }
 
@@ -82,7 +83,7 @@ Sim.prototype.throwBell = function (seat, d) {
     if (solid(this.w, nx, ny, this.go)) break;
     x = nx; y = ny;
   }
-  this.mon.noise = { x: x, y: y, t: 0 };
+  if (this.rnd() >= this.D.ignore) this.mon.noise = { x: x, y: y, t: 0 };
   this.ev(['bell', r2(x), r2(y), seat]);
 };
 
@@ -106,7 +107,7 @@ Sim.prototype.tick = function (dt) {
       if (t === T_BUSH) {
         p.hide += dt;
         if (p.itch > 0) p.itch -= dt;
-        if (p.hide > HIDE_MAX && p.itch <= 0) { p.itch = ITCH_CD; p.hide = 0; self.ev(['itch', s.seat]); }
+        if (p.hide > self.D.hide && p.itch <= 0) { p.itch = ITCH_CD; p.hide = 0; self.ev(['itch', s.seat]); }
         p.hidden = p.itch > 0 ? 0 : 1;
         if (p.hidden) p.s.hs += dt;
       } else { p.hide = 0; p.hidden = 0; if (p.itch > 0) p.itch -= dt; }
@@ -135,7 +136,7 @@ Sim.prototype.tick = function (dt) {
         var q = self.P[o.seat];
         if (q.st === 0 && Math.abs(q.x - p.x) < 1.0 && Math.abs(q.y - p.y) < 1.0) saver = o.seat;
       });
-      if (saver >= 0 && p.deaths < MAX_DEATHS) {
+      if (saver >= 0 && p.deaths < self.D.maxD) {
         p.rev += dt / (3 + 2 * (p.deaths - 1));
         if (p.rev >= 1) { p.st = 0; p.rev = 0; self.P[saver].s.r++; self.ev(['rev', s.seat, saver]); }
       } else p.rev = Math.max(0, p.rev - dt * 0.5);
@@ -163,7 +164,7 @@ Sim.prototype.finish = function (why) {
 Sim.prototype.monSpeed = function () {
   var m = this.mon, base = m.st === 2 ? SPD.chase : m.st === 1 || m.st === 3 ? SPD.invest : SPD.patrol;
   var boost = Math.min(0.4, this.off * 0.06) + (this.go ? 0.2 : 0);
-  return base + (m.st === 2 ? boost : boost * 0.5);
+  return (base + (m.st === 2 ? boost : boost * 0.5)) * this.D.mon;
 };
 
 /* Мангасын төлөв: 0 эргүүл, 1 чимээ шалгах, 2 хөөх, 3 хайх */
@@ -178,7 +179,8 @@ Sim.prototype.monTick = function (dt) {
     if (p.st !== 0 || p.hidden) return;
     if (inSafe(w, p.x, p.y)) return;
     var dx = p.x - m.x, dy = p.y - m.y, d = dx * dx + dy * dy;
-    if (d < VISION * VISION && d < bd && lineOfSight(w, m.x, m.y, p.x, p.y)) { bd = d; best = s.seat; }
+    if (self.D.hear > 0 && p.m && d < self.D.hear * self.D.hear && d < bd) { bd = d; best = s.seat; }
+    else if (d < self.D.vis * self.D.vis && d < bd && lineOfSight(w, m.x, m.y, p.x, p.y)) { bd = d; best = s.seat; }
   });
   if (best >= 0) {
     if (m.st !== 2) this.ev(['roar']);
@@ -292,7 +294,7 @@ Sim.prototype.botTick = function (seat, dt) {
     else {
       var ghost = null, gd = 1e9;
       this.seats.forEach(function (s) {
-        var q = self.P[s.seat]; if (q.st !== 1 || q.deaths >= MAX_DEATHS) return;
+        var q = self.P[s.seat]; if (q.st !== 1 || q.deaths >= self.D.maxD) return;
         var d = Math.abs(q.x - p.x) + Math.abs(q.y - p.y); if (d < 10 && d < gd) { gd = d; ghost = [q.x, q.y]; }
       });
       if (ghost && mdist > 8) tgt = ghost;
@@ -329,7 +331,7 @@ Sim.prototype.snap = function (withStats) {
     m: [r2(this.mon.x), r2(this.mon.y), this.mon.st, r2(this.mon.d), this.mon.pause > 0 ? 1 : 0],
     P: this.seats.map(function (s) {
       var p = self.P[s.seat];
-      var f = p.st | (p.car << 2) | (p.hidden << 3) | (p.bells << 4) | ((p.deaths >= MAX_DEATHS ? 1 : 0) << 7);
+      var f = p.st | (p.car << 2) | (p.hidden << 3) | (p.bells << 4) | ((p.deaths >= self.D.maxD ? 1 : 0) << 7);
       var row = [s.seat, r2(p.x), r2(p.y), r2(p.d), f, r2(p.rev)];
       if (withStats) row.push([p.s.a, p.s.r, p.s.b, p.s.c, Math.round(p.s.hs)]);
       return row;

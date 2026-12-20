@@ -2,7 +2,7 @@
 var Snd = {
   ctx: null, master: null, musicG: null, sfxG: null,
   music: true, sfx: true, vol: 0.7,
-  track: null, timer: null, step: 0, danger: 0,
+  track: null, timer: null, step: 0, danger: 0, scare: 0.35,
   unlock: function () {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     var AC = window.AudioContext || window.webkitAudioContext;
@@ -61,6 +61,13 @@ var Snd = {
       case 'win': [523, 659, 784, 659, 784, 1046].forEach(function (f, i) { s.tone(f, 0.3, 'triangle', 0.22, i * 0.14); }); break;
       case 'lose': [392, 349, 311, 262].forEach(function (f, i) { s.tone(f, 0.5, 'triangle', 0.2, i * 0.22); }); break;
       case 'coin': s.tone(988, 0.08, 'square', 0.08); s.tone(1318, 0.2, 'square', 0.08, 0.08); break;
+      case 'sting':
+        [466, 659, 698, 988].forEach(function (f, i) { s.tone(f, 1.1, 'sawtooth', 0.05 + s.scare * 0.05, i * 0.015, null, f * 0.97); });
+        s.noise(0.5, 0.12 + s.scare * 0.15, 3000, 0, 0.7); break;
+      case 'scream':
+        s.noise(1.2, 0.9, 900, 0, 0.5); s.noise(0.9, 0.6, 2600, 0.05, 1.5);
+        s.tone(320, 1.1, 'sawtooth', 0.4, 0, null, 70); s.tone(470, 0.9, 'square', 0.18, 0.02, null, 110); s.tone(45, 1.2, 'sine', 0.6); break;
+      case 'creak': s.tone(180 + Math.random() * 120, 0.9, 'sawtooth', 0.025, 0, null, 120 + Math.random() * 60); s.noise(0.6, 0.03, 500, 0.1, 6); break;
       case 'heart': s.tone(60, 0.12, 'sine', 0.5); s.tone(55, 0.12, 'sine', 0.4, 0.16); break;
     }
   },
@@ -85,13 +92,55 @@ var Snd = {
       this.timer = setInterval(function () {
         if (s.step % 8 === 0) s.tone(73.4, 2.6, 'sawtooth', 0.07, 0, s.musicG);
         if (s.step % 8 === 0) s.tone(110, 2.6, 'sine', 0.12, 0, s.musicG);
-        if (Math.random() < 0.18) s.tone(penta[Math.floor(Math.random() * 4) + 3], 0.9, 'sine', 0.06, 0, s.musicG);
+        if (Math.random() < 0.18 * (1 - s.scare)) s.tone(penta[Math.floor(Math.random() * 4) + 3], 0.9, 'sine', 0.06, 0, s.musicG);
+        if (s.scare > 0.5 && s.step % 16 === 8) s.tone(77.8, 3, 'sawtooth', 0.05 * s.scare, 0, s.musicG);
+        if (Math.random() < 0.03 * s.scare) s.fx('creak');
         var beatEvery = s.danger > 0.7 ? 1 : s.danger > 0.35 ? 2 : 4;
         if (s.step % beatEvery === 0 && s.danger > 0.1) s.fx('heart');
         s.step++;
       }, 330);
     } else if (track === 'end') {
       // short stinger handled by fx win/lose
+    }
+  },
+  /* Мангасын чиглэлтэй дуу: алхаа, амьсгаа. x — баруун(+)/зүүн(-), z — урд(-)/ард(+) сонсогчоос (тоглогчийн нүднээс) */
+  monInit: function () {
+    if (!this.ctx || this.mon) return;
+    var c = this.ctx, m = this.mon = {};
+    m.pan = c.createPanner(); m.pan.panningModel = 'HRTF'; m.pan.distanceModel = 'inverse';
+    m.pan.refDistance = 1; m.pan.rolloffFactor = 1.3; m.pan.maxDistance = 30;
+    m.lp = c.createBiquadFilter(); m.lp.type = 'lowpass'; m.lp.frequency.value = 4000;
+    m.g = c.createGain(); m.g.gain.value = 0;
+    m.lp.connect(m.pan); m.pan.connect(m.g); m.g.connect(this.sfxG);
+    // амьсгаа: шуугиан + бага давтамжийн хэлбэлзэл
+    var len = c.sampleRate * 2, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0), last = 0;
+    for (var i = 0; i < len; i++) { last = last * 0.97 + (Math.random() * 2 - 1) * 0.03; d[i] = last * 6; }
+    var src = c.createBufferSource(); src.buffer = buf; src.loop = true;
+    var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 380; bp.Q.value = 0.8;
+    m.breath = c.createGain(); m.breath.gain.value = 0;
+    var lfo = c.createOscillator(), lfoG = c.createGain(); lfo.frequency.value = 0.45; lfoG.gain.value = 0.5;
+    lfo.connect(lfoG); lfoG.connect(m.breath.gain);
+    src.connect(bp); bp.connect(m.breath); m.breath.connect(m.lp);
+    src.start(); lfo.start();
+    m.nextStep = 0;
+  },
+  monUpdate: function (o) {
+    if (!this.ctx || !this.sfx) return;
+    if (!this.mon) this.monInit();
+    var m = this.mon, c = this.ctx, t = c.currentTime;
+    if (!o) { m.g.gain.setTargetAtTime(0, t, 0.2); return; }
+    var p = m.pan;
+    if (p.positionX) { p.positionX.setTargetAtTime(o.x, t, 0.05); p.positionY.setTargetAtTime(0, t, 0.05); p.positionZ.setTargetAtTime(o.z, t, 0.05); }
+    else p.setPosition(o.x, 0, o.z);
+    m.lp.frequency.setTargetAtTime(o.los ? 5000 : 700, t, 0.15);
+    m.g.gain.setTargetAtTime(0.5 + this.scare * 0.9, t, 0.2);
+    m.breath.gain.setTargetAtTime(this.scare > 0.2 ? 0.25 + (o.chase ? 0.35 : 0) : 0, t, 0.3);
+    if (o.moving && t >= m.nextStep) {
+      m.nextStep = t + (o.chase ? 0.27 : 0.5);
+      var osc = c.createOscillator(), g = c.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(70, t); osc.frequency.exponentialRampToValueAtTime(38, t + 0.18);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      osc.connect(g); g.connect(m.lp); osc.start(t); osc.stop(t + 0.3);
     }
   },
   stop: function () { clearInterval(this.timer); this.timer = null; this.track = null; }

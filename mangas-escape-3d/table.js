@@ -86,7 +86,7 @@ Table.prototype.broadcastLobby = function () {
 
 Table.prototype.announce = function () {
   var m = this.meta;
-  var a = { t: m.id, n: m.name, c: this.humans().length, s: m.size, p: m.phase, h: Net.me, a: m.auto ? 1 : 0, b: m.bots ? 1 : 0, inv: m.inv || [], pv: m.pv ? 1 : 0 };
+  var a = { t: m.id, n: m.name, c: this.humans().length, s: m.size, p: m.phase, h: Net.me, a: m.auto ? 1 : 0, b: m.bots ? 1 : 0, inv: m.inv || [], pv: m.pv ? 1 : 0, d: m.diff == null ? 1 : m.diff };
   Net.send('ann', a);
   Dir.add(a, Net.me);
 };
@@ -173,7 +173,7 @@ Table.prototype.startGame = function () {
 
 Table.prototype.buildSim = function (snap, secret) {
   var m = this.meta;
-  this.world = makeWorld(m.seed, m.members.length);
+  this.world = makeWorld(m.seed, m.members.length, m.diff);
   var seats = m.members.map(function (x) { return { seat: x.seat, id: x.id, name: x.name, bot: !!x.bot }; });
   this.sim = snap ? Sim.restore(this.world, seats, snap, secret) : new Sim(this.world, seats);
 };
@@ -314,7 +314,7 @@ Table.prototype.handle = function (type, d, from) {
       var wasPhase = m.phase;
       this.meta = st; this.lastHost = now;
       if (st.phase === 'play' && (!this.world || this.world.seed !== st.seed)) {
-        this.world = makeWorld(st.seed, st.members.length);
+        this.world = makeWorld(st.seed, st.members.length, st.diff);
         this.snap = null; this.prevSnap = null; this.seenEv = {};
       }
       if (st.phase === 'lobby') { this.world = null; this.snap = null; }

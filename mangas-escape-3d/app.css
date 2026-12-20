@@ -268,3 +268,43 @@ body.ingame .toast { font-size: 15px; padding: 7px 12px; }
 }
 body.endon #mini, body.endon .hud-top, body.endon .hud-right, body.endon .hud-act, body.endon .hud-msg { visibility: hidden; }
 @media (orientation: landscape) and (max-height: 600px) { #scr-home .mode div span { display: none; } }
+
+.diffseg button { min-height: 40px; font-size: 14px; padding: 0 10px; }
+.diffdesc { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.homediff { margin-top: 14px; }
+.homediff .lbl { font-weight: 800; margin-bottom: 6px; }
+.lobbydiff { margin-bottom: 10px; }
+@media (orientation: landscape) and (max-height: 600px) { #scr-home .homediff { grid-column: 1 / -1; margin-top: 4px; } }
+
+.jump { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(255,255,255,.0) 20%, rgba(180,0,0,.75) 100%); }
+.jump.on { animation: jumpfx 1.3s ease-out; }
+@keyframes jumpfx { 0% { opacity: 0; } 6% { opacity: 1; background-color: rgba(255,255,255,.55); } 20% { background-color: rgba(0,0,0,0); opacity: .9; } 100% { opacity: 0; } }
+body.scary .hud-right .iconbtn, body.scary .hud-act .bigbtn { background: rgba(20,14,40,.55); color: #fff; border-color: rgba(255,255,255,.35); box-shadow: none; }
+body.scary .hud-top .pill { background: rgba(0,0,0,.45); }
+body.scary .mini { opacity: .7; }
+
+@media (orientation: landscape) and (max-height: 600px) {
+  #scr-home .wrap { grid-template-areas: "hero modes" "hero diff" "ver ver"; }
+  #scr-home .hero { grid-area: hero; } #scr-home .modes { grid-area: modes; } #scr-home .ver { grid-area: ver; }
+  #scr-home .homediff { grid-area: diff; grid-column: auto; margin-top: 0; }
+  #scr-home .homediff .lbl, #scr-home .diffdesc { display: none; }
+  #scr-home .diffseg { gap: 4px; flex-wrap: nowrap; }
+  #scr-home .diffseg button { min-width: 0; flex: 1; min-height: 34px; font-size: 11px; padding: 0 2px; }
+  #scr-home .mode { min-height: 44px; }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  #scr-home .wrap { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr); }
+  #scr-home .modes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #scr-home .mode { flex-direction: column; justify-content: center; gap: 2px; min-height: 0; padding: 8px 4px; text-align: center; border-radius: 18px; }
+  #scr-home .mode b { font-size: 15px; }
+  #scr-home .mode .ic { font-size: 26px; }
+  #scr-home .hero canvas { height: 28vh; }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  #scr-home .title { font-size: 18px; }
+  #scr-home .mode b { font-size: 12.5px; white-space: nowrap; }
+  #scr-home .diffseg button { font-size: 10.5px; line-height: 1.1; white-space: nowrap; overflow: hidden; }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  #scr-home .diffseg button { white-space: normal; min-height: 40px; overflow: visible; }
+}

@@ -54,7 +54,7 @@ var App = {
 
   /* ---------- Дэлгэц солих ---------- */
   show: function (id) {
-    if (id !== 'game') document.body.classList.remove('endon');
+    if (id !== 'game') { document.body.classList.remove('endon'); document.body.classList.remove('scary'); Snd.monUpdate(null); }
     var self = this;
     ['home', 'rooms', 'create', 'lobby', 'game', 'page'].forEach(function (s) { $('scr-' + s).classList.toggle('on', s === id); });
     this.scr = id;
@@ -88,6 +88,12 @@ var App = {
   modal: function (html) { $('modalBox').innerHTML = html; $('modal').classList.add('on'); },
   closeModal: function () { $('modal').classList.remove('on'); },
 
+  myDiff: function () { var d = Meta.p.settings.diff; return d == null ? 1 : d; },
+  diffSeg: function (id, cur) {
+    var h = '<div class="seg diffseg" id="' + id + '">';
+    for (var i = 0; i < 5; i++) h += '<button data-diff="' + i + '" class="' + (cur === i ? 'on' : '') + '">' + S.diffIcons[i] + ' ' + S.diffNames[i] + '</button>';
+    return h + '</div><div class="diffdesc">' + S.diffDesc[cur] + (DIFFS[cur].mul !== 1 ? ' · ' + fmt(S.diffBonus, { n: DIFFS[cur].mul }) : '') + '</div>';
+  },
   myProfile: function () { return { name: Meta.name(), look: Meta.p.look, lvl: Meta.p.level }; },
 
   topbar: function () {
@@ -121,10 +127,12 @@ var App = {
       '<div class="modes"><button class="mode m1" id="bOnline"><span class="ic">🌐</span><div><b>' + S.playOnline + '</b><span>' + S.playOnlineSub + '</span></div></button>' +
       '<button class="mode m2" id="bSolo"><span class="ic">🤖</span><div><b>' + S.playSolo + '</b><span>' + S.playSoloSub + '</span></div></button>' +
       '<button class="mode m3" id="bFriends"><span class="ic">👫</span><div><b>' + S.playFriends + '</b><span>' + S.playFriendsSub + '</span></div></button></div>' +
+      '<div class="homediff"><div class="lbl">' + S.difficulty + '</div>' + this.diffSeg('hDiff', this.myDiff()) + '</div>' +
       '<p class="ver">' + S.version + ' ' + VERSION + '</p></div></div>' + this.nav();
     $('bOnline').onclick = function () { Snd.fx('click'); self.goOnline(); };
     $('bSolo').onclick = function () { Snd.fx('click'); self.goSolo(); };
     $('bFriends').onclick = function () { Snd.fx('click'); self.goFriends(); };
+    el.querySelectorAll('#hDiff [data-diff]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); Meta.p.settings.diff = +b.dataset.diff; Meta.save(); if (+b.dataset.diff >= 3) self.toast(S.scaryWarn, 'red'); self.renderHome(); }; });
     this.bindGo(el); this.paintAvatars(el);
     Snd.play('lobby');
   },
@@ -163,7 +171,7 @@ var App = {
   goSolo: function () {
     if (Net.mode === 'online') this.leaveOnline();
     Net.startSolo(this.embedded && Usion.user.getId() || 'me');
-    this.createTable({ name: S.soloRoomName, size: 4, auto: true, bots: true, solo: true });
+    this.createTable({ name: S.soloRoomName, size: 4, auto: true, bots: true, solo: true, diff: this.myDiff() });
   },
 
   goFriends: function () {
@@ -186,7 +194,7 @@ var App = {
       setTimeout(function () {
         var list = Dir.list().filter(function (a) { return a.p === 'lobby' || a.p === 'play'; });
         if (list.length) self.joinTable(list[0].t);
-        else self.createTable({ name: S.friendsRoomName, size: 8, auto: false, bots: true, inv: invited, pv: 1 });
+        else self.createTable({ name: S.friendsRoomName, size: 8, auto: false, bots: true, inv: invited, pv: 1, diff: self.myDiff() });
       }, 2600);
     }).catch(function () { self.toast(S.connectFail, 'red'); self.show('home'); });
   },
@@ -228,7 +236,7 @@ var App = {
       if (!list.length) html += '<div class="empty">' + S.noRooms + '</div>';
       list.forEach(function (a) {
         var full = a.c >= a.s, play = a.p !== 'lobby';
-        html += '<div class="room"><div class="info"><b>' + esc(a.n) + '</b><span class="tag ' + (play ? 'r' : 'g') + '">' + (play ? S.inGame : S.waiting) + '</span><span class="tag">👥 ' + a.c + '/' + a.s + '</span>' +
+        html += '<div class="room"><div class="info"><b>' + esc(a.n) + '</b><span class="tag ' + (play ? 'r' : 'g') + '">' + (play ? S.inGame : S.waiting) + '</span><span class="tag">👥 ' + a.c + '/' + a.s + '</span><span class="tag">' + S.diffIcons[a.d == null ? 1 : a.d] + ' ' + S.diffNames[a.d == null ? 1 : a.d] + '</span>' +
           (a.b ? '<span class="tag">🤖</span>' : '') + (a.a ? '<span class="tag y">⏱️</span>' : '<span class="tag y">👑</span>') + '</div>' +
           '<button class="btn small ' + (play || full ? 'ghost' : 'green') + '" data-join="' + esc(a.t) + '">' + (play ? S.watch : full ? S.full : S.join) + '</button></div>';
       });
@@ -246,23 +254,25 @@ var App = {
   quickPlay: function () {
     var c = Dir.list().filter(function (a) { return a.p === 'lobby' && a.c < a.s && !a.pv; });
     if (c.length) this.joinTable(c[0].t);
-    else this.createTable({ name: fmt(S.defaultRoomName, { name: Meta.name() }), size: 6, auto: true, bots: true });
+    else this.createTable({ name: fmt(S.defaultRoomName, { name: Meta.name() }), size: 6, auto: true, bots: true, diff: this.myDiff() });
   },
 
   renderCreate: function () {
     var self = this, el = $('scr-create');
-    var o = this.createOpts = this.createOpts || { name: fmt(S.defaultRoomName, { name: Meta.name() }), size: 6, auto: true, bots: true };
+    var o = this.createOpts = this.createOpts || { name: fmt(S.defaultRoomName, { name: Meta.name() }), size: 6, auto: true, bots: true, diff: this.myDiff() };
     var sizes = '';
     for (var i = 2; i <= 8; i++) sizes += '<button data-size="' + i + '" class="' + (o.size === i ? 'on' : '') + '">' + i + '</button>';
     el.innerHTML = '<div class="phead"><button class="btn ghost small" id="cBack">← ' + S.back + '</button><h2>' + S.createRoom.replace('➕ ', '') + '</h2></div><div class="scroll"><div class="wrap"><div class="card">' +
       '<div class="field"><label>' + S.roomName + '</label><input class="input" id="cName" maxlength="24" value="' + esc(o.name) + '"></div>' +
       '<div class="field"><label>' + S.roomSize + '</label><div class="seg" id="cSize">' + sizes + '</div></div>' +
+      '<div class="field"><label>' + S.difficulty + '</label>' + this.diffSeg('cDiff', o.diff) + '</div>' +
       '<div class="field"><div class="seg" id="cMode"><button data-auto="1" class="' + (o.auto ? 'on' : '') + '">⏱️ ' + S.roomAuto + '</button><button data-auto="0" class="' + (!o.auto ? 'on' : '') + '">👑 ' + S.roomHostStart + '</button></div></div>' +
       '<div class="toggle"><span>🤖 ' + S.roomBots + '</span><div class="sw ' + (o.bots ? 'on' : '') + '" id="cBots"></div></div>' +
       '<button class="btn green wide" style="margin-top:16px" id="cGo">' + S.create + '</button></div></div></div>';
     $('cBack').onclick = function () { self.back(); };
     $('cName').oninput = function () { o.name = this.value; };
     el.querySelectorAll('[data-size]').forEach(function (b) { b.onclick = function () { o.size = +b.dataset.size; self.renderCreate(); }; });
+    el.querySelectorAll('#cDiff [data-diff]').forEach(function (b) { b.onclick = function () { o.diff = +b.dataset.diff; self.renderCreate(); }; });
     el.querySelectorAll('[data-auto]').forEach(function (b) { b.onclick = function () { o.auto = b.dataset.auto === '1'; self.renderCreate(); }; });
     $('cBots').onclick = function () { o.bots = !o.bots; self.renderCreate(); };
     $('cGo').onclick = function () { Snd.fx('click'); o.name = filterBad(($('cName').value || '').trim()) || fmt(S.defaultRoomName, { name: Meta.name() }); self.createTable(o); };
@@ -273,7 +283,7 @@ var App = {
     var meta = {
       id: rid(6), name: o.name, size: o.size, auto: !!o.auto, bots: !!o.bots, host: Net.me, ep: 0,
       members: [{ id: Net.me, name: Meta.name(), look: Meta.p.look, lvl: Meta.p.level, seat: 0, bot: 0 }],
-      phase: 'lobby', cd: null, inv: o.inv || [], solo: !!o.solo, pv: o.pv ? 1 : 0, spect: []
+      phase: 'lobby', cd: null, inv: o.inv || [], solo: !!o.solo, pv: o.pv ? 1 : 0, spect: [], diff: o.diff == null ? 1 : o.diff
     };
     this.enterTable(new Table(meta, true));
   },
@@ -353,7 +363,7 @@ var App = {
     var keepInput = $('chatInL') ? $('chatInL').value : '';
     var focused = document.activeElement && document.activeElement.id === 'chatInL';
     el.innerHTML = '<div class="phead"><button class="btn ghost small" id="lBack">← ' + S.leave + '</button><h2>' + esc(m.name || S.lobby) + '</h2><span class="pill">👥 ' + t.humans().length + '/' + (m.size || '?') + '</span></div>' +
-      '<div class="lobby-main"><div class="lobby-left"><div class="seats">' + seats + '</div><div class="lobby-status">' + esc(status) + '</div>' +
+      '<div class="lobby-main"><div class="lobby-left">' + (t.host ? '<div class="lobbydiff">' + this.diffSeg('lDiff', m.diff == null ? 1 : m.diff) + '</div>' : '<div class="lobbydiff"><span class="pill">' + S.difficulty + ': ' + S.diffIcons[m.diff == null ? 1 : m.diff] + ' ' + S.diffNames[m.diff == null ? 1 : m.diff] + '</span></div>') + '<div class="seats">' + seats + '</div><div class="lobby-status">' + esc(status) + '</div>' +
       '<div class="lobby-actions">' + (canStart ? '<button class="btn green" id="lStart">▶ ' + S.start + '</button>' : '') +
       (Net.mode === 'online' && this.embedded ? '<button class="btn blue" id="lInvite">✉️ ' + S.invite + '</button>' : '') +
       (this.micAvailable() ? '<button class="btn ghost" id="lMic">' + (this.voice ? '🔇 ' + S.micOff : '🎤 ' + S.micOn) + '</button>' : '') + '</div></div>' +
@@ -361,6 +371,7 @@ var App = {
     $('lBack').onclick = function () { self.back(); };
     if ($('lStart')) $('lStart').onclick = function () { Snd.fx('click'); t.post('start', {}); };
     if ($('lInvite')) $('lInvite').onclick = function () { self.inviteFromLobby(); };
+    el.querySelectorAll('#lDiff [data-diff]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); if (!t.host || t.meta.phase !== 'lobby') return; t.meta.diff = +b.dataset.diff; t.broadcastLobby(); self.renderLobby(); }; });
     if ($('lMic')) $('lMic').onclick = function () { self.toggleMic(); };
     el.querySelectorAll('[data-seat]').forEach(function (s) { s.onclick = function () { self.playerCard(+s.dataset.seat); }; });
     this.paintAvatars(el);
@@ -544,7 +555,7 @@ var App = {
       (this.micAvailable() ? '<button class="iconbtn ' + (this.voice ? 'on' : '') + '" id="hMic">🎤</button>' : '') + '<button class="iconbtn" id="hLeave">🚪</button>';
     $('hudAct').innerHTML = '<button class="bigbtn" id="hBell">🔔<span class="badge" id="hBells">1</span></button>';
     $('joyHint').textContent = matchMedia('(pointer:fine)').matches ? '' : S.joyHint; $('joyHint').style.display = '';
-    this.yawSeed = null; this.look = { on: false }; this.joy = { on: false };
+    this.yawSeed = null; this.look = { on: false }; this.joy = { on: false }; this.jumpAt = 0; this.lastMonSt = 0;
     $('emoPanel').innerHTML = S.emotes.map(function (e) { return '<button data-e="' + e + '">' + e + '</button>'; }).join('');
     $('emoPanel').querySelectorAll('[data-e]').forEach(function (b) { b.onclick = function () { self.sendEmote(b.dataset.e); }; });
     $('hChat').onclick = function () { Snd.fx('click'); if ($('chatPanel').classList.contains('on')) $('chatPanel').classList.remove('on'); else self.openChat(); };
@@ -588,8 +599,12 @@ var App = {
       case 'dep': Snd.fx('dep'); this.toast(fmt(S.offered, { name: this.nameOf(e[1]), n: e[2], need: w ? w.need : 7 })); break;
       case 'gate': Snd.fx('gate'); this.toast(S.gateOpen, 'gold'); this.vibrate([60, 40, 60]); break;
       case 'caught':
-        Snd.fx('caught');
-        if (e[1] === mine) { this.toast(S.youCaught, 'red'); this.vibrate(300); }
+        if (e[1] === mine && w && diffOf(w.diff).scare > 0 && !this.jumpAt) {
+          this.jumpAt = Date.now(); Snd.fx('scream'); this.vibrate([80, 40, 400]);
+          $('jumpOv').classList.remove('on'); void $('jumpOv').offsetWidth; $('jumpOv').classList.add('on');
+          var self2 = this; setTimeout(function () { self2.toast(S.youCaught, 'red'); }, 1300);
+        } else Snd.fx('caught');
+        if (e[1] === mine) { if (!this.jumpAt) { this.toast(S.youCaught, 'red'); this.vibrate(300); } }
         else this.toast(fmt(S.caught, { name: this.nameOf(e[1]) }), 'red');
         break;
       case 'rev': Snd.fx('rev'); this.toast(fmt(S.revived, { a: this.nameOf(e[2]), b: this.nameOf(e[1]) }), 'gold'); break;
@@ -741,12 +756,24 @@ var App = {
         var dd = Math.atan2(Math.sin(focus.d - this.yaw), Math.cos(focus.d - this.yaw)); this.yaw += dd * Math.min(1, dt * 1.5);
       }
     }
-    var now = Date.now();
+    var now = Date.now(), D = diffOf(w.diff);
+    Snd.scare = D.scare;
+    document.body.classList.toggle('scary', D.scare >= 0.6);
+    var jump = this.jumpAt ? (now - this.jumpAt) / 1300 : 0;
+    if (jump >= 1) { this.jumpAt = 0; jump = 0; }
+    // Мангасын чиглэлтэй дуу, хөөж эхлэхэд айдас төрүүлэх дуу
+    if (sn.ph === 'run' || sn.ph === 'intro') {
+      var adx = sn.m[0] - focus.x, ady = sn.m[1] - focus.y, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
+      var los = lineOfSight(w, focus.x, focus.y, sn.m[0], sn.m[1]);
+      Snd.monUpdate({ x: adx * -sy + ady * cy, z: -(adx * cy + ady * sy), los: los, chase: sn.m[2] === 2, moving: !sn.m[4] && (Math.abs(mmx) + Math.abs(mmy) > 0.001 || sn.m[2] > 0) });
+      if (sn.m[2] === 2 && this.lastMonSt !== 2 && los && D.scare > 0.3 && st === 0 && Math.hypot(adx, ady) < 9) { Snd.fx('sting'); this.vibrate(60); }
+      this.lastMonSt = sn.m[2];
+    } else Snd.monUpdate(null);
     this.flashes = this.flashes.filter(function (fl) { return fl.until > now; });
     this.pings = this.pings.filter(function (p) { return p.until > now; });
     R3D.render({
       w: w, sn: sn, seat: seat, me: this.me, yaw: this.yaw, pitch: this.pitch, disp: this.disp, mdisp: mon,
-      st: st, car: car, tps: tps, focus: focus, moving: moving, t: t, dt: dt,
+      st: st, car: car, tps: tps, focus: focus, moving: moving, t: t, dt: dt, jump: jump,
       bob: moving ? Math.sin(this.bobT) * 0.025 : 0,
       bubbles: this.bubbles, flashes: this.flashes, pings: this.pings,
       names: function (s) { return self.nameOf(s); },
@@ -759,7 +786,7 @@ var App = {
     var md = Math.sqrt(Math.pow(mon.x - focus.x, 2) + Math.pow(mon.y - focus.y, 2));
     var danger = st === 0 ? Math.max(0, Math.min(1, 1 - (md - 1.5) / 6)) : 0;
     Snd.danger = sn.ph === 'run' ? danger : 0;
-    $('vign').style.opacity = danger > 0.05 ? (danger * (0.8 + Math.sin(t * 10) * 0.2)).toFixed(2) : 0;
+    $('vign').style.opacity = danger > 0.05 ? Math.min(1, danger * (0.6 + D.scare * 0.5) * (0.8 + Math.sin(t * 10) * 0.2)).toFixed(2) : 0;
     this.danger = danger; this.st = st; this.car = car; this.row = row;
     this.updateHud();
 
@@ -774,7 +801,10 @@ var App = {
 
   /* Жижиг газрын зураг: төөрдөг байшин, өөрийн байрлал/чиглэл, нөхөд, овоо, нээлттэй хаалга */
   drawMinimap: function (w, sn, seat, st, car, me) {
-    var c = $('mini'), size = c.clientWidth;
+    var c = $('mini'), mode = diffOf(w.diff).map;
+    c.style.display = mode ? '' : 'none';
+    if (!mode) return;
+    var size = c.clientWidth;
     if (!size) return;
     var dpr = Math.min(2, window.devicePixelRatio || 1), px = Math.round(size * dpr);
     if (c.width !== px) { c.width = c.height = px; this.miniBase = null; }
@@ -791,7 +821,13 @@ var App = {
       }
     }
     var ctx = c.getContext('2d');
-    ctx.clearRect(0, 0, px, px); ctx.drawImage(this.miniBase, 0, 0);
+    ctx.clearRect(0, 0, px, px);
+    if (mode === 1 && me) {
+      // Ойр орчмыг л харуулна
+      ctx.save(); ctx.fillStyle = 'rgba(8,10,24,0.9)'; ctx.fillRect(0, 0, px, px);
+      ctx.beginPath(); ctx.arc(me.x * s, me.y * s, s * 4.5, 0, 7); ctx.clip();
+      ctx.drawImage(this.miniBase, 0, 0); ctx.restore();
+    } else ctx.drawImage(this.miniBase, 0, 0);
     if (sn.go) { ctx.fillStyle = '#ffe58a'; ctx.fillRect(w.gate.tx * s - s * 0.3, w.gate.ty * s - s * 0.3, s * 1.6, s * 1.6); }
     var self = this;
     sn.P.forEach(function (r) {
@@ -846,7 +882,7 @@ var App = {
       tb.rewarded = true;
       var stt = row[6] || [0, 0, 0, 0, 0];
       var humans = tb.humans().length;
-      rw = Meta.reward({ a: stt[0], r: stt[1], b: stt[2], c: stt[3], hs: stt[4], esc: (row[4] & 3) === 2, win: !!res.win, online: Net.mode === 'online' && humans > 1 });
+      rw = Meta.reward({ a: stt[0], r: stt[1], b: stt[2], c: stt[3], hs: stt[4], esc: (row[4] & 3) === 2, win: !!res.win, online: Net.mode === 'online' && humans > 1, diff: tb.world ? tb.world.diff : 1 });
       // Найзуудын (хувийн) өрөөнд Game Center-д дүн мэдэгдэх
       if (tb.host && Net.mode === 'online' && !Net.isWorld && humans > 1 && res.win && Usion.game.reportResult) {
         var hum = tb.meta.members.filter(function (m) { return !m.bot; });

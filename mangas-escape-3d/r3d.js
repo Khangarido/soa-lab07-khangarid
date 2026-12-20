@@ -14,6 +14,7 @@ var R3D = {
     } catch (e) { return false; }
     this.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.r.outputColorSpace = THREE.SRGBColorSpace;
+    this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap;
     this.cam = new THREE.PerspectiveCamera(75, 1, 0.03, 60);
     this.cam.rotation.order = 'YXZ';
     this.mats = {};
@@ -42,15 +43,22 @@ var R3D = {
     this.w = w; this.seed = w.seed;
     var sc = this.scene = new T.Scene();
     sc.background = new T.Color('#070816');
-    sc.fog = new T.FogExp2('#070816', 0.2);
-    sc.add(new T.HemisphereLight('#6f7cc8', '#1a1430', 0.55));
-    var moon = new T.DirectionalLight('#9fb4ff', 0.35); moon.position.set(0.4, 1, 0.2); sc.add(moon);
-    this.lamp = new T.PointLight('#ffd9a0', 2.2, 6.5, 1.2); sc.add(this.lamp);
+    var D = this.D = diffOf(w.diff);
+    this.fogBase = (0.15 + D.scare * 0.12) / D.light;
+    sc.fog = new T.FogExp2('#070816', this.fogBase);
+    sc.add(new T.HemisphereLight('#6f7cc8', '#1a1430', 0.55 * (1 - D.scare * 0.55)));
+    var moon = new T.DirectionalLight('#9fb4ff', 0.35 * (1 - D.scare * 0.6)); moon.position.set(0.4, 1, 0.2); sc.add(moon);
+    // Гарын гэрэл: ойрын зөөлөн гэрэл + сүүдэртэй гар чийдэн
+    this.lamp = new T.PointLight('#ffd9a0', 1.3, 4 * D.light, 1.4); sc.add(this.lamp);
+    var spot = this.spot = new T.SpotLight('#fff0c8', 9, 11 * D.light, 0.6, 0.5, 1.3);
+    spot.castShadow = true; spot.shadow.mapSize.set(512, 512); spot.shadow.camera.near = 0.1; spot.shadow.bias = -0.002;
+    sc.add(spot); sc.add(spot.target);
+    this.flk = 1; this.flkT = 1;
 
     // Шал
     var floorTex = this.floorTexture(w);
     var floor = new T.Mesh(new T.PlaneGeometry(w.W, w.H), new T.MeshLambertMaterial({ map: floorTex }));
-    floor.rotation.x = -Math.PI / 2; floor.position.set(w.W / 2, 0, w.H / 2); sc.add(floor);
+    floor.rotation.x = -Math.PI / 2; floor.position.set(w.W / 2, 0, w.H / 2); floor.receiveShadow = true; sc.add(floor);
 
     // Хана (instanced)
     var walls = [], bushes = [];
@@ -67,7 +75,7 @@ var R3D = {
       var h = ((p[0] * 73856093) ^ (p[1] * 19349663)) & 7;
       wi.setColorAt(i, col.setHSL(0.07 + h * 0.004, 0.25, 0.42 + h * 0.012));
     });
-    sc.add(wi);
+    wi.castShadow = true; wi.receiveShadow = true; sc.add(wi);
     // Хананы оройн ногоон хөвөө
     var cap = new T.InstancedMesh(new T.BoxGeometry(1.04, 0.08, 1.04), this.mat('#3f6b3a'), walls.length);
     walls.forEach(function (p, i) { mtx.makeTranslation(p[0] + 0.5, self.WALL_H + 0.04, p[1] + 0.5); cap.setMatrixAt(i, mtx); });
@@ -101,7 +109,7 @@ var R3D = {
     var ring = new T.Mesh(new T.RingGeometry(2.42, 2.5, 4, 1), this.mat('#9cc7ff', { basic: 1, opacity: 0.45, side: 1 }));
     ring.rotation.x = -Math.PI / 2; ring.rotation.z = Math.PI / 4; ring.scale.set(1.414, 1.414, 1);
     ring.position.set(w.cx + 0.5, 0.01, w.cy + 0.5); sc.add(ring);
-    this.beaconO = this.beacon('#9cc7ff'); this.beaconO.position.set(w.ovoo.x, 0, w.ovoo.y); sc.add(this.beaconO);
+    this.beaconO = this.beacon('#9cc7ff'); this.beaconO.userData.on = !!D.beacon; this.beaconO.position.set(w.ovoo.x, 0, w.ovoo.y); sc.add(this.beaconO);
 
     // Хаалга
     var gate = this.gate = new T.Group();
@@ -117,7 +125,7 @@ var R3D = {
     this.beaconG = this.beacon('#ffe58a'); this.beaconG.position.set(w.gate.x, 0, w.gate.y); this.beaconG.visible = false; sc.add(this.beaconG);
 
     this.items = {}; this.kids = {}; this.fx = [];
-    this.mon = this.makeMangas(); sc.add(this.mon);
+    this.mon = this.makeMangas(D.scare); sc.add(this.mon);
   },
 
   beacon: function (c) {
@@ -208,12 +216,13 @@ var R3D = {
     // Сүнсний бүрхүүл
     var ghost = new T.Mesh(new T.SphereGeometry(0.22, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.7), this.mat('#cfeaff', { emissive: '#3a5a7a', opacity: 0.55 }));
     ghost.position.y = 0.42; ghost.visible = false; g.add(ghost); g.userData.ghost = ghost;
+    g.traverse(function (o) { if (o.isMesh && o !== shadow && o !== ghost) o.castShadow = true; });
     return g;
   },
 
-  makeMangas: function () {
-    var T = THREE, g = new T.Group(), self = this;
-    var fur = this.mat('#5a3484'), fur2 = this.mat('#7044a0'), horn = this.mat('#efe3c2');
+  makeMangas: function (scare) {
+    var T = THREE, g = new T.Group(), self = this, dark = scare >= 0.8;
+    var fur = this.mat(dark ? '#2b1a3c' : '#5a3484'), fur2 = this.mat(dark ? '#3a2350' : '#7044a0'), horn = this.mat(dark ? '#d8cfb8' : '#efe3c2');
     var body = new T.Mesh(new T.IcosahedronGeometry(0.42, 0), fur); body.position.y = 0.5; body.scale.set(1, 1.1, 0.85); g.add(body);
     var belly = new T.Mesh(new T.IcosahedronGeometry(0.28, 0), this.mat('#8b6aa8')); belly.position.set(0, 0.45, 0.2); g.add(belly);
     [-0.2, 0.2].forEach(function (dx) {
@@ -235,6 +244,9 @@ var R3D = {
       var mouth = new T.Mesh(new T.BoxGeometry(s * 0.9, s * 0.18, s * 0.2), self.mat('#1b1430')); mouth.position.set(0, -s * 0.35, s * 0.85); hd.add(mouth);
       var tooth = new T.Mesh(new T.ConeGeometry(s * 0.08, s * 0.22, 3), horn); tooth.position.set(s * 0.2, -s * 0.28, s * 0.92); tooth.rotation.x = Math.PI; hd.add(tooth);
     });
+    if (dark) g.scale.setScalar(1.15);
+    g.userData.base = dark ? 1.15 : 1;
+    g.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
     var eyeLight = new T.PointLight('#ff5533', 0, 3, 1.5); eyeLight.position.set(0, 1, 0.4); g.add(eyeLight); g.userData.light = eyeLight;
     return g;
   },
@@ -289,6 +301,17 @@ var R3D = {
   render: function (v, W, H) {
     var T = THREE, self = this, w = v.w, sn = v.sn, t = v.t;
     if (!this.scene || this.seed !== w.seed) this.build(w);
+    // Удаан төхөөрөмж дээр чанарыг автоматаар бууруулна: эхлээд нягтрал, дараа нь сүүдэр
+    this.ft = this.ft == null ? 0.016 : this.ft * 0.95 + v.dt * 0.05;
+    this.qT = (this.qT || 0) + v.dt;
+    if (this.qT > 3 && this.ft > 1 / 38) {
+      this.qT = 0;
+      if (this.r.getPixelRatio() > 1) { this.r.setPixelRatio(1); this.cw = 0; }
+      else if (this.spot && this.spot.castShadow) {
+        this.spot.castShadow = false; this.r.shadowMap.enabled = false;
+        this.scene.traverse(function (o) { if (o.material) o.material.needsUpdate = true; });
+      }
+    }
     if (this.cw !== W || this.ch !== H) { this.r.setSize(W, H, false); this.cam.aspect = W / H; this.cam.fov = W > H ? 70 : 82; this.cam.updateProjectionMatrix(); this.cw = W; this.ch = H; }
 
     // Ид шид: туг, хаалга
@@ -296,7 +319,8 @@ var R3D = {
     for (var i = 0; i < pos.count; i++) { var px = pos.getX(i); pos.setZ(i, Math.sin(t * 5 + px * 9) * 0.04 * (px + 0.25)); }
     pos.needsUpdate = true;
     this.door.visible = !sn.go; this.gateLight.intensity = sn.go ? 2.5 : 0; this.beaconG.visible = !!sn.go;
-    this.beaconO.visible = v.st === 0 && v.car && !sn.go;
+    this.beaconO.visible = !!(this.beaconO.userData.on && v.st === 0 && v.car && !sn.go);
+    this.beaconG.visible = !!(sn.go && (this.D.beacon || v.st !== 0));
 
     // Эд зүйлс
     var seen = {};
@@ -352,7 +376,7 @@ var R3D = {
     var targetRot = -(sn.m[3] || 0) + Math.PI / 2;
     var dr = Math.atan2(Math.sin(targetRot - mon.rotation.y), Math.cos(targetRot - mon.rotation.y));
     mon.rotation.y += dr * Math.min(1, v.dt * 8);
-    var pulse = 1 + Math.sin(t * (mst === 2 ? 10 : 4)) * 0.03;
+    var pulse = (1 + Math.sin(t * (mst === 2 ? 10 : 4)) * 0.03) * mon.userData.base;
     mon.scale.set(pulse, pulse, pulse);
     mon.position.y = Math.abs(Math.sin(t * (mst === 2 ? 9 : 5))) * 0.05;
     mon.userData.heads.forEach(function (h, i) { h.rotation.y = Math.sin(t * 1.7 + i * 2) * 0.5; h.rotation.x = eating ? Math.sin(t * 15 + i) * 0.3 : 0; });
@@ -378,19 +402,48 @@ var R3D = {
     this.fx.forEach(function (f) { if (f.l) { var a = (f.until - now) / 1500; f.l.intensity = 3 * a; f.b.rotation.z = Math.sin(t * 20) * 0.5; } });
 
     // Камер
-    var c = this.cam;
+    var c = this.cam, D = this.D, fx, fz, ey;
+    if (v.jump) {
+      // Гэнэтийн айдас: мангас нүүр лүү чинь үсэрнэ
+      var jd = sn.m[3] || 0, jk = Math.min(1, v.jump);
+      var jx = sn.m[0] + Math.cos(jd) * (0.9 - jk * 0.45), jz = sn.m[1] + Math.sin(jd) * (0.9 - jk * 0.45);
+      mon.position.set(sn.m[0], 0, sn.m[1]); mon.rotation.y = -jd + Math.PI / 2;
+      mon.userData.eyes.forEach(function (e) { e.material = mon.userData.eyeMats[1]; });
+      var sh = 0.03 * (1 - jk * 0.5);
+      c.position.set(jx + (Math.random() - 0.5) * sh, 0.85 + (Math.random() - 0.5) * sh, jz + (Math.random() - 0.5) * sh);
+      c.lookAt(sn.m[0], 0.95 * mon.userData.base, sn.m[1]);
+      mon.userData.light.intensity = 3;
+      this.spot.position.copy(c.position); this.spot.target.position.set(sn.m[0], 0.9, sn.m[1]);
+      this.lamp.position.copy(c.position); this.spot.intensity = 9; this.lamp.intensity = 1.3;
+      this.r.render(this.scene, c);
+      return;
+    }
     if (!v.tps) {
-      c.position.set(v.me.x, (v.st === 1 ? this.EYE + 0.12 : this.EYE) + (v.bob || 0), v.me.y);
+      ey = (v.st === 1 ? this.EYE + 0.12 : this.EYE) + (v.bob || 0);
+      c.position.set(v.me.x, ey, v.me.y);
       c.rotation.set(v.pitch, -v.yaw - Math.PI / 2, 0);
-      this.lamp.position.set(v.me.x + Math.cos(v.yaw) * 0.3, this.EYE + 0.2, v.me.y + Math.sin(v.yaw) * 0.3);
-      this.lamp.distance = v.st === 1 ? 8 : 6.5;
+      fx = v.me.x; fz = v.me.y;
     } else {
       var f = v.focus, ang = v.yaw;
-      var cx = f.x - Math.cos(ang) * 2.2, cz = f.y - Math.sin(ang) * 2.2;
-      c.position.set(cx, 2.4, cz); c.lookAt(f.x, 0.4, f.y);
-      this.lamp.position.set(f.x, 1.2, f.y); this.lamp.distance = 8;
+      c.position.set(f.x - Math.cos(ang) * 2.2, 2.4, f.y - Math.sin(ang) * 2.2); c.lookAt(f.x, 0.4, f.y);
+      fx = f.x; fz = f.y;
     }
-    this.scene.fog.density = v.st === 1 || v.tps ? 0.13 : 0.2;
+    var dir = new T.Vector3(); c.getWorldDirection(dir);
+    this.spot.position.set(c.position.x + dir.x * 0.05, c.position.y - 0.06, c.position.z + dir.z * 0.05);
+    this.spot.target.position.set(c.position.x + dir.x * 4, c.position.y + dir.y * 4 - 0.15, c.position.z + dir.z * 4);
+    this.lamp.position.set(fx, this.EYE + 0.25, fz);
+    // Мангас ойртоход гэрэл анивчиж, хамгийн хэцүү түвшинд бүр унтарна
+    var mdd = Math.sqrt(Math.pow(md.x - fx, 2) + Math.pow(md.y - fz, 2));
+    if (D.scare > 0 && mdd < 7 && sn.ph === 'run') {
+      var near = 1 - mdd / 7;
+      if (Math.random() < v.dt * (3 + near * 14) * D.scare) {
+        this.flkT = Math.random() < near * D.scare ? (mdd < 2.8 && D.scare > 0.6 && Math.random() < 0.5 ? 0 : 0.2) : 1;
+      }
+    } else this.flkT = 1;
+    this.flk += (this.flkT - this.flk) * Math.min(1, v.dt * 25);
+    var ghostBoost = v.st === 1 || v.tps ? 1.3 : 1;
+    this.spot.intensity = 9 * this.flk * ghostBoost; this.lamp.intensity = (v.st === 1 ? 2 : 1.3) * (0.35 + this.flk * 0.65);
+    this.scene.fog.density = this.fogBase * (v.st === 1 || v.tps ? 0.7 : 1);
     this.r.render(this.scene, c);
   }
 };
