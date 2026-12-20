@@ -2,7 +2,7 @@
 var Snd = {
   ctx: null, master: null, musicG: null, sfxG: null,
   music: true, sfx: true, vol: 0.7,
-  track: null, timer: null, step: 0, danger: 0, scare: 0.35,
+  track: null, timer: null, step: 0, danger: 0, scare: 0.35, chase: false, amb: null,
   unlock: function () {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     var AC = window.AudioContext || window.webkitAudioContext;
@@ -65,15 +65,25 @@ var Snd = {
         [466, 659, 698, 988].forEach(function (f, i) { s.tone(f, 1.1, 'sawtooth', 0.05 + s.scare * 0.05, i * 0.015, null, f * 0.97); });
         s.noise(0.5, 0.12 + s.scare * 0.15, 3000, 0, 0.7); break;
       case 'scream':
-        s.noise(1.2, 0.9, 900, 0, 0.5); s.noise(0.9, 0.6, 2600, 0.05, 1.5);
-        s.tone(320, 1.1, 'sawtooth', 0.4, 0, null, 70); s.tone(470, 0.9, 'square', 0.18, 0.02, null, 110); s.tone(45, 1.2, 'sine', 0.6); break;
+        if (s.master) { var tm = s.ctx.currentTime; s.master.gain.cancelScheduledValues(tm); s.master.gain.setValueAtTime(0.0001, tm); s.master.gain.linearRampToValueAtTime(s.vol * 1.4, tm + 0.12); s.master.gain.setTargetAtTime(s.vol, tm + 1.3, 0.3); }
+        s.noise(1.4, 1, 900, 0.12, 0.5); s.noise(1.1, 0.7, 2600, 0.15, 1.5); s.noise(0.6, 0.6, 180, 0.12, 0.7);
+        s.tone(320, 1.2, 'sawtooth', 0.45, 0.12, null, 70); s.tone(470, 1, 'square', 0.2, 0.13, null, 110); s.tone(1250, 0.7, 'sawtooth', 0.12, 0.12, null, 900); s.tone(45, 1.4, 'sine', 0.7, 0.12); break;
       case 'creak': s.tone(180 + Math.random() * 120, 0.9, 'sawtooth', 0.025, 0, null, 120 + Math.random() * 60); s.noise(0.6, 0.03, 500, 0.1, 6); break;
+      case 'whisper': s.whisper(); break;
+      case 'howl':
+        var hc = s.ctx, ht = hc.currentTime, ho = hc.createOscillator(), hv = hc.createOscillator(), hvg = hc.createGain(), hl = hc.createBiquadFilter(), hg = hc.createGain();
+        ho.type = 'sawtooth'; ho.frequency.setValueAtTime(260, ht); ho.frequency.linearRampToValueAtTime(330, ht + 0.8); ho.frequency.linearRampToValueAtTime(170, ht + 2.8);
+        hv.frequency.value = 5.5; hvg.gain.value = 9; hv.connect(hvg); hvg.connect(ho.frequency);
+        hl.type = 'lowpass'; hl.frequency.value = 700;
+        hg.gain.setValueAtTime(0.0001, ht); hg.gain.exponentialRampToValueAtTime(0.06 * s.scare, ht + 0.6); hg.gain.exponentialRampToValueAtTime(0.0001, ht + 3);
+        ho.connect(hl); hl.connect(hg); hg.connect(s.sfxG); ho.start(ht); hv.start(ht); ho.stop(ht + 3.1); hv.stop(ht + 3.1); break;
       case 'heart': s.tone(60, 0.12, 'sine', 0.5); s.tone(55, 0.12, 'sine', 0.4, 0.16); break;
     }
   },
   /* Хөгжим: lobby — тайван пентатоник, play — бүдүүн дуу + зүрхний цохилт, end */
   play: function (track, force) {
     if (this.track === track && !force) return;
+    if (track !== 'play') { this.ambStop(); this.chase = false; }
     this.track = track; this.step = 0;
     clearInterval(this.timer); this.timer = null;
     if (!this.ctx) return;
@@ -89,7 +99,15 @@ var Snd = {
         s.step++;
       }, 380);
     } else if (track === 'play') {
+      if (this.scare > 0.2) this.ambStart();
       this.timer = setInterval(function () {
+        if (s.scare > 0.2 && !s.amb) s.ambStart();
+        if (Math.random() < 0.012 * s.scare) s.whisper();
+        if (Math.random() < 0.004 * s.scare) s.fx('howl');
+        if (s.chase && s.scare > 0.2) {
+          s.tone(55, 0.18, 'sawtooth', 0.12, 0, s.musicG); s.tone(55, 0.18, 'sawtooth', 0.1, 0.165, s.musicG);
+          if (s.step % 4 === 0) { s.tone(1244, 0.6, 'square', 0.025, 0, s.musicG, 1210); s.tone(1318, 0.6, 'square', 0.025, 0, s.musicG, 1290); }
+        }
         if (s.step % 8 === 0) s.tone(73.4, 2.6, 'sawtooth', 0.07, 0, s.musicG);
         if (s.step % 8 === 0) s.tone(110, 2.6, 'sine', 0.12, 0, s.musicG);
         if (Math.random() < 0.18 * (1 - s.scare)) s.tone(penta[Math.floor(Math.random() * 4) + 3], 0.9, 'sine', 0.06, 0, s.musicG);
@@ -102,6 +120,44 @@ var Snd = {
     } else if (track === 'end') {
       // short stinger handled by fx win/lose
     }
+  },
+  /* Шивнээ: формант шүүлттэй шуугиан, санамсаргүй чиглэлээс */
+  whisper: function () {
+    var c = this.ctx, t = c.currentTime, dur = 1 + Math.random() * 1.2;
+    var len = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    var src = c.createBufferSource(); src.buffer = buf;
+    var g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16 * this.scare, t + 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    var trem = c.createOscillator(), tg = c.createGain(); trem.frequency.value = 6 + Math.random() * 6; tg.gain.value = 0.08 * this.scare; trem.connect(tg); tg.connect(g.gain);
+    var pan = c.createStereoPanner ? c.createStereoPanner() : null;
+    var out = g;
+    [650 + Math.random() * 200, 1150 + Math.random() * 300, 2400].forEach(function (f) {
+      var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 9; src.connect(bp); bp.connect(g);
+    });
+    if (pan) { pan.pan.value = Math.random() * 2 - 1; g.connect(pan); out = pan; }
+    out.connect(this.sfxG);
+    src.start(t); trem.start(t); trem.stop(t + dur);
+  },
+  /* Байнгын аймшгийн орчин: бүдүүн гүнгэнэх дуу + салхи */
+  ambStart: function () {
+    if (!this.ctx || this.amb) return;
+    var c = this.ctx, a = this.amb = { nodes: [] }, t = c.currentTime;
+    a.g = c.createGain(); a.g.gain.setValueAtTime(0.0001, t); a.g.gain.exponentialRampToValueAtTime(0.05 + this.scare * 0.5, t + 3); a.g.connect(this.musicG);
+    var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 160; lp.connect(a.g);
+    [41.2, 41.7, 61.7].forEach(function (f, i) { var o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; var og = c.createGain(); og.gain.value = i === 2 ? 0.15 : 0.3; o.connect(og); og.connect(lp); o.start(); a.nodes.push(o); });
+    var len = c.sampleRate * 3, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    var n = c.createBufferSource(); n.buffer = buf; n.loop = true;
+    var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 450; bp.Q.value = 0.7;
+    var lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 0.06; lg.gain.value = 280; lfo.connect(lg); lg.connect(bp.frequency);
+    var wg = c.createGain(); wg.gain.value = 0.35; n.connect(bp); bp.connect(wg); wg.connect(a.g);
+    n.start(); lfo.start(); a.nodes.push(n, lfo);
+  },
+  ambStop: function () {
+    if (!this.amb) return;
+    var a = this.amb, t = this.ctx.currentTime; this.amb = null;
+    a.g.gain.setTargetAtTime(0.0001, t, 0.4);
+    setTimeout(function () { a.nodes.forEach(function (n) { try { n.stop(); } catch (e) { } }); a.g.disconnect(); }, 1500);
   },
   /* Мангасын чиглэлтэй дуу: алхаа, амьсгаа. x — баруун(+)/зүүн(-), z — урд(-)/ард(+) сонсогчоос (тоглогчийн нүднээс) */
   monInit: function () {
@@ -135,6 +191,16 @@ var Snd = {
     m.lp.frequency.setTargetAtTime(o.los ? 5000 : 700, t, 0.15);
     m.g.gain.setTargetAtTime(0.5 + this.scare * 0.9, t, 0.2);
     m.breath.gain.setTargetAtTime(this.scare > 0.2 ? 0.25 + (o.chase ? 0.35 : 0) : 0, t, 0.3);
+    if (t >= (m.nextGrowl || 0)) {
+      m.nextGrowl = t + (o.chase ? 1 + Math.random() : 3 + Math.random() * 4);
+      if (this.scare > 0.2) {
+        var go = c.createOscillator(), gg = c.createGain(), rough = c.createOscillator(), rg = c.createGain(), base = 48 + Math.random() * 25;
+        go.type = 'sawtooth'; go.frequency.setValueAtTime(base, t); go.frequency.linearRampToValueAtTime(base * 0.75, t + 0.9);
+        rough.frequency.value = 28 + Math.random() * 10; rg.gain.value = 0.5; rough.connect(rg); rg.connect(gg.gain);
+        gg.gain.setValueAtTime(0.0001, t); gg.gain.exponentialRampToValueAtTime(0.7 * this.scare, t + 0.12); gg.gain.exponentialRampToValueAtTime(0.0001, t + 1);
+        go.connect(gg); gg.connect(m.lp); go.start(t); rough.start(t); go.stop(t + 1.05); rough.stop(t + 1.05);
+      }
+    }
     if (o.moving && t >= m.nextStep) {
       m.nextStep = t + (o.chase ? 0.27 : 0.5);
       var osc = c.createOscillator(), g = c.createGain();
@@ -143,5 +209,5 @@ var Snd = {
       osc.connect(g); g.connect(m.lp); osc.start(t); osc.stop(t + 0.3);
     }
   },
-  stop: function () { clearInterval(this.timer); this.timer = null; this.track = null; }
+  stop: function () { this.ambStop(); clearInterval(this.timer); this.timer = null; this.track = null; }
 };

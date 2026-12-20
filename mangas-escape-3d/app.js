@@ -136,7 +136,7 @@ var App = {
     $('bOnline').onclick = function () { Snd.fx('click'); self.goOnline(); };
     $('bSolo').onclick = function () { Snd.fx('click'); self.goSolo(); };
     $('bFriends').onclick = function () { Snd.fx('click'); self.goFriends(); };
-    el.querySelectorAll('#hDiff [data-diff]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); Meta.p.settings.diff = +b.dataset.diff; Meta.save(); if (+b.dataset.diff >= 3) self.toast(S.scaryWarn, 'red'); self.renderHome(); }; });
+    el.querySelectorAll('#hDiff [data-diff]').forEach(function (b) { b.onclick = function () { Snd.fx('click'); Meta.p.settings.diff = +b.dataset.diff; Meta.save(); if (+b.dataset.diff >= 1) self.toast(S.scaryWarn, 'red'); self.renderHome(); }; });
     this.bindGo(el); this.paintAvatars(el);
     Snd.play('lobby');
   },
@@ -772,7 +772,8 @@ var App = {
       Snd.monUpdate({ x: adx * -sy + ady * cy, z: -(adx * cy + ady * sy), los: los, chase: sn.m[2] === 2, moving: !sn.m[4] && (Math.abs(mmx) + Math.abs(mmy) > 0.001 || sn.m[2] > 0) });
       if (sn.m[2] === 2 && this.lastMonSt !== 2 && los && D.scare > 0.3 && st === 0 && Math.hypot(adx, ady) < 9) { Snd.fx('sting'); this.vibrate(60); }
       this.lastMonSt = sn.m[2];
-    } else Snd.monUpdate(null);
+      Snd.chase = sn.ph === 'run' && sn.m[2] === 2 && st === 0 && Math.hypot(adx, ady) < 11;
+    } else { Snd.monUpdate(null); Snd.chase = false; }
     this.flashes = this.flashes.filter(function (fl) { return fl.until > now; });
     this.pings = this.pings.filter(function (p) { return p.until > now; });
     R3D.render({
@@ -826,7 +827,23 @@ var App = {
     }
     var ctx = c.getContext('2d');
     ctx.clearRect(0, 0, px, px);
-    if (mode === 1 && me) {
+    if (mode === 2) {
+      // Зөвхөн явж үзсэн газраа харуулна
+      if (this.expSeed !== w.seed || !this.expC || this.expC.width !== px) {
+        this.expSeed = w.seed; this.exp = new Uint8Array(w.W * w.H);
+        this.expC = document.createElement('canvas'); this.expC.width = this.expC.height = px;
+        var ec = this.expC.getContext('2d'); ec.fillStyle = 'rgba(8,10,24,0.95)'; ec.fillRect(0, 0, px, px);
+      }
+      if (me) {
+        var e2 = this.expC.getContext('2d'), mx = Math.floor(me.x), my = Math.floor(me.y);
+        for (var yy = my - 2; yy <= my + 2; yy++) for (var xx = mx - 2; xx <= mx + 2; xx++) {
+          if (xx < 0 || yy < 0 || xx >= w.W || yy >= w.H || this.exp[yy * w.W + xx]) continue;
+          if ((xx - mx) * (xx - mx) + (yy - my) * (yy - my) > 5) continue;
+          this.exp[yy * w.W + xx] = 1; e2.clearRect(Math.floor(xx * s), Math.floor(yy * s), Math.ceil(s) + 1, Math.ceil(s) + 1);
+        }
+      }
+      ctx.drawImage(this.miniBase, 0, 0); ctx.drawImage(this.expC, 0, 0);
+    } else if (mode === 1 && me) {
       // Ойр орчмыг л харуулна
       ctx.save(); ctx.fillStyle = 'rgba(8,10,24,0.9)'; ctx.fillRect(0, 0, px, px);
       ctx.beginPath(); ctx.arc(me.x * s, me.y * s, s * 4.5, 0, 7); ctx.clip();
