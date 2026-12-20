@@ -10,7 +10,9 @@ var R3D = {
     t1: { bg: '#03060c', wall: '#8fa3b8', pat: 'ice', patC: 'rgba(40,80,130,0.55)', hsl: [0.58, 0.22, 0.62], floor: [205, 15, 12, 6, 20, 6], fpat: 'stone', plaza: [210, 20, 40], ceil: '#3a4a5a', bush: ['#4a5a6a', '#33414f', '#26323d'], dust: '#ffffff', fall: 1, lant: '#7fc8ff', hemi: '#506a88' },
     t2: { bg: '#050203', wall: '#7a3a28', pat: 'temple', patC: 'rgba(220,170,50,0.7)', hsl: [0.02, 0.45, 0.48], floor: [25, 10, 8, 6, 16, 6], fpat: 'stone', plaza: [35, 20, 32], ceil: '#2a140c', bush: ['#5a3a22', '#4a2e1a', '#3a2214'], dust: '#d8c8a8', fall: 0, lant: '#ffb84a', hemi: '#665040' },
     t3: { bg: '#050403', wall: '#8a7458', pat: 'brick', patC: 'rgba(40,25,12,0.6)', hsl: [0.08, 0.3, 0.5], floor: [30, 8, 14, 8, 17, 6], fpat: 'stone', plaza: [30, 15, 30], ceil: '#2e2620', bush: ['#4a3a28', '#3a2c1e', '#2c2016'], dust: '#c8b090', fall: 0, lant: '#ffa040', hemi: '#605040' },
-    t4: { bg: '#060102', wall: '#6a1a1e', pat: 'paper', patC: 'rgba(25,0,2,0.55)', hsl: [0.99, 0.5, 0.42], floor: [22, 6, 35, 10, 14, 5], fpat: 'wood', plaza: [10, 25, 22], ceil: '#2a1012', bush: ['#3a2216', '#2c180f', '#20110a'], dust: '#a01818', fall: 0, lant: '#ff5a3a', hemi: '#603040' }
+    t4: { bg: '#060102', wall: '#6a1a1e', pat: 'paper', patC: 'rgba(25,0,2,0.55)', hsl: [0.99, 0.5, 0.42], floor: [22, 6, 35, 10, 14, 5], fpat: 'wood', plaza: [10, 25, 22], ceil: '#2a1012', bush: ['#3a2216', '#2c180f', '#20110a'], dust: '#a01818', fall: 0, lant: '#ff5a3a', hemi: '#603040' },
+    t5: { bg: '#030304', wall: '#b8ae94', pat: 'school', patC: 'rgba(38,78,64,0.95)', hsl: [0.12, 0.15, 0.6], floor: [35, 8, 10, 5, 22, 6], fpat: 'tile', plaza: [200, 10, 30], ceil: '#3a3a34', bush: ['#3a6050', '#2c4a3e', '#20372f'], dust: '#d8d0b8', fall: 0, lant: '#e8f0ff', hemi: '#4a5048' },
+    t6: { bg: '#010203', wall: '#1f3b1c', pat: 'hedge', patC: 'rgba(8,22,8,0.85)', hsl: [0.3, 0.35, 0.3], floor: [95, 15, 25, 10, 13, 6], fpat: 'grass', plaza: [35, 25, 30], ceil: '#020407', bush: ['#4a3420', '#382614', '#281a0c'], dust: '#a8702a', fall: 1, lant: '#ffcf70', hemi: '#203040' }
   },
 
 
@@ -233,6 +235,20 @@ var R3D = {
       for (i = 0; i < 12; i++) { x.fillStyle = 'rgba(60,60,45,0.35)'; x.beginPath(); x.ellipse(r() * S, r() * 55, 3 + r() * 9, 2 + r() * 5, r() * 3, 0, 7); x.fill(); }
       // цустай гарын мөр
       if (r() < 0.9) { var hx2 = 30 + r() * 60, hy2 = 50 + r() * 30; x.fillStyle = 'rgba(90,6,6,0.75)'; x.beginPath(); x.ellipse(hx2, hy2, 7, 9, 0, 0, 7); x.fill(); for (var fq = 0; fq < 4; fq++) { x.fillRect(hx2 - 7 + fq * 4.5, hy2 - 22, 3, 14); } x.fillRect(hx2 + 6, hy2 - 6, 8, 3); for (fq = 0; fq < 3; fq++) x.fillRect(hx2 - 4 + fq * 5, hy2 + 6, 2, 18 + r() * 30); }
+    } else if (TH.pat === 'school') {
+      // доод хэсэгт ногоон шүүгээ, дээд хэсэгт хүүхдийн зураг
+      x.fillStyle = TH.patC; x.fillRect(0, 46, S, S - 46);
+      x.strokeStyle = 'rgba(0,0,0,0.55)'; x.lineWidth = 2;
+      for (i = 0; i < 4; i++) { x.strokeRect(i * 32 + 2, 48, 28, 78); for (var lv = 0; lv < 4; lv++) { x.beginPath(); x.moveTo(i * 32 + 8, 54 + lv * 4); x.lineTo(i * 32 + 24, 54 + lv * 4); x.stroke(); } x.fillStyle = '#8a8a80'; x.fillRect(i * 32 + 24, 86, 3, 8); x.fillStyle = TH.patC; }
+      if (r() < 0.5) { x.fillStyle = 'rgba(10,10,10,0.85)'; x.fillRect(Math.floor(r() * 4) * 32 + 3, 49, 27, 76); }
+      x.lineWidth = 2; for (i = 0; i < 2; i++) { var kx = 18 + i * 60 + r() * 20, ky = 12 + r() * 10; x.strokeStyle = r() < 0.6 ? 'rgba(150,10,10,0.85)' : 'rgba(20,20,60,0.8)'; x.beginPath(); x.arc(kx, ky, 4, 0, 7); x.moveTo(kx, ky + 4); x.lineTo(kx, ky + 16); x.moveTo(kx - 6, ky + 8); x.lineTo(kx + 6, ky + 8); x.moveTo(kx, ky + 16); x.lineTo(kx - 5, ky + 24); x.moveTo(kx, ky + 16); x.lineTo(kx + 5, ky + 24); x.stroke(); }
+      x.fillStyle = 'rgba(90,6,6,0.8)'; for (i = 0; i < 2; i++) x.fillRect(r() * S, 30 + r() * 10, 2, 14 + r() * 26);
+    } else if (TH.pat === 'hedge') {
+      // бутан хашаа: навчны бөөгнөрөл, доод талд төмөр хашаа
+      for (i = 0; i < 260; i++) { var lx = r() * S, ly = r() * S, lr = 3 + r() * 6; x.fillStyle = r() < 0.5 ? TH.patC : 'rgba(' + (40 + r() * 30 | 0) + ',' + (70 + r() * 40 | 0) + ',' + (30 + r() * 20 | 0) + ',0.6)'; x.beginPath(); x.arc(lx, ly, lr, 0, 7); x.fill(); }
+      x.strokeStyle = 'rgba(60,60,60,0.9)'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, 92); x.lineTo(S, 92); x.moveTo(0, 124); x.lineTo(S, 124); x.stroke();
+      x.lineWidth = 1; for (i = 0; i < S; i += 8) { x.beginPath(); x.moveTo(i, 92); x.lineTo(i + 8, 124); x.moveTo(i + 8, 92); x.lineTo(i, 124); x.stroke(); }
+      x.fillStyle = 'rgba(255,210,60,0.25)'; if (r() < 0.6) { x.beginPath(); x.arc(20 + r() * 88, 30 + r() * 40, 5, 0, 7); x.fill(); }
     } else if (TH.pat === 'paper') {
       // улаан ханын цаас, хар хээ, модон доод хавтан
       x.fillStyle = TH.patC;

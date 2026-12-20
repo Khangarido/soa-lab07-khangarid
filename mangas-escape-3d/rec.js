@@ -3,7 +3,7 @@ var JumpRec = {
   rec: null, chunks: [], clip: null, keep: false, armedAt: 0, comp: null, stopT: 0, t0: 0,
   ok: function () { return !!(window.MediaRecorder && HTMLCanvasElement.prototype.captureStream); },
   mime: function () {
-    var c = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
+    var c = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']; // mp4 нэгдүгээрт: iPhone Photos/лент webm-г муу хүлээж авдаг
     for (var i = 0; i < c.length; i++) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(c[i])) return c[i];
     return '';
   },
@@ -89,15 +89,18 @@ var JumpRec = {
       var k = Math.min(1, (Date.now() - this.t0 - 1780) / 180);
       x.fillStyle = 'rgba(0,0,0,' + (0.94 * k) + ')'; x.fillRect(0, 0, W, H);
       x.globalAlpha = k; x.textAlign = 'center'; x.shadowColor = '#f00'; x.shadowBlur = 24;
-      x.font = '900 ' + Math.round(H * 0.15) + 'px Rubik, Impact, sans-serif'; x.fillStyle = '#e0101e';
+      var FS = Math.min(H, W * 1.25); x.font = '900 ' + Math.round(FS * 0.15) + 'px Rubik, Impact, sans-serif'; x.fillStyle = '#e0101e';
+      var f1 = Math.round(FS * 0.15), m1 = x.measureText(S.recEnd1).width; if (m1 > W * 0.9) { f1 = Math.floor(f1 * W * 0.9 / m1); x.font = '900 ' + f1 + 'px Rubik, Impact, sans-serif'; }
       x.fillText(S.recEnd1, W / 2 + (Math.random() - 0.5) * 6, H * 0.47);
-      x.shadowBlur = 0; x.font = '700 ' + Math.round(H * 0.055) + 'px Rubik, sans-serif'; x.fillStyle = '#fff';
+      x.shadowBlur = 0; x.font = '700 ' + Math.round(FS * 0.055) + 'px Rubik, sans-serif'; x.fillStyle = '#fff'; var m2 = x.measureText(S.recEnd2).width; if (m2 > W * 0.9) x.font = '700 ' + Math.floor(FS * 0.055 * W * 0.9 / m2) + 'px Rubik, sans-serif';
       x.fillText(S.recEnd2, W / 2, H * 0.6); x.globalAlpha = 1;
     }
     if (this.t0 && !this.peak && Date.now() - this.t0 > 420) { try { this.peak = c.toDataURL('image/jpeg', 0.85); } catch (er) { } }
     // усан тэмдэг
+    if (!this.noMark) {
     x.font = '900 ' + Math.round(H * 0.075) + 'px Rubik, Impact, sans-serif'; x.textAlign = 'right'; x.fillStyle = '#d3101f'; x.shadowColor = '#f00'; x.shadowBlur = 12;
     x.fillText('TIIREN', W - H * 0.04, H - H * 0.07); x.shadowBlur = 0;
     x.font = '700 ' + Math.round(H * 0.032) + 'px Rubik, sans-serif'; x.fillStyle = 'rgba(255,255,255,0.8)'; x.fillText(S.recTag, W - H * 0.04, H - H * 0.03);
+    }
   }
 };

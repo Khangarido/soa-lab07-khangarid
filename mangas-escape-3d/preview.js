@@ -1,3 +1,4 @@
+var PV_BG = '#6a6a70'; // саарал дэвсгэр: хар хувцас ялгарна
 /* Дэлгүүр ба Цомгийн 3D урьдчилан харагдац: жижиг зураг (thumbnail) болон эргэдэг том харагдац */
 var Preview = {
   r: null, cache: {}, queue: [], busy: false, view: null,
@@ -25,7 +26,7 @@ var Preview = {
       look = typeof id === 'object' ? id : Object.assign({}, Meta.p.look, { suit: id });
       obj = R3D.makeKid(look); obj.userData.shadow.visible = true; var KU = obj.userData; KU.beam.visible = false; KU.arms[1].rotation.x = -0.7; KU.arms[1].userData.el.rotation.x = -0.5; KU.flash.rotation.x = 1.2; KU.head.rotation.y = 0.25;
       if (obj.userData.pet) obj.userData.pet.position.set(0.32, 0, 0.05);
-      obj.rotation.y = 0.5; cam.position.set(0, 0.62, 1.75); cam.lookAt(0, 0.5, 0); sc.background = new T.Color('#0b0608');
+      obj.rotation.y = 0.5; cam.position.set(0, 0.62, 1.75); cam.lookAt(0, 0.5, 0); sc.background = new T.Color(PV_BG);
     } else if (kind === 'face') {
       obj = R3D.makeKid(id); obj.userData.beam.visible = false; if (obj.userData.pet) obj.userData.pet.visible = false;
       obj.rotation.y = 0.35; cam.position.set(0, 0.92, 0.42); cam.lookAt(0, 0.87, 0);
@@ -33,7 +34,7 @@ var Preview = {
     } else if (kind === 'pet') {
       obj = id === 'p0' ? new T.Group() : R3D.makePet(id);
       var high = id === 'p4' || id === 'p5';
-      obj.rotation.y = 0.7; cam.position.set(0, high ? 0.6 : 0.32, 0.85); cam.lookAt(0, high ? 0.5 : 0.15, 0);
+      obj.rotation.y = 0.7; cam.position.set(0, high ? 0.6 : 0.32, 0.85); cam.lookAt(0, high ? 0.5 : 0.15, 0); sc.background = new T.Color(PV_BG);
     } else if (kind === 'mon') {
       obj = R3D.makeMonster(id); obj.userData.light.intensity = 1.4;
       var U = obj.userData;
@@ -43,7 +44,7 @@ var Preview = {
       obj.rotation.y = 0.45; obj.updateMatrixWorld(true);
       var bb = new T.Box3().setFromObject(obj), hgt = Math.max(1.4, bb.max.y);
       cam.position.set(0, hgt * 0.55, hgt * 1.75); cam.lookAt(0, hgt * 0.47, 0);
-      sc.background = new T.Color('#0b0710');
+      sc.background = new T.Color(PV_BG);
     } else if (kind === 'map') {
       obj = this.diorama(id, sc);
       cam.position.set(0.5, 0.85, 2.6); cam.lookAt(0.5, 0.75, -1);
@@ -124,7 +125,7 @@ var Preview = {
     var r = this.r, old = new THREE.Vector2(); r.getSize(old); var pr = r.getPixelRatio(), asp = this.cam.aspect, url = null;
     try {
       r.setPixelRatio(1); r.setSize(size, size, false); this.cam.aspect = 1; this.cam.updateProjectionMatrix();
-      var o = this.scene(kind, id); r.render(o.sc, this.cam); url = this.cv.toDataURL('image/png'); this.free(o.sc);
+      var o = this.scene(kind, id); if (kind !== 'map') o.sc.background = new THREE.Color('#0b0608'); r.render(o.sc, this.cam); url = this.cv.toDataURL('image/png'); this.free(o.sc);
     } catch (e) { console.warn(e); }
     r.setPixelRatio(pr); r.setSize(old.x, old.y, false); this.cam.aspect = asp; this.cam.updateProjectionMatrix();
     return url;

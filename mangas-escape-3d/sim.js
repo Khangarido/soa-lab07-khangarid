@@ -23,7 +23,7 @@ function Sim(world, seats, rngState, monSeat) {
   this.nextItemId = 100;
   this.off = 0; this.go = 0;
   this.mon = { x: world.monSpawn.x, y: world.monSpawn.y, d: 0, st: 0, path: null, pi: 0, repath: 0, target: -1, pause: 0, last: null, search: 0, noise: null, stun: 0, lunge: 0, lcd: 0, lastIn: 0, catches: 0 };
-  this.tl = this.D.time * 60000; this.intro = INTRO_MS; this.ph = 'intro';
+  this.tl = Math.round(this.D.time * 60000 * Math.max(1, world.W / 21)); this.intro = INTRO_MS; this.ph = 'intro';
   this.evId = 0; this.events = []; this.res = null;
 }
 

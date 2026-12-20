@@ -424,11 +424,11 @@ html, body { background: #000; }
 .item.locked .thumb3d, .item.locked canvas { filter: brightness(.55) saturate(.7); }
 .item.locked::after { content: '🔒'; position: absolute; top: 6px; right: 8px; font-size: 14px; opacity: .8; }
 .item .ds { font-size: 11.5px; color: var(--muted); line-height: 1.25; min-height: 28px; }
-.thumb3d { width: 100%; max-width: 130px; aspect-ratio: 1; border-radius: 3px; background: #050101; object-fit: cover; border: 1px solid #2a0a0d; }
+.thumb3d { width: 100%; max-width: 130px; aspect-ratio: 1; border-radius: 3px; background: #6a6a70; object-fit: cover; border: 1px solid #2a0a0d; }
 .snd-ic { width: 92px; height: 92px; display: flex; align-items: center; justify-content: center; font-size: 42px; border-radius: 50%; background: radial-gradient(#3a0a0e, #000); border: 1px solid #7a0610; cursor: pointer; box-shadow: 0 0 18px rgba(255,0,20,.3); }
 .snd-big { font-size: 90px; text-align: center; padding: 30px; animation: pulse 0.6s infinite alternate; filter: drop-shadow(0 0 20px red); }
 @keyframes pulse { to { transform: scale(1.1); } }
-.vhold { margin: 10px auto; display: flex; justify-content: center; min-height: 180px; background: #030101; border: 1px solid #2a0a0d; border-radius: 3px; overflow: hidden; }
+.vhold { margin: 10px auto; display: flex; justify-content: center; min-height: 180px; background: #6a6a70; border: 1px solid #2a0a0d; border-radius: 3px; overflow: hidden; }
 .galh { color: #e33; text-transform: uppercase; letter-spacing: 2px; border-bottom: 1px solid #3a0a0e; padding-bottom: 6px; margin: 20px 0 10px; }
 .gender-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0 12px; }
 .gender-row button { flex: 1; min-height: 44px; background: #120607; color: var(--text); border: 1px solid #3a0a0e; border-radius: 3px; font-weight: 800; font-size: 15px; cursor: pointer; }
@@ -658,3 +658,8 @@ body.jumping #hudTop, body.jumping #hudMsg, body.jumping #hudRight, body.jumping
 .gp { margin-top: 4px; padding: 4px 10px; border-radius: 999px; background: linear-gradient(#c8101e, #6a0008); font-weight: 900; font-size: 13px; }
 .gtag { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-style: normal; font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: #d8b04a; color: #1a0a00; }
 .shareimg { display: block; width: auto; max-width: 100%; max-height: 48vh; margin: 6px auto 0; border-radius: 10px; border: 1px solid #5a0008; }
+
+.capbox { margin: 8px 0 4px; padding: 8px 10px; border: 1px solid #3a0a10; border-radius: 10px; background: rgba(20,0,4,.6); text-align: left; display: flex; flex-direction: column; gap: 6px; }
+.caplb { font-size: 10px; letter-spacing: .08em; color: #b06a70; text-transform: uppercase; }
+.captx { font-size: 14px; line-height: 1.35; color: #f3e6e6; }
+.capbox .btn { align-self: flex-end; }

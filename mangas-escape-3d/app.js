@@ -1149,6 +1149,7 @@ var App = {
   /* ---------- Jumpscare клип хуваалцах ---------- */
   onClipReady: function () {
     var self = this, b = $('clipFab');
+    try { this.clipDataUrl().catch(function () { }); } catch (e) { } // товч дарахад шууд бэлэн байлгана
     if (b) { b.textContent = S.shareScare; b.classList.add('on'); b.onclick = function () { self.shareClip(); }; }
     if ($('endOv').classList.contains('on') && !$('eClip')) {
       var r = $('endOv').querySelector('.results');
@@ -1165,7 +1166,19 @@ var App = {
     var c = JumpRec.clip; if (c.dataUrl) return Promise.resolve(c.dataUrl);
     return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { c.dataUrl = String(fr.result); res(c.dataUrl); }; fr.onerror = rej; fr.readAsDataURL(new Blob([c.blob], { type: c.type.split(';')[0] })); });
   },
-  shareErr: function (e) { if (e && e.code === 'CANCELLED') return; this.toast(e && e.code === 'RATE_LIMITED' ? S.tryLater : S.shareFail, 'red'); },
+  /* Бэлэн текст: санамсаргүй сонгоод 🔄-оор солино */
+  capBox: function (list, vars) {
+    var self = this; this.capList = (list || []).map(function (t) { return fmt(t, vars || {}); }); this.capI = Math.floor(Math.random() * this.capList.length);
+    return '<div class="capbox"><span class="caplb">' + S.capLabel + '</span><div class="captx" id="capTx">' + esc(this.capList[this.capI] || '') + '</div><button class="btn small ghost" id="capNext">🔄 ' + S.capNext + '</button></div>';
+  },
+  wireCap: function () { var self = this; if ($('capNext')) $('capNext').onclick = function () { Snd.fx('click'); self.capI = (self.capI + 1) % self.capList.length; $('capTx').textContent = self.capList[self.capI]; }; },
+  capText: function (def) { return (this.capList && this.capList[this.capI]) || def; },
+  shareErr: function (e) {
+    var code = e && (e.code || e.name); if (code === 'CANCELLED') return;
+    try { console.warn('share error', e); } catch (x) { }
+    var m = { RATE_LIMITED: S.tryLater, NOT_AUTHENTICATED: S.shareNeedLogin, PERMISSION_DENIED: S.shareDenied, UNSUPPORTED: S.shareUnsupported }[code];
+    this.toast(m || (S.shareFail + (code ? ' (' + code + ')' : '')), 'red');
+  },
   shareClip: function () {
     var self = this, c = JumpRec.clip; if (!c) return;
     var canFeedV = this.can('canShareToFeed', 'videoUpload'), canFeedI = !canFeedV && this.can('canShareToFeed', 'image') && c.peak, canStory = this.can('canShareToUsionsStory') && c.peak;
@@ -1174,27 +1187,28 @@ var App = {
     if (canStory) btns += '<button class="btn red" id="cStory">' + S.shareStory + '</button>';
     btns += '<button class="btn" id="cScare">' + S.scareFriend + '</button><button class="btn" id="cShare">' + S.shareOut + '</button><button class="btn" id="cSave">' + S.saveClip + '</button><button class="btn ghost" id="cClose">' + S.close + '</button>';
     this.modal('<h3 class="noico">' + S.shareScareT + '</h3><video class="clipvid" src="' + c.url + '" autoplay loop playsinline muted controls></video>' +
-      '<div class="muted" style="margin:8px 0">' + S.shareScareSub + '</div><div class="clip-acts">' + btns + '</div><div class="muted" id="cStat" style="margin-top:6px"></div>');
+      '<div class="muted" style="margin:8px 0">' + S.shareScareSub + '</div>' + this.capBox(S.scareCaps) + '<div class="clip-acts">' + btns + '</div><div class="muted" id="cStat" style="margin-top:6px"></div>');
     var stat = function (t) { var el = $('cStat'); if (el) el.textContent = t || ''; };
-    $('cClose').onclick = function () { self.closeModal(); };
+    $('cClose').onclick = function () { self.closeModal(); }; this.wireCap();
     if ($('cFeed')) $('cFeed').onclick = function () {
       var b = this; b.disabled = true;
       var done = function () { b.disabled = false; stat(''); };
       var post = canFeedV
         ? (stat(S.uploading), Usion.uploadFeedVideo(self.clipFile(), { requestId: c.reqId || (c.reqId = 'jv-' + Date.now() + '-' + Math.random().toString(36).slice(2)), onProgress: function (p) { if (p && p.total) stat(S.uploading + ' ' + Math.round(p.loaded / p.total * 100) + '%'); } })
-          .then(function (r) { stat(''); return Usion.shareToFeed('video', { text: S.feedText, videoReceipt: r.receipt, path: '/play' }); }))
-        : Usion.shareToFeed('text', { text: S.feedText, image: c.peak, path: '/play' });
+          .then(function (r) { stat(''); return Usion.shareToFeed('video', { text: self.capText(S.feedText), videoReceipt: r.receipt, path: '/play' }); }))
+        : Usion.shareToFeed('text', { text: self.capText(S.feedText), image: c.peak, path: '/play' });
+      if (canFeedV && c.peak && self.can('canShareToFeed', 'image')) post = post.catch(function (e) { if (e && (e.code === 'CANCELLED' || e.code === 'RATE_LIMITED')) throw e; stat(''); return Usion.shareToFeed('text', { text: self.capText(S.feedText), image: c.peak, path: '/play' }); });
       post.then(function () { done(); self.toast(S.posted, 'gold'); Meta.p.stats.scareShares = (Meta.p.stats.scareShares || 0) + 1; Meta.save(); })
         .catch(function (e) { done(); self.shareErr(e); });
     };
     if ($('cStory')) $('cStory').onclick = function () {
-      Usion.shareToUsionsStory({ image: JumpRec.storyImage(), text: S.storyText, path: '/play' })
+      Usion.shareToUsionsStory({ image: JumpRec.storyImage(), text: self.capText(S.storyText).slice(0, 250), path: '/play' })
         .then(function () { self.toast(S.posted, 'gold'); }).catch(function (e) { self.shareErr(e); });
     };
     $('cShare').onclick = function () {
       var f = self.clipFile();
       if (self.embedded && Usion.shareFile) {
-        self.clipDataUrl().then(function (u) { return Usion.shareFile(u, { filename: f.name, mimeType: f.type, title: 'TIIREN', text: S.tauntText }); })
+        (c.dataUrl ? Usion.shareFile(c.dataUrl, { filename: f.name, mimeType: f.type, title: 'TIIREN', text: S.tauntText }) : self.clipDataUrl().then(function (u) { return Usion.shareFile(u, { filename: f.name, mimeType: f.type, title: 'TIIREN', text: S.tauntText }); }))
           .catch(function (e) { self.shareErr(e); });
       } else if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: 'TIIREN', text: S.tauntText }).catch(function () { });
       else $('cSave').onclick();
@@ -1202,8 +1216,13 @@ var App = {
     $('cSave').onclick = function () {
       var f = self.clipFile();
       if (self.embedded && Usion.download) {
-        self.clipDataUrl().then(function (u) { return Usion.download(u, f.name, { destination: 'auto', mimeType: f.type }); })
-          .then(function (r) { if (r && r.success) self.toast(S.clipSaved, 'gold'); }).catch(function (e) { self.shareErr(e); });
+        var isMp4 = /mp4/.test(f.type);
+        var go = function (u) {
+          return Usion.download(u, f.name, { destination: isMp4 ? 'gallery' : 'auto', mimeType: f.type, title: 'TIIREN' })
+            .catch(function (e) { if (e && e.code === 'CANCELLED') throw e; return Usion.download(u, f.name, { destination: 'files', mimeType: f.type, title: 'TIIREN' }); });
+        };
+        (c.dataUrl ? go(c.dataUrl) : self.clipDataUrl().then(go))
+          .then(function (r) { if (r && r.success) self.toast(S.clipSaved, 'gold'); else if (r && !r.cancelled) self.toast(S.shareFail, 'red'); }).catch(function (e) { self.shareErr(e); });
       } else { var a = document.createElement('a'); a.href = c.url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); self.toast(S.clipSaved, 'gold'); }
     };
     $('cScare').onclick = function () {
@@ -1275,19 +1294,20 @@ var App = {
       return c.toDataURL('image/jpeg', 0.9);
     });
   },
-  sharePicture: function (o, text) {
+  sharePicture: function (o, text, caps, vars) {
     var self = this;
     this.makeCard(o, false).then(function (img) {
       if (!img) return;
+      var box = self.capBox(caps || [text], vars);
       var canFeed = self.can('canShareToFeed', 'image'), canStory = self.can('canShareToUsionsStory');
-      self.modal('<h3 class="noico">' + S.shareLookT + '</h3><img class="shareimg" src="' + img + '"><div class="clip-acts" style="margin-top:10px">' +
+      self.modal('<h3 class="noico">' + S.shareLookT + '</h3><img class="shareimg" src="' + img + '">' + box + '<div class="clip-acts" style="margin-top:10px">' +
         (canFeed ? '<button class="btn red" id="pFeed">' + S.shareFeed + '</button>' : '') + (canStory ? '<button class="btn red" id="pStory">' + S.shareStory + '</button>' : '') +
         '<button class="btn" id="pOut">' + S.shareOut + '</button><button class="btn" id="pSave2">' + S.saveClip + '</button><button class="btn ghost" id="pX">' + S.close + '</button></div>');
-      $('pX').onclick = function () { self.closeModal(); };
-      if ($('pFeed')) $('pFeed').onclick = function () { Usion.shareToFeed('text', { text: text, image: img, path: '/play' }).then(function () { self.toast(S.posted, 'gold'); }).catch(function (e) { self.shareErr(e); }); };
-      if ($('pStory')) $('pStory').onclick = function () { self.makeCard(o, true).then(function (tall) { return Usion.shareToUsionsStory({ image: tall, text: text.slice(0, 250), path: '/play' }); }).then(function () { self.toast(S.posted, 'gold'); }).catch(function (e) { self.shareErr(e); }); };
+      $('pX').onclick = function () { self.closeModal(); }; self.wireCap(); var T = function () { return self.capText(text); };
+      if ($('pFeed')) $('pFeed').onclick = function () { Usion.shareToFeed('text', { text: T(), image: img, path: '/play' }).then(function () { self.toast(S.posted, 'gold'); }).catch(function (e) { self.shareErr(e); }); };
+      if ($('pStory')) $('pStory').onclick = function () { self.makeCard(o, true).then(function (tall) { return Usion.shareToUsionsStory({ image: tall, text: T().slice(0, 250), path: '/play' }); }).then(function () { self.toast(S.posted, 'gold'); }).catch(function (e) { self.shareErr(e); }); };
       $('pOut').onclick = function () {
-        if (self.embedded && Usion.shareFile) Usion.shareFile(img, { filename: 'tiiren.jpg', mimeType: 'image/jpeg', title: 'TIIREN', text: text }).catch(function (e) { self.shareErr(e); });
+        if (self.embedded && Usion.shareFile) Usion.shareFile(img, { filename: 'tiiren.jpg', mimeType: 'image/jpeg', title: 'TIIREN', text: T() }).catch(function (e) { self.shareErr(e); });
         else $('pSave2').onclick();
       };
       $('pSave2').onclick = function () {
@@ -1299,12 +1319,12 @@ var App = {
   shareMyLook: function () {
     var p = Meta.p, mon = MONSTERS.filter(function (m) { return m.id === (p.look.mon || 'm0'); })[0] || MONSTERS[0];
     this.sharePicture({ kind: 'kid', id: Object.assign({}, p.look), title: Meta.name(), sub: fmt(S.lookSub, { lvl: p.level, r: p.rating }),
-      side: { kind: 'mon', id: mon.id, label: S.myMonster + ': ' + mon.name } }, S.lookText);
+      side: { kind: 'mon', id: mon.id, label: S.myMonster + ': ' + mon.name } }, S.lookText, S.lookCaps);
   },
   shareItem: function (c, it) {
     var k = c === 'suit' ? this.thumbKind(c, it.id) : c === 'pet' ? ['pet', it.id] : [c, it.id];
     var owned = this.owns(it);
-    this.sharePicture({ kind: k[0], id: k[1], title: it.name, sub: this.catName(c), badge: owned ? S.iOwnIt : '' }, owned ? fmt(S.itemTextOwn, { name: it.name }) : fmt(S.itemText, { name: it.name }));
+    this.sharePicture({ kind: k[0], id: k[1], title: it.name, sub: this.catName(c), badge: owned ? S.iOwnIt : '' }, owned ? fmt(S.itemTextOwn, { name: it.name }) : fmt(S.itemText, { name: it.name }), owned ? S.itemCaps : [S.itemText, 'Энэ {name}-г харсан уу? 😱'], { name: it.name });
   },
 
   /* ---------- Хуудсууд ---------- */
@@ -1340,7 +1360,7 @@ var App = {
         var gsel = '<div class="gender-row"><span>' + S.gender + ':</span><button data-g="m" class="' + (p.look.g !== 'f' ? 'on' : '') + '">👦 ' + S.boy + '</button><button data-g="f" class="' + (p.look.g === 'f' ? 'on' : '') + '">👧 ' + S.girl + '</button></div>';
         var section = function (c) { return '<div class="grid">' + self.catalog(c).list.map(function (it, i) { return self.itemCard(c, it, i); }).join('') + '</div>'; };
         if (gal) body = '<p class="muted" style="margin-top:0">' + S.galleryDesc + '</p>' + gsel + cats.slice(0, 5).map(function (c) { return '<h3 class="galh">' + self.catName(c) + '</h3>' + section(c); }).join('');
-        else body = this.gemShop() + '<p class="muted" style="margin-top:0">' + S.priceNote + '</p>' + (['suit', 'pet', 'hat', 'deel', 'hair', 'hairColor', 'skin', 'acc'].indexOf(this.storeCat) >= 0 ? gsel : '') + section(this.storeCat) +
+        else body = (['suit', 'pet', 'hat', 'deel', 'hair', 'hairColor', 'skin', 'acc'].indexOf(this.storeCat) >= 0 ? gsel : '') + section(this.storeCat) + this.gemShop() +
           '<div class="card" style="margin-top:14px"><div class="row"><div style="flex:1"><b>💎 ' + S.exchange + '</b><div class="muted">' + S.exchangeDesc + '</div></div><button class="btn small" id="sEx">💎 → 🪙</button></div></div>';
         el.innerHTML = this.pageHead(title) + catBar + '<div class="scroll" style="padding-top:0"><div class="wrap">' + body + '</div></div>';
         this.pageWire(el, name);

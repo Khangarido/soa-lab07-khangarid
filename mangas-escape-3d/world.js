@@ -28,7 +28,7 @@ function rngFrom(seed) {
 
 function makeWorld(seed, nPlayers, diff, theme) {
   var rnd = rngFrom(seed), TM = typeof mapOf === 'function' ? mapOf(theme) : { braid: 0.16, size: 0 };
-  var cw = (nPlayers <= 4 ? 10 : 12) + (TM.size || 0);
+  var cw = (nPlayers <= 4 ? 12 : 14) + (TM.size || 0); // v2.4: том газрын зураг
   var W = cw * 2 + 1, H = W;
   var g = new Uint8Array(W * H).fill(T_WALL);
   var idx = function (x, y) { return y * W + x; };
