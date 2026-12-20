@@ -1284,6 +1284,16 @@ var R3D = {
     var mvd = U.lx == null ? 0 : Math.hypot(md.x - U.lx, md.y - U.ly); U.lx = md.x; U.ly = md.y;
     var mMoving = mvd > 0.002;
     mon.position.set(md.x, 0, md.y);
+    // Бөөгийн сүнсний хараа: мангасыг хананы цаанаас улаан гэрлээр харуулна
+    if (!this.xrayS) {
+      var xc = document.createElement('canvas'); xc.width = xc.height = 128; var xg = xc.getContext('2d'), gr = xg.createRadialGradient(64, 64, 4, 64, 64, 62);
+      gr.addColorStop(0, 'rgba(255,60,40,1)'); gr.addColorStop(0.35, 'rgba(255,0,20,0.75)'); gr.addColorStop(1, 'rgba(255,0,0,0)'); xg.fillStyle = gr; xg.fillRect(0, 0, 128, 128);
+      this.xrayS = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(xc), depthTest: false, depthWrite: false, transparent: true, fog: false, blending: T.AdditiveBlending }));
+      this.xrayS.renderOrder = 999;
+    }
+    if (this.xrayS.parent !== this.scene) this.scene.add(this.xrayS);
+    this.xrayS.visible = !!v.xray && !v.amMon;
+    if (this.xrayS.visible) { var xp = 1 + 0.15 * Math.sin(Date.now() / 120); this.xrayS.position.set(md.x, 1.1, md.y); this.xrayS.scale.set(1.5 * xp, 2.3 * xp, 1); }
     // Ойртохдоо тасалдаж "үсэрч" ирнэ: хэдэн агшин зогсоод дараа нь гэнэт ойртсон байна, заримдаа алга болж гарч ирнэ
     var pdist = v.me ? Math.hypot(md.x - v.me.x, md.y - v.me.y) : 99;
     U.blink = (U.blink || 0) - v.dt;

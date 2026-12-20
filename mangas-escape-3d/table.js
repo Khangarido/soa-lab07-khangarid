@@ -145,11 +145,15 @@ Table.prototype.hostLeave = function (from) {
   this.broadcastLobby();
 };
 
+/* Суудлын дүр: тоглогчийнх look.role, ботынх суудлаар */
+function seatRole(x) { var r = x.look && x.look.role; if (x.bot && (!r || x.pure)) r = ['r0', 'r1', 'r2', 'r3'][x.seat % 4]; return r && /^r[0-3]$/.test(r) ? r : 'r0'; }
+
 Table.prototype.syncSeatsToSim = function () {
   if (!this.sim) return;
   var byS = {};
   this.meta.members.forEach(function (x) { byS[x.seat] = x; });
-  this.sim.seats.forEach(function (s) { var x = byS[s.seat]; if (x) { s.id = x.id; s.bot = !!x.bot; s.name = x.name; } });
+  var P = this.sim.P;
+  this.sim.seats.forEach(function (s) { var x = byS[s.seat]; if (x) { s.id = x.id; s.bot = !!x.bot; s.name = x.name; s.role = seatRole(x); if (P[s.seat]) P[s.seat].role = s.role; } });
   // Үдэшлэг: мангас тоглогч гарвал AI мангас үргэлжлүүлнэ, буцаж ирвэл дахин удирдана
   var ms = this.meta.monSeat;
   if (this.meta.party && ms != null && ms >= 0) {
@@ -197,7 +201,7 @@ Table.prototype.buildSim = function (snap, secret) {
   this.world = makeWorld(m.seed, kidCount(m), m.diff, m.map);
   if (!snap) { this.seenEv = {}; this.snap = null; this.prevSnap = null; }
   var ms = m.party && m.monSeat != null ? m.monSeat : -1;
-  var seats = m.members.filter(function (x) { return x.seat !== ms; }).map(function (x) { return { seat: x.seat, id: x.id, name: x.name, bot: !!x.bot }; });
+  var seats = m.members.filter(function (x) { return x.seat !== ms; }).map(function (x) { return { seat: x.seat, id: x.id, name: x.name, bot: !!x.bot, role: seatRole(x) }; });
   this.sim = snap ? Sim.restore(this.world, seats, snap, secret) : new Sim(this.world, seats, null, ms);
   if (snap && ms >= 0) this.sim.monSeat = ms;
   this.syncSeatsToSim();
@@ -321,7 +325,7 @@ Table.prototype.fastTick = function () {
       this.lastM = li0.m; this.lastD = li0.d;
       this.lastIn = now;
       var l = App.localInput;
-      this.sendOthers('in', { s: this.mySeat(), x: r2(l.x), y: r2(l.y), d: r2(l.d), m: l.m ? 1 : 0 });
+      this.sendOthers('in', { s: this.mySeat(), x: r2(l.x), y: r2(l.y), d: r2(l.d), m: l.m === 2 ? 2 : l.m ? 1 : 0 });
     }
   }
 };
@@ -423,6 +427,7 @@ Table.prototype.handle = function (type, d, from) {
         if (am && d.k === 'bell') this.sim.throwBell(am.seat, d.d);
         if (am && d.k === 'lunge' && am.seat === this.sim.monSeat) this.sim.lunge();
         if (am && d.k === 'howl' && am.seat === this.sim.monSeat) this.sim.howl();
+        if (am && d.k === 'skill') this.sim.skill(am.seat);
       }
       break;
     case 'start': if (this.host && from === Net.me) this.startGame(); break;

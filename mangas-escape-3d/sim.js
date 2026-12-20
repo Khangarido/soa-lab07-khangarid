@@ -2,6 +2,9 @@
 var SPD = { run: 3.2, carry: 2.5, ghost: 3.7, patrol: 1.9, invest: 2.4, chase: 2.75, hunt: 3.0 };
 var EAT_PAUSE = 3;
 var INTRO_MS = 3500, ITCH_CD = 5;
+/* Гүйх: хурд × mul, max секунд, секундэд regen сэргэнэ. Гүйгч илүү */
+function sprintOf(role) { return role === 'r0' ? { mul: 1.65, max: 5, regen: 1.3 } : { mul: 1.5, max: 3, regen: 0.75 }; }
+function roleCd(role) { return typeof roleOf === 'function' ? roleOf(role).cd : 25; }
 
 function Sim(world, seats, rngState, monSeat) {
   this.w = world;
@@ -16,7 +19,8 @@ function Sim(world, seats, rngState, monSeat) {
     self.P[s.seat] = {
       x: world.ovoo.x + Math.cos(a) * 0.75, y: world.ovoo.y + Math.sin(a) * 0.75, d: a, m: 0,
       st: 0, car: 0, bells: 1, rev: 0, hide: 0, itch: 0, deaths: 0, hidden: 0, hp: 100, inv: 0,
-      s: { a: 0, r: 0, b: 0, hs: 0, c: 0 }, path: null, pi: 0, think: 0, lastIn: 0
+      s: { a: 0, r: 0, b: 0, hs: 0, c: 0 }, path: null, pi: 0, think: 0, lastIn: 0,
+      role: s.role || 'r0', scd: 6, sta: 3
     };
   });
   this.items = world.items.map(function (it) { return { id: it.id, x: it.x, y: it.y, k: it.k }; });
@@ -55,6 +59,7 @@ Sim.restore = function (world, seats, snap, secret) {
     if (p[6]) { q.s.a = p[6][0]; q.s.r = p[6][1]; q.s.b = p[6][2]; q.s.c = p[6][3]; q.deaths = p[6][3]; }
   });
   (snap.hp || []).forEach(function (h, i) { var s = seats[i]; if (s && sim.P[s.seat]) sim.P[s.seat].hp = h; });
+  (snap.sc || []).forEach(function (c, i) { var s = seats[i]; if (s && sim.P[s.seat]) sim.P[s.seat].scd = c; });
   if (snap.res) sim.res = snap.res;
   return sim;
 };
@@ -71,7 +76,7 @@ Sim.prototype.setInput = function (seat, x, y, d, m, now) {
   if (p.st === 2) return;
   var dx = x - p.x, dy = y - p.y, dist = Math.sqrt(dx * dx + dy * dy);
   var dt = p.lastIn ? Math.min(1, (now - p.lastIn) / 1000) : 0.2;
-  var maxD = (p.st === 1 ? SPD.ghost : SPD.run) * dt * 1.8 + 0.6;
+  var maxD = (p.st === 1 ? SPD.ghost : SPD.run) * (m === 2 ? sprintOf(p.role).mul : 1) * dt * 1.8 + 0.6;
   var rx = x, ry = y;
   if (dist > maxD && dist > 0) { x = p.x + dx / dist * maxD; y = p.y + dy / dist * maxD; }
   if (hitCircle(this.w, x, y, 0.2, this.go)) {
@@ -79,7 +84,7 @@ Sim.prototype.setInput = function (seat, x, y, d, m, now) {
     if (dist < 3 && !hitCircle(this.w, rx, ry, 0.2, this.go)) { x = rx; y = ry; }
     else { p.d = d; return; }
   }
-  p.x = x; p.y = y; p.d = d; p.m = m ? 1 : 0; p.lastIn = now;
+  p.x = x; p.y = y; p.d = d; p.m = m === 2 ? 2 : m ? 1 : 0; p.lastIn = now;
 };
 
 /* Тоглогч-мангасын хөдөлгөөн (хост хурдыг шалгана, ариун газарт оруулахгүй) */
@@ -123,6 +128,28 @@ Sim.prototype.throwBell = function (seat, d) {
   this.ev(['bell', r2(x), r2(y), seat]);
 };
 
+/* Дүрийн чадвар (хост шалгана) */
+Sim.prototype.skill = function (seat) {
+  var p = this.P[seat], m = this.mon, w = this.w, self = this;
+  if (!p || p.st !== 0 || this.ph !== 'run' || p.scd > 0) return false;
+  if (p.role === 'r2') {
+    var dx = m.x - p.x, dy = m.y - p.y, d = Math.sqrt(dx * dx + dy * dy);
+    if (d > 1.9) { this.ev(['smiss', seat]); return false; }
+    var o = { x: m.x, y: m.y }, l = d || 1;
+    moveCircle(w, o, dx / l * 1.4, dy / l * 1.4, 0.3, false);
+    if (!inSafe(w, o.x, o.y)) { m.x = o.x; m.y = o.y; }
+    if (this.monSeat >= 0) { m.stun = 2.2; m.lunge = 0; m.pause = Math.max(m.pause, 1.2); }
+    else { m.pause = Math.max(m.pause, 2.2); m.st = 0; m.target = -1; m.path = null; }
+    p.inv = Math.max(p.inv, 1);
+  } else if (p.role === 'r1') {
+    var heal = 100 / (this.D.hearts || 3);
+    this.seats.forEach(function (s) { var q = self.P[s.seat]; if (q.st === 0 && Math.abs(q.x - p.x) < 2 && Math.abs(q.y - p.y) < 2) q.hp = Math.min(100, q.hp + heal); });
+  } else if (p.role === 'r0') p.sta = sprintOf('r0').max;
+  p.scd = roleCd(p.role);
+  this.ev(['skill', seat, p.role]);
+  return true;
+};
+
 Sim.prototype.tick = function (dt) {
   if (this.ph === 'end') { this.ageEvents(); return; }
   if (this.ph === 'intro') {
@@ -139,6 +166,7 @@ Sim.prototype.tick = function (dt) {
   this.seats.forEach(function (s) {
     var p = self.P[s.seat];
     if (p.inv > 0) p.inv -= dt;
+    if (p.scd > 0) p.scd = Math.max(0, p.scd - dt);
     if (p.st === 0) {
       if (inSafe(w, p.x, p.y) && p.hp < 100) p.hp = Math.min(100, p.hp + dt * (100 / (self.D.hearts || 3)) / 6); // аюулгүй өрөөнд 6 сек тутам 1 зүрх
       var t = tileAt(w, p.x, p.y);
@@ -172,10 +200,10 @@ Sim.prototype.tick = function (dt) {
       var saver = -1;
       self.seats.forEach(function (o) {
         var q = self.P[o.seat];
-        if (q.st === 0 && Math.abs(q.x - p.x) < 1.0 && Math.abs(q.y - p.y) < 1.0) saver = o.seat;
+        if (q.st === 0 && Math.abs(q.x - p.x) < 1.0 && Math.abs(q.y - p.y) < 1.0 && (saver < 0 || q.role === 'r1')) saver = o.seat;
       });
       if (saver >= 0 && p.deaths < self.D.maxD) {
-        p.rev += dt / (3 + 2 * (p.deaths - 1));
+        p.rev += dt / (3 + 2 * (p.deaths - 1)) * (self.P[saver].role === 'r1' ? 2 : 1);
         if (p.rev >= 1) { p.st = 0; p.rev = 0; p.hp = 50; p.inv = 2; self.P[saver].s.r++; self.ev(['rev', s.seat, saver]); }
       } else p.rev = Math.max(0, p.rev - dt * 0.5);
     }
@@ -228,7 +256,8 @@ Sim.prototype.monTick = function (dt) {
     if (inSafe(w, p.x, p.y)) return;
     if (m.safeCd > 0 && Math.abs(p.x - w.ovoo.x) < 3.5 && Math.abs(p.y - w.ovoo.y) < 3.5) return;
     var dx = p.x - m.x, dy = p.y - m.y, d = dx * dx + dy * dy;
-    if (self.D.hear > 0 && p.m && d < self.D.hear * self.D.hear && d < bd) { bd = d; best = s.seat; }
+    var hr = p.m === 2 ? Math.max(4.5, self.D.hear * 1.7) : self.D.hear; // гүйвэл хөлийн чимээ хол сонсогдоно
+    if (hr > 0 && p.m && d < hr * hr && d < bd) { bd = d; best = s.seat; }
     else if (d < self.D.vis * self.D.vis && d < bd && lineOfSight(w, m.x, m.y, p.x, p.y)) { bd = d; best = s.seat; }
   });
   if (best >= 0) {
@@ -373,6 +402,13 @@ Sim.prototype.botTick = function (seat, dt) {
   }
   var danger = p.st === 0 && mdist < 6 && lineOfSight(w, p.x, p.y, m.x, m.y) && !inSafe(w, p.x, p.y);
   if (danger && !p.danger) p.think = 0;
+  if (p.st === 0 && p.scd <= 0 && this.ph === 'run') {
+    if (p.role === 'r2' && danger && mdist < 1.6) this.skill(seat);
+    else if (p.role === 'r1' && p.hp < 70) this.skill(seat);
+    else if (p.role === 'r0' && danger && p.sta < 1) this.skill(seat);
+  }
+  var SPr = sprintOf(p.role), sprint = danger && p.st === 0 && p.sta > 0.2;
+  if (sprint) p.sta = Math.max(0, p.sta - dt); else p.sta = Math.min(SPr.max, p.sta + dt * SPr.regen);
   p.danger = danger;
   if (p.think <= 0 || !p.path || p.pi >= p.path.length) {
     p.think = danger ? 0.25 : 0.45;
@@ -421,9 +457,9 @@ Sim.prototype.botTick = function (seat, dt) {
   }
   if (!p.path || p.pi >= p.path.length) { p.m = 0; return; }
   var n = p.path[p.pi], dx = n[0] - p.x, dy = n[1] - p.y, d = Math.sqrt(dx * dx + dy * dy);
-  var sp = (p.st === 1 ? SPD.ghost : p.car ? SPD.carry : SPD.run) * 0.9 * dt;
+  var sp = (p.st === 1 ? SPD.ghost : p.car ? SPD.carry : SPD.run) * 0.9 * dt * (sprint ? SPr.mul : 1);
   if (d < 0.08) { p.pi++; return; }
-  p.d = Math.atan2(dy, dx); p.m = 1;
+  p.d = Math.atan2(dy, dx); p.m = sprint ? 2 : 1;
   if (d <= sp) { p.x = n[0]; p.y = n[1]; p.pi++; }
   else moveCircle(w, p, dx / d * sp, dy / d * sp, 0.28, this.go);
 };
@@ -444,6 +480,7 @@ Sim.prototype.snap = function (withStats) {
       return row;
     }),
     hp: this.seats.map(function (s) { return Math.round(self.P[s.seat].hp); }),
+    sc: this.seats.map(function (s) { return Math.ceil(self.P[s.seat].scd); }),
     ev: this.events.map(function (e) { return [e.id].concat(e.e); }),
     res: this.res
   };

@@ -614,7 +614,8 @@ var App = {
     $('chatPanel').classList.remove('on'); $('emoPanel').classList.remove('on');
     $('hudRight').innerHTML = '<button class="iconbtn" id="hChat">💬<span class="badge" id="hUnread" style="display:none"></span></button><button class="iconbtn" id="hEmo">😀</button>' +
       (this.micAvailable() ? '<button class="iconbtn ' + (this.voice ? 'on' : '') + '" id="hMic">🎤</button>' : '') + '<button class="iconbtn" id="hLeave">🚪</button>';
-    $('hudAct').innerHTML = '<button class="bigbtn" id="hBell">🔔<span class="badge" id="hBells">1</span></button>';
+    $('hudAct').innerHTML = '<div class="actrow" id="actRow"><button class="bigbtn sm skill" id="hSkill">' + roleOf(this.myRole()).icon + '<span class="badge" id="hSkillCd" style="display:none"></span></button><button class="bigbtn sm run" id="hRun">🏃</button></div><button class="bigbtn" id="hBell">🔔<span class="badge" id="hBells">1</span></button>';
+    this.sta = sprintOf(this.myRole()).max; this.staLock = 0; this.sprintOn = false; this.xrayUntil = 0;
     $('joyHint').textContent = matchMedia('(pointer:fine)').matches ? '' : S.joyHint; $('joyHint').style.display = '';
     this.yawSeed = null; this.look = { on: false }; this.joy = { on: false }; this.jumpAt = 0; this.lastMonSt = 0; if ($('clipFab')) $('clipFab').classList.remove('on');
     $('emoPanel').innerHTML = S.emotes.map(function (e) { return '<button data-e="' + e + '">' + e + '</button>'; }).join('');
@@ -624,6 +625,9 @@ var App = {
     if ($('hMic')) $('hMic').onclick = function () { self.toggleMic(); };
     $('hLeave').onclick = function () { self.confirmLeave(); };
     $('hBell').onclick = function () { self.useAction(); };
+    $('hSkill').onclick = function () { self.useSkill(); };
+    $('hRun').onclick = function () { if (self.staLock) { self.toast(S.tired); return; } self.sprintOn = !self.sprintOn; Snd.fx('click'); };
+    setTimeout(function () { if (self.table && !self.amMon()) self.toast(fmt(S.roleNow, { name: roleOf(self.myRole()).name })); }, 4200);
     var hw = document.createElement('button'); hw.className = 'bigbtn howl'; hw.id = 'hHowl'; hw.innerHTML = '📢<span class="badge" id="hHowlCd"></span>'; hw.style.display = 'none';
     $('hudAct').insertBefore(hw, $('hBell')); hw.onclick = function () { self.doHowl(); };
     Snd.play('play');
@@ -649,6 +653,17 @@ var App = {
     var row = this.myRow();
     if (!row || ((row[4] >> 4) & 7) <= 0) { this.toast(S.noBells); return; }
     t.post('act', { k: 'bell', d: r2(this.me.d) });
+  },
+  myRole: function () { var r = Meta.p.look.role; return r && this.owns(roleOf(r)) ? r : 'r0'; },
+  mySkillCd: function () {
+    var t = this.table, sn = t && t.snap, seat = t && t.mySeat(); if (!sn || !sn.sc) return 0;
+    for (var i = 0; i < sn.P.length; i++) if (sn.P[i][0] === seat) return sn.sc[i] || 0;
+    return 0;
+  },
+  useSkill: function () {
+    var t = this.table; if (!t || !t.snap || this.amMon() || this.myStatus() !== 0 || t.snap.ph !== 'run') return;
+    if (this.mySkillCd() > 0) { Snd.fx('click'); return; }
+    t.post('act', { k: 'skill' });
   },
   doHowl: function () {
     var t = this.table; if (!this.amMon() || !t.snap || t.snap.ph !== 'run' || t.snap.m[8] > 0) return;
@@ -703,6 +718,20 @@ var App = {
         break;
       case 'rev': Snd.fx('rev'); this.toast(fmt(S.revived, { a: this.nameOf(e[2]), b: this.nameOf(e[1]) }), 'gold'); break;
       case 'esc': Snd.fx('esc'); this.toast(e[1] === mine ? S.youEscaped : fmt(S.escaped, { name: this.nameOf(e[1]) }), 'gold'); break;
+      case 'skill': {
+        var me3 = e[1] === mine, rr = e[2];
+        if (me3) {
+          if (rr === 'r0') { this.sta = sprintOf('r0').max; this.staLock = 0; this.toast(S.skillR0, 'gold'); Snd.fx('pick'); }
+          else if (rr === 'r1') { this.toast(S.skillR1, 'gold'); Snd.fx('rev'); }
+          else if (rr === 'r2') { this.toast(S.skillR2, 'gold'); Snd.fx('slam'); this.vibrate(80); }
+          else if (rr === 'r3') { this.xrayUntil = Date.now() + 5000; this.toast(S.skillR3, 'gold'); Snd.fx('whisper'); }
+        } else if (rr === 'r1' || rr === 'r2') {
+          if (this.amMon() && rr === 'r2') { this.toast(fmt(S.skillR2o, { name: this.nameOf(e[1]) }), 'red'); Snd.fx('slam'); }
+          else if (this.me && t.snap) { var sr = t.snap.P.filter(function (r) { return r[0] === e[1]; })[0]; if (sr && Math.abs(sr[1] - this.me.x) + Math.abs(sr[2] - this.me.y) < 8) this.toast(fmt(rr === 'r1' ? S.skillR1o : S.skillR2o, { name: this.nameOf(e[1]) })); }
+        }
+        break;
+      }
+      case 'smiss': if (e[1] === mine) this.toast(S.skillMiss); break;
       case 'bell': Snd.fx('bell'); this.flashes.push({ x: e[1], y: e[2], until: Date.now() + 1500 }); break;
       case 'howl': {
         var hm = t.memberBySeat(e[1]), sid = hm && hm.look && hm.look.msnd || 'v0';
@@ -733,6 +762,7 @@ var App = {
       if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
       self.keys[e.key.toLowerCase()] = 1;
       if (e.key === ' ') { e.preventDefault(); self.useAction(); }
+      if (e.key === 'e' || e.key === 'E' || e.key === 'у' || e.key === 'q' || e.key === 'Q') self.useSkill();
       if (e.key === 'h' || e.key === 'р') self.doHowl();
       if (e.key === 'Enter') { e.preventDefault(); if (document.pointerLockElement) document.exitPointerLock(); self.openChat(); setTimeout(function () { var i = $('chatInG'); if (i) i.focus(); }, 30); }
       if (e.key.indexOf('Arrow') === 0) e.preventDefault();
@@ -855,14 +885,21 @@ var App = {
       if (dd2 > 2.5 * 2.5 || (this.divSince && nowR - this.divSince > (tb.host ? 300 : 700))) { this.me.x = row[1]; this.me.y = row[2]; this.divSince = 0; }
       if (sn.ph === 'run' && st !== 2) {
         var v = this.inputVec();
+        var SPr = sprintOf(this.myRole()), sprinting = false;
         if (v) {
           var sp = st === 1 ? SPD.ghost : car ? SPD.carry : SPD.run;
+          if (st === 0 && (this.sprintOn || this.keys.shift) && this.sta > 0 && !this.staLock) {
+            sp *= SPr.mul; sprinting = true; this.sta -= dt;
+            if (this.sta <= 0) { this.sta = 0; this.staLock = 1; this.sprintOn = false; this.toast(S.tired); Snd.fx('breath'); }
+          }
           moveCircle(w, this.me, v.x * sp * dt, v.y * sp * dt, 0.28, !!sn.go);
           moving = true;
-        }
-      } else this.inputVec();
+        } else this.sprintOn = false;
+        if (!sprinting) { this.sta = Math.min(SPr.max, this.sta + dt * SPr.regen * (v ? 0.6 : 1)); if (this.staLock && this.sta >= SPr.max * 0.35) this.staLock = 0; }
+        this.sprinting = sprinting;
+      } else { this.inputVec(); this.sprinting = false; }
       this.me.d = this.yaw;
-      this.localInput = { x: this.me.x, y: this.me.y, d: this.me.d, m: moving };
+      this.localInput = { x: this.me.x, y: this.me.y, d: this.me.d, m: moving ? (this.sprinting ? 2 : 1) : 0 };
       if (st !== this.lastStatus) { if (this.voice && this.voiceChan !== this.chanName()) { this.voiceOff(); this.toggleMic(); } this.lastStatus = st; if ($('chatPanel').classList.contains('on')) this.openChat(); }
     } else if (tb.meta.party && tb.meta.monSeat === seat && seat >= 0 && sn.ph !== 'end') {
       this.meMon = false;
@@ -921,7 +958,7 @@ var App = {
     this.flashes = this.flashes.filter(function (fl) { return fl.until > now; });
     this.pings = this.pings.filter(function (p) { return p.until > now; });
     R3D.render({
-      w: w, sn: sn, seat: seat, me: this.me, yaw: this.yaw, pitch: this.pitch, disp: this.disp, mdisp: mon,
+      w: w, sn: sn, seat: seat, me: this.me, yaw: this.yaw, pitch: this.pitch, disp: this.disp, mdisp: mon, xray: this.xrayUntil > Date.now(),
       monSkin: sn.mp >= 0 ? ((tb.memberBySeat(sn.mp) || {}).look || {}).mon : 'm0',
       st: st, car: car, tps: tps, focus: focus, moving: moving, t: t, dt: dt, jump: amMon ? 0 : jump, amMon: amMon, stun: this.stunAt ? Math.max(0, 1 - (now - this.stunAt) / 900) : 0,
       bob: moving ? Math.sin(this.bobT) * 0.025 : 0,
@@ -1030,6 +1067,7 @@ var App = {
       ctx.fillStyle = (r[4] & 3) === 1 ? 'rgba(200,230,255,0.8)' : SEAT_COLORS[r[0]];
       ctx.beginPath(); ctx.arc(p.x * s, p.y * s, s * 0.45, 0, 7); ctx.fill();
     });
+    if (!amMon && this.xrayUntil > Date.now() && this.mdisp) { ctx.fillStyle = 'rgba(255,30,30,' + (0.6 + 0.4 * Math.sin(Date.now() / 100)) + ')'; ctx.beginPath(); ctx.arc(this.mdisp.x * s, this.mdisp.y * s, s * 0.8, 0, 7); ctx.fill(); }
     ctx.restore();
     if (me) {
       // Би: тод шар сум + анивчих цагираг (газрын зургийн хэмжээнээс үл хамаарна)
@@ -1147,6 +1185,16 @@ var App = {
       var hb = $('hBell'); if (hb) { hb.firstChild.textContent = btn; $('hBells').textContent = bells; $('hBells').style.display = st === 1 ? 'none' : 'flex'; hb.disabled = st === 2 || st === -1 || (st === 0 && bells <= 0); }
     }
     var u = $('hUnread'); if (u) { u.style.display = this.unread ? 'flex' : 'none'; u.textContent = this.unread; }
+    var ar = $('actRow');
+    if (ar) {
+      ar.style.display = this.isMon || st !== 0 ? 'none' : '';
+      var scd = this.mySkillCd(), sk = 's' + scd;
+      if (c.sk !== sk) { c.sk = sk; $('hSkillCd').textContent = scd; $('hSkillCd').style.display = scd > 0 ? 'flex' : 'none'; $('hSkill').disabled = scd > 0; }
+      var SPr = sprintOf(this.myRole()), fr = Math.max(0, Math.min(1, (this.sta || 0) / SPr.max));
+      var rb = $('hRun'); rb.classList.toggle('on', !!(this.sprinting || this.sprintOn)); rb.classList.toggle('tired', !!this.staLock);
+      rb.style.setProperty('--sta', Math.round(fr * 100) + '%');
+      var sb = $('staBar'); if (sb) { sb.style.display = (fr < 0.999 && st === 0 && !this.isMon) ? '' : 'none'; sb.firstChild.style.width = Math.round(fr * 100) + '%'; sb.classList.toggle('tired', !!this.staLock); }
+    }
   },
 
   showEnd: function (sn) {
@@ -1400,7 +1448,7 @@ var App = {
         var gal = name === 'gallery';
         title = gal ? S.gallery : S.store;
         if (gal) this.pageParent = 'more';
-        var cats = ['suit', 'pet', 'mon', 'msnd', 'map', 'hat', 'deel', 'hair', 'hairColor', 'skin', 'acc', 'bg', 'frame'];
+        var cats = ['role', 'suit', 'pet', 'mon', 'msnd', 'map', 'hat', 'deel', 'hair', 'hairColor', 'skin', 'acc', 'bg', 'frame'];
         if (cats.indexOf(this.storeCat) < 0) this.storeCat = 'suit';
         var catBar = gal ? '' : '<div class="cats">' + cats.map(function (c) { return '<button data-cat="' + c + '" class="' + (self.storeCat === c ? 'on' : '') + '">' + self.catName(c) + '</button>'; }).join('') + '</div>';
         var gsel = '<div class="gender-row"><span>' + S.gender + ':</span><button data-g="m" class="' + (p.look.g !== 'f' ? 'on' : '') + '">👦 ' + S.boy + '</button><button data-g="f" class="' + (p.look.g === 'f' ? 'on' : '') + '">👧 ' + S.girl + '</button></div>';
@@ -1525,6 +1573,7 @@ var App = {
     var p = Meta.p;
     if (c === 'mon') return { list: MONSTERS, cur: p.look.mon || 'm0', set: function (it) { Meta.equip('mon', it); } };
     if (c === 'msnd') return { list: MON_SOUNDS, cur: p.look.msnd || 'v0', set: function (it) { Meta.equip('msnd', it); } };
+    if (c === 'role') return { list: ROLES, cur: this.myRole(), set: function (it) { Meta.equip('role', it); } };
     if (c === 'map') return { list: MAPS, cur: p.mapSel || 't0', set: function (it) { p.mapSel = it.id; Meta.save(); } };
     return { list: COSMETICS[c], cur: p.look[c], set: function (it) { Meta.equip(c, it); } };
   },
@@ -1535,6 +1584,7 @@ var App = {
       '<button class="btn small" data-buy="' + c + ':' + i + '">' + (it.gem ? '💎 ' + it.gem : '🪙 ' + it.price) + '</button>';
     var pic;
     if (c === 'msnd') pic = '<button class="snd-ic" data-snd="' + it.id + '">🔊</button>';
+    else if (c === 'role') pic = '<div class="roleic">' + it.icon + '</div>';
     else if (['suit', 'pet', 'mon', 'map'].indexOf(c) >= 0) pic = '<img class="thumb3d" data-tk="' + c + '" data-tid="' + it.id + '" alt="">';
     else { var look = Object.assign({}, Meta.p.look); look[c] = it.id; pic = '<canvas class="avc" width="92" height="92" data-look=\'' + esc(JSON.stringify(look)) + '\'></canvas>'; }
     return '<div class="item ' + (eq ? 'eq' : '') + (owned ? '' : ' locked') + '" data-view="' + c + ':' + i + '">' + pic + '<div class="nm">' + esc(it.name) + '</div>' + (it.desc ? '<div class="ds">' + esc(it.desc) + '</div>' : '') + btn + '</div>';
@@ -1571,6 +1621,7 @@ var App = {
       '<div class="row" style="gap:8px;justify-content:center;margin-top:10px">' + (c === 'msnd' ? '<button class="btn blue" id="vSnd">' + S.preview + '</button>' : '') + act + (['suit', 'pet', 'mon', 'map'].indexOf(c) >= 0 ? '<button class="btn small" id="vShare">' + S.shareBtn + '</button>' : '') + '<button class="btn ghost" id="vX">✕</button></div>');
     var hold = $('vHold');
     if (c === 'msnd') { hold.innerHTML = '<div class="snd-big">🔊</div>'; Snd.unlock(); Snd.haunt(it.id); }
+    else if (c === 'role') hold.innerHTML = '<div class="snd-big">' + it.icon + '</div><div class="muted" style="text-align:center">' + fmt('{cd} сек тутам', { cd: it.cd }) + '</div>';
     else if (['suit', 'pet', 'mon', 'map'].indexOf(c) >= 0) { var k = this.thumbKind(c, it.id); Preview.open(k[0], k[1], hold); }
     else { var look = Object.assign({}, Meta.p.look); look[c] = it.id; hold.innerHTML = '<canvas class="avc" width="180" height="180" data-look=\'' + esc(JSON.stringify(look)) + '\'></canvas>'; this.paintAvatars(hold); }
     var close = function () { Preview.close(); self.closeModal(); };
