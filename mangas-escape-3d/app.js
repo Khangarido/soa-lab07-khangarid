@@ -78,11 +78,15 @@ var App = {
   },
 
   toast: function (txt, cls) {
+    var box = $('toasts'), game = this.scr === 'game';
+    // Тоглолтын үеэр: жижиг, бүдэг мэдээллийн мөр. Ижил мэдэгдлийг давтахгүй.
+    var last = box.lastChild;
+    if (last && last.textContent === txt) { last.classList.remove('again'); void last.offsetWidth; last.classList.add('again'); return; }
     var d = document.createElement('div');
     d.className = 'toast ' + (cls || ''); d.textContent = txt;
-    $('toasts').appendChild(d);
-    setTimeout(function () { d.remove(); }, 3200);
-    while ($('toasts').children.length > 4) $('toasts').firstChild.remove();
+    box.appendChild(d);
+    setTimeout(function () { d.classList.add('out'); setTimeout(function () { d.remove(); }, 300); }, game ? 2600 : 3200);
+    while (box.children.length > (game ? 3 : 4)) box.firstChild.remove();
   },
   vibrate: function (ms) { if (Meta.p.settings.vib && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { } },
   modal: function (html) { $('modalBox').innerHTML = html; $('modal').classList.add('on'); },
