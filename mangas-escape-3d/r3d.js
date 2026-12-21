@@ -49,7 +49,7 @@ var R3D = {
 
   /* ---------- Ертөнц ---------- */
   build: function (w) {
-    var self = this, T = THREE;
+    var self = this, T = THREE; this.screens = [];
     if (this.scene) this.dispose();
     this.w = w; this.seed = w.seed;
     var sc = this.scene = new T.Scene();
@@ -134,6 +134,31 @@ var R3D = {
       var dirs = [[0, 1, 0], [1, 0, Math.PI / 2], [0, -1, Math.PI], [-1, 0, -Math.PI / 2]];
       for (var q = 0; q < 4; q++) { if (tileAt(w, p[0] + dirs[q][0] + 0.5, p[1] + dirs[q][1] + 0.5) !== T_WALL) { g.rotation.y = dirs[q][2]; break; } }
       g.position.set(p[0] + 0.5, 0, p[1] + 0.5); g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); sc.add(g);
+    });
+    // v3.1 Түгжигддэг хаалга (нугас дээр эргэнэ, эвдэрвэл унана)
+    this.doorM = {};
+    (w.doors || []).forEach(function (di) {
+      var x0 = di % w.W, y0 = Math.floor(di / w.W), alongX = tileAt(w, x0 - 0.5, y0 + 0.5) === T_WALL; // хана зүүн/баруун талд → навч X чиглэлд
+      var g = new T.Group(); g.position.set(x0 + 0.5, 0, y0 + 0.5); if (!alongX) g.rotation.y = Math.PI / 2;
+      var hinge = new T.Group(); hinge.position.set(-0.47, 0, 0); g.add(hinge);
+      var leafM = self.mat(H ? '#3a2a20' : '#5a4030'), leaf = new T.Mesh(new T.BoxGeometry(0.92, 1.78, 0.07), leafM); leaf.position.set(0.46, 0.89, 0); hinge.add(leaf);
+      [[0.46, 1.3], [0.46, 0.45]].forEach(function (q) { var pn = new T.Mesh(new T.BoxGeometry(0.78, 0.5, 0.08), self.mat(H ? '#2e2018' : '#4a3426')); pn.position.set(q[0], q[1], 0); hinge.add(pn); });
+      var kn = new T.Mesh(new T.SphereGeometry(0.035, 6, 4), self.mat('#9a8a60')); kn.position.set(0.82, 0.95, 0.06); hinge.add(kn);
+      var kn2 = kn.clone(); kn2.position.z = -0.06; hinge.add(kn2);
+      var bolt = new T.Mesh(new T.BoxGeometry(0.12, 0.05, 0.05), self.mat('#c8b070', { emissive: '#3a2a00' })); bolt.position.set(0.86, 1.05, 0.06); hinge.add(bolt);
+      var lin = new T.Mesh(new T.BoxGeometry(1, self.WALL_H - 1.8, 1), wm); lin.position.set(0, 1.8 + (self.WALL_H - 1.8) / 2, 0); g.add(lin);
+      g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); sc.add(g);
+      self.doorM[di] = { g: g, hinge: hinge, leaf: leaf, bolt: bolt, ang: 0, shake: 0, broke: 0 };
+    });
+    // Хананд өлгөсөн камерууд (улаан гэрэл анивчина)
+    this.camLeds = [];
+    (w.cams || []).forEach(function (cm) {
+      var g = new T.Group(); g.position.set(cm.x, 1.72, cm.y); g.rotation.y = -cm.yaw + Math.PI / 2;
+      var body = new T.Mesh(new T.BoxGeometry(0.14, 0.12, 0.28), self.mat('#d8d8d0')); body.rotation.x = 0.35; g.add(body);
+      var lens = new T.Mesh(new T.CylinderGeometry(0.045, 0.05, 0.04, 10), self.mat('#111')); lens.rotation.x = Math.PI / 2 + 0.35; lens.position.set(0, -0.05, 0.15); g.add(lens);
+      var arm = new T.Mesh(new T.BoxGeometry(0.03, 0.03, 0.25), self.mat('#888')); arm.position.set(0, 0.07, -0.17); g.add(arm);
+      var led = new T.Mesh(new T.SphereGeometry(0.018, 6, 4), new T.MeshBasicMaterial({ color: '#ff2010' })); led.position.set(0.045, 0.02, 0.13); g.add(led);
+      sc.add(g); self.camLeds.push(led);
     });
     this.stairFx = [];
     // Шат: дээш бол гишгүүр өгсөнө, доош бол харанхуй нүх руу уруудна. Үүдэн дээр гэрэлтэй самбар
@@ -305,6 +330,20 @@ var R3D = {
       box(0.95, 0.05, 0.05, '#7a2a2a', 0, 1.65, 0); [-0.12, 0.12].forEach(function (x2) { cyl(0.008, 1.2, '#999', x2, 1.05, 0); }); box(0.32, 0.04, 0.16, '#2a2a2a', 0, 0.45, 0);
     } else if (k === 'slide') {
       box(0.5, 1.2, 0.4, '#a03a2a', 0, 0.6, -0.3); var sl = box(0.4, 0.04, 1.2, '#d8a020', 0, 0.62, 0.15); sl.rotation.x = -0.75;
+    } else if (k === 'cctv') {
+      box(1.0, 0.05, 0.7, '#3a3a36', 0, 0.74, -0.1); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { cyl(0.02, 0.74, '#2a2a2a', q[0] * 0.45, 0.37, -0.1 + q[1] * 0.3); });
+      var self2 = this;
+      [[-0.3, 1.0, 0.15], [0.3, 1.0, -0.15], [0, 1.42, 0], [-0.3, 1.42, 0.12], [0.3, 1.42, -0.12]].forEach(function (q, qi) {
+        var mon = box(0.36, 0.3, 0.2, '#1a1a1a', q[0], q[1], -0.32); mon.rotation.y = q[2];
+        var cv = document.createElement('canvas'); cv.width = 64; cv.height = 48; var cx = cv.getContext('2d');
+        for (var yy = 0; yy < 48; yy++) { var gl = 40 + Math.random() * 60; cx.fillStyle = 'rgb(' + (gl * 0.6 | 0) + ',' + (gl * 1.3 | 0) + ',' + (gl * 0.7 | 0) + ')'; cx.fillRect(0, yy, 64, 1); }
+        cx.fillStyle = '#ff3020'; cx.fillRect(4, 4, 5, 5); cx.fillStyle = '#cfe'; cx.font = 'bold 9px monospace'; cx.fillText('CAM' + (qi + 1), 12, 10);
+        var tx = new T.CanvasTexture(cv); tx.wrapT = T.RepeatWrapping;
+        var scr = new T.Mesh(new T.PlaneGeometry(0.31, 0.24), new T.MeshBasicMaterial({ map: tx })); scr.position.set(0, 0, 0.101); mon.add(scr);
+        self2.screens && self2.screens.push(tx);
+      });
+      var gl2 = new T.PointLight('#6aff8a', 0.9, 3.2, 1.5); gl2.position.set(0, 1.2, 0.3); g.add(gl2);
+      box(0.4, 0.03, 0.15, '#222', 0, 0.78, 0.12);
     } else box(0.8, 1.0, 0.8, '#444', 0, 0.5, 0);
     return g;
   },
@@ -1263,6 +1302,7 @@ var R3D = {
 
   /* ---------- Кадр ---------- */
   // v: { w, sn, seat, me, yaw, pitch, disp, mdisp, st, focus, tps, names, bubbles, flashes, pings, look(seat), t, dt, bob }
+  doorHit: function (di, broke) { var d = this.doorM && this.doorM[di]; if (d) { d.shake = broke ? 0 : 0.35; if (broke) d.broke = 1; } },
   render: function (v, W, H) {
     var T = THREE, self = this, w = v.w, sn = v.sn, t = v.t;
     if (!this.scene || this.seed !== w.seed) this.build(w);
@@ -1308,6 +1348,16 @@ var R3D = {
     this.nearKey = keyNear.length ? Math.sqrt(keyNear[0][0]) : 99;
     Object.keys(this.items).forEach(function (id) { if (!seen[id]) { self.scene.remove(self.items[id]); delete self.items[id]; } });
 
+    // Хаалга: хаалттай 0°, нээлттэй ~100°, эвдэрвэл унана
+    if (this.doorM && w.doorSt) { var DM = this.doorM; Object.keys(DM).forEach(function (di) {
+      var d = DM[di], st = w.doorSt[di] | 0;
+      if (st === 2) { if (!d.fell) { d.fell = 1; d.hinge.rotation.set(0, 0, 0); d.hinge.position.set(-0.45, 0.04, 0.35); d.hinge.rotation.x = -Math.PI / 2 + 0.08; d.hinge.rotation.z = 0.25; d.bolt.visible = false; } return; }
+      var tgt = st === 1 ? 0 : 1.75; d.ang += (tgt - d.ang) * Math.min(1, v.dt * 9); d.hinge.rotation.y = d.ang;
+      d.bolt.position.x = st === 1 ? 0.94 : 0.86;
+      if (d.shake > 0) { d.shake -= v.dt; d.hinge.rotation.y += (Math.random() - 0.5) * 0.08; d.hinge.position.z = (Math.random() - 0.5) * 0.06; } else d.hinge.position.z = 0;
+    }); }
+    if (this.screens && this.screens.length) this.screens.forEach(function (tx) { tx.offset.y = (tx.offset.y + v.dt * 0.6 + (Math.random() < 0.04 ? 0.3 : 0)) % 1; });
+    if (this.camLeds) { var lon = Math.floor(t * 1.2) % 2 === 0; this.camLeds.forEach(function (l) { l.visible = lon; }); }
     // Хүүхдүүд
     var seenK = {};
     sn.P.forEach(function (r, ri) {
@@ -1320,7 +1370,7 @@ var R3D = {
         var lb = self.label((s + 1) + '. ' + v.names(s), SEAT_COLORS[s] || '#fff'); lb.position.y = 0.95; k.add(lb); lb.position.y = 1.12; k.userData.label = lb;
         self.scene.add(k);
       }
-      var mine = s === v.seat && v.me && !v.tps;
+      var mine = s === v.seat && v.me && !v.tps && !v.cctv;
       var p = s === v.seat && v.me ? v.me : v.disp[s];
       k.visible = stt !== 2 && !mine && !!p;
       if (!k.visible) return;
@@ -1537,6 +1587,13 @@ var R3D = {
       c.position.set(f.x - Math.cos(ang) * 2.2, 2.4, f.y - Math.sin(ang) * 2.2); c.lookAt(f.x, 0.4, f.y);
       fx = f.x; fz = f.y;
     }
+    if (v.cctv) {
+      var cc = v.cctv, sweep = Math.sin(t * 0.32) * 0.5, gl0 = v.cctvAt && Date.now() - v.cctvAt < 250;
+      var cyw = cc.yaw + sweep; c.position.set(cc.x + Math.cos(cc.yaw) * 0.35, 1.6, cc.y + Math.sin(cc.yaw) * 0.35);
+      c.rotation.set(-0.3 + (gl0 ? (Math.random() - 0.5) * 0.2 : 0), -(cc.yaw + sweep) - Math.PI / 2, 0);
+      fx = cc.x; fz = cc.y;
+      if (!this._ccfov) { this._ccfov = 1; c.fov = 88; c.updateProjectionMatrix(); }
+    } else if (this._ccfov) { this._ccfov = 0; c.fov = W > H ? 70 : 82; c.updateProjectionMatrix(); }
     var dir = new T.Vector3(); c.getWorldDirection(dir);
     this.spot.position.set(c.position.x + dir.x * 0.05, c.position.y - 0.06, c.position.z + dir.z * 0.05);
     this.spot.target.position.set(c.position.x + dir.x * 4, c.position.y + dir.y * 4 - 0.15, c.position.z + dir.z * 4);
@@ -1556,6 +1613,11 @@ var R3D = {
     mon.visible = !v.amMon && !(U.blink > 0);
     if (!v.amMon && sn.m[11] && !(v.me && Math.hypot(md.x - v.me.x, md.y - v.me.y) < 1.4)) mon.visible = false; // Хар сүүдэр үл үзэгдэнэ
     if (v.dark && !v.amMon) { this.spot.intensity *= 0.06; this.lamp.intensity *= 0.3; } // Тийрэн гэрэл унтраав
+    if (v.cctv) { // шөнийн хараатай камер: бүх зүйл (үл үзэгдэгч мангас ч) харагдана
+      this.lamp.position.set(fx + Math.cos(v.cctv.yaw) * 2.5, 1.5, fz + Math.sin(v.cctv.yaw) * 2.5); this.lamp.color.set('#c8ffd0'); this.lamp.intensity = 1.1; this.lamp.distance = 13;
+      this.spot.intensity = 3.5; this.scene.fog.density = this.fogBase * 0.45;
+      mon.visible = sn.m[11] ? Math.random() < 0.55 : true;
+    } else if (!v.amMon) this.lamp.distance = this.lamp.userData.d0;
     if (v.amMon) {
       // Мангасын нүд: улаан харанхуйд хардаг
       this.lamp.color.set('#ff5a40'); this.lamp.intensity = 2.6; this.lamp.distance = 9;

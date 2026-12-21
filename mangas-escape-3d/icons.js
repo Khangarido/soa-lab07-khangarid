@@ -68,9 +68,13 @@ var ICON_P = {
   temple: 'M3 9.5 12 4l9 5.5zM5 9.5V19M9.5 9.5V19M14.5 9.5V19M19 9.5V19M3 19h18v2H3z',
   house: 'M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5.5h4V20',
   mask: 'M3.5 7c3 1 5.5 1 8.5-.5 3 1.5 5.5 1.5 8.5.5 0 6-3 11-8.5 11S3.5 13 3.5 7zM7.5 11c1 .6 2 .6 3 0M13.5 11c1 .6 2 .6 3 0',
+  cam: 'M3 8.5h12v8H3zM15 11l6-3v9l-6-3M6.5 11.5h.01',
+  unlock: 'M5.5 11h13v10h-13zM8 11V8a4 4 0 0 1 7.6-1.7M12 15v2.5',
+  boom: 'M12 2.5l2 5.5 5.5-2-2.5 5 4.5 3-5.5.8.5 5.7L12 17l-4.5 3.5.5-5.7-5.5-.8 4.5-3-2.5-5 5.5 2z',
   share: 'M18 3.5a2.5 2.5 0 1 0 .01 0zM6 9.5a2.5 2.5 0 1 0 .01 0zM18 15.5a2.5 2.5 0 1 0 .01 0zM8.2 11l7.6-4.5M8.2 13l7.6 4.5'
 };
 var EMO_ICON = {
+  '📹': 'cam:i', '🔓': 'unlock:g', '💥': 'boom:r', '📺': 'cam:i',
   '👹': 'horns:r', '🪙': 'coin:g', '💎': 'gem:i', '🚪': 'door', '🔔': 'bell:g', '🗝️': 'key:i', '🗝': 'key:i', '👻': 'ghost:i', '⚡': 'bolt:r', '🤖': 'solo', '✓': 'check',
   '🏆': 'trophy:g', '←': 'left', '👑': 'crown:g', '🏃': 'run', '🕯️': 'candle:g', '🕯': 'candle:g', '🎁': 'gift:r', '💀': 'skull', '➕': 'plus', '🦴': 'bone', '📈': 'chart', '🏅': 'medal:g',
   '🔊': 'speaker', '📜': 'scroll', '🌐': 'globe', '👫': 'users', '👥': 'users', '⏱️': 'clock', '⏱': 'clock', '✉️': 'mail', '✉': 'mail', '🎤': 'mic', '👤': 'user', '😀': 'face', '📢': 'horn:r',

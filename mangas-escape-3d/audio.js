@@ -365,13 +365,50 @@ var Snd = {
     src.connect(bp); bp.connect(m.breath); m.breath.connect(m.lp);
     src.start(); lfo.start();
     m.nextStep = 0;
+    // v3.1 хөлийн чимээ: тусдаа, зөөлөн бууралттай (хол сонсогдоно), утасны чанга яригчид сонсогдох дунд давтамжтай
+    m.sp = c.createPanner(); m.sp.panningModel = 'HRTF'; m.sp.distanceModel = 'inverse'; m.sp.refDistance = 2; m.sp.rolloffFactor = 0.55; m.sp.maxDistance = 40;
+    m.slp = c.createBiquadFilter(); m.slp.type = 'lowpass'; m.slp.frequency.value = 3000;
+    m.sg = c.createGain(); m.sg.gain.value = 0;
+    m.slp.connect(m.sp); m.sp.connect(m.sg); m.sg.connect(this.sfxG);
+    var nl = c.sampleRate * 0.5, nb = c.createBuffer(1, nl, c.sampleRate), nd = nb.getChannelData(0); for (var j = 0; j < nl; j++) nd[j] = Math.random() * 2 - 1;
+    m.nbuf = nb; m.foot = 0;
+  },
+  /* Нэг хүнд гишгэлт: бас + модон шалны "дүнк" + хумсны шаржигнал, заримдаа шал шажигнана */
+  monFoot: function (t, heavy) {
+    var c = this.ctx, m = this.mon, out = m.slp, self = this;
+    var nz = function (dur, g, f, q, at) { var src = c.createBufferSource(), bp = c.createBiquadFilter(), gg = c.createGain(); src.buffer = m.nbuf; bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; gg.gain.setValueAtTime(0.0001, at); gg.gain.exponentialRampToValueAtTime(g, at + 0.008); gg.gain.exponentialRampToValueAtTime(0.0001, at + dur); src.connect(bp); bp.connect(gg); gg.connect(out); src.start(at, Math.random() * 0.3); src.stop(at + dur + 0.05); };
+    var osc = c.createOscillator(), g = c.createGain();
+    osc.type = 'sine'; osc.frequency.setValueAtTime(95, t); osc.frequency.exponentialRampToValueAtTime(42, t + 0.2);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1.0, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+    osc.connect(g); g.connect(out); osc.start(t); osc.stop(t + 0.3);
+    nz(0.16, heavy ? 1.1 : 0.8, 230 + Math.random() * 60, 1.2, t);          // модон шал
+    nz(0.05, 0.35, 1700 + Math.random() * 500, 2, t + 0.012);                 // хумс
+    m.foot = (m.foot + 1) % 2;
+    if (Math.random() < 0.2) { var cr = c.createOscillator(), cg = c.createGain(); cr.type = 'sawtooth'; cr.frequency.setValueAtTime(240 + Math.random() * 80, t + 0.05); cr.frequency.linearRampToValueAtTime(150, t + 0.5); cg.gain.setValueAtTime(0.0001, t + 0.05); cg.gain.exponentialRampToValueAtTime(0.06, t + 0.12); cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.55); cr.connect(cg); cg.connect(out); cr.start(t + 0.05); cr.stop(t + 0.6); }
+    if (heavy && Math.random() < 0.35) nz(0.25, 0.25, 500, 3, t + 0.06); // хөлөө чирэх
+  },
+  /* Хаалга цохих / эвдрэх */
+  doorHit: function (x, z, broke) {
+    if (!this.ctx || !this.sfx) return;
+    if (!this.mon) this.monInit();
+    var c = this.ctx, t = c.currentTime, p = c.createPanner(), g = c.createGain(), s = this;
+    p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 2; p.rolloffFactor = 0.45;
+    if (p.positionX) { p.positionX.value = x; p.positionY.value = 0; p.positionZ.value = z; } else p.setPosition(x, 0, z);
+    g.gain.value = 1.4; p.connect(g); g.connect(this.sfxG);
+    var nz = function (dur, gn, f, q, at) { var src = c.createBufferSource(), bp = c.createBiquadFilter(), gg = c.createGain(); src.buffer = s.mon.nbuf; bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; gg.gain.setValueAtTime(0.0001, at); gg.gain.exponentialRampToValueAtTime(gn, at + 0.006); gg.gain.exponentialRampToValueAtTime(0.0001, at + dur); src.connect(bp); bp.connect(gg); gg.connect(p); src.start(at); src.stop(at + dur + 0.05); };
+    var o = c.createOscillator(), og = c.createGain(); o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(35, t + 0.35); og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(1, t + 0.01); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.4); o.connect(og); og.connect(p); o.start(t); o.stop(t + 0.45);
+    nz(0.3, 1, 180, 0.9, t); nz(0.2, 0.6, 900, 1.5, t + 0.01); nz(0.5, 0.15, 2500, 1, t + 0.03);
+    if (broke) { for (var k = 0; k < 6; k++) nz(0.12 + Math.random() * 0.2, 0.5, 600 + Math.random() * 2500, 3, t + 0.05 + k * 0.05); nz(0.8, 0.5, 300, 0.7, t + 0.1); }
   },
   monUpdate: function (o) {
     if (!this.ctx || !this.sfx) return;
     if (!this.mon) this.monInit();
     var m = this.mon, c = this.ctx, t = c.currentTime;
-    if (!o) { m.g.gain.setTargetAtTime(0, t, 0.2); return; }
-    var p = m.pan;
+    if (!o) { m.g.gain.setTargetAtTime(0, t, 0.2); if (m.sg) m.sg.gain.setTargetAtTime(0, t, 0.2); return; }
+    var p = m.pan, sp = m.sp;
+    if (sp.positionX) { sp.positionX.setTargetAtTime(o.x, t, 0.05); sp.positionY.setTargetAtTime(-0.5, t, 0.05); sp.positionZ.setTargetAtTime(o.z, t, 0.05); } else sp.setPosition(o.x, -0.5, o.z);
+    m.slp.frequency.setTargetAtTime(o.los ? 4000 : 1400, t, 0.15);
+    m.sg.gain.setTargetAtTime(0.9 + this.scare * 0.8, t, 0.2);
     if (p.positionX) { p.positionX.setTargetAtTime(o.x, t, 0.05); p.positionY.setTargetAtTime(0, t, 0.05); p.positionZ.setTargetAtTime(o.z, t, 0.05); }
     else p.setPosition(o.x, 0, o.z);
     m.lp.frequency.setTargetAtTime(o.los ? 5000 : 700, t, 0.15);
@@ -388,7 +425,8 @@ var Snd = {
       }
     }
     if (o.moving && t >= m.nextStep) {
-      m.nextStep = t + (o.chase ? 0.27 : 0.5);
+      m.nextStep = t + (o.lunge ? 0.2 : o.chase ? 0.29 : 0.52) * (0.92 + Math.random() * 0.16);
+      this.monFoot(t, o.chase || o.lunge);
       var osc = c.createOscillator(), g = c.createGain();
       osc.type = 'sine'; osc.frequency.setValueAtTime(70, t); osc.frequency.exponentialRampToValueAtTime(38, t + 0.18);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);

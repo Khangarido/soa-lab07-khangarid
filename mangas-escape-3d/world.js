@@ -10,7 +10,7 @@ var DIFFS = [
 ];
 function diffOf(d) { d = d == null ? 0 : d | 0; return DIFFS[Math.max(0, Math.min(DIFFS.length - 1, d))]; }
 
-var T_FLOOR = 0, T_WALL = 1, T_BUSH = 2, T_PLAZA = 3, T_GATE = 4, T_STAIR = 5, T_HOLE = 6; // T_HOLE: хагас нурсан хана, зөвхөн хүүхэд мөлхөж гарна
+var T_FLOOR = 0, T_WALL = 1, T_BUSH = 2, T_PLAZA = 3, T_GATE = 4, T_STAIR = 5, T_HOLE = 6, T_DOOR = 7; // T_HOLE: хагас нурсан хана, зөвхөн хүүхэд мөлхөж гарна
 
 function rngFrom(seed) {
   var a = seed >>> 0;
@@ -198,7 +198,7 @@ function makeWorld(seed, nPlayers, diff, theme, fl) {
   var base = makeFloor(seed, nPlayers, diff, theme, false);
   fl = Math.max(1, Math.min(3, fl | 0 || 1));
   base.nf = 1; base.FH = base.H; base.portal = {}; base.stairs = [];
-  if (fl < 2) return base;
+  if (fl < 2) return finishWorld(base);
   var W = base.W, FH = base.H, H = FH * fl, rnd = rngFrom((seed ^ 0x51ab3) >>> 0);
   var g = new Uint8Array(W * H).fill(T_WALL), subs = [base];
   for (var k = 1; k < fl; k++) subs.push(makeFloor((seed + k * 7919) >>> 0, nPlayers, diff, theme, true, base.W));
@@ -218,7 +218,7 @@ function makeWorld(seed, nPlayers, diff, theme, fl) {
   var alcoves = function (k) {
     var out = [];
     for (y = 2; y < FH - 2; y++) for (x = 2; x < W - 2; x++) {
-      var i = (y + k * FH) * W + x; if (g[i] !== T_WALL) continue;
+      var i = (y + k * FH) * W + x; if (g[i] !== T_WALL || (subs[k].deco && subs[k].W === W && subs[k].deco[y * W + x])) continue;
       var nb = [[1, 0], [-1, 0], [0, 1], [0, -1]], open = null, n = 0;
       nb.forEach(function (d) { var t = g[i + d[0] + d[1] * W]; if (t !== T_WALL) { n++; open = d; } });
       if (n !== 1 || g[i + open[0] + open[1] * W] !== T_FLOOR) continue;
@@ -285,11 +285,11 @@ function makeWorld(seed, nPlayers, diff, theme, fl) {
     if (s.deco) { if (!deco) deco = new Array(W * H); for (var di in s.deco) { if (!s.deco[di]) continue; var dx = di % s.W, dy = Math.floor(di / s.W), gi = (dy + k * FH) * W + dx; if (dy < FH && dx < W && g[gi] === T_WALL) deco[gi] = s.deco[di]; } }
     (s.labels || []).forEach(function (L) { var o = {}; for (var q in L) o[q] = L[q]; o.y = L.y + k * FH; labels.push(o); });
   });
-  return {
-    seed: seed, W: W, H: H, g: g, cx: base.cx, cy: base.cy, deco: deco, zone: zone, labels: labels, diff: base.diff, theme: base.theme,
+  return finishWorld({
+    seed: seed, W: W, H: H, g: g, cx: base.cx, cam: base.cam, cy: base.cy, deco: deco, zone: zone, labels: labels, diff: base.diff, theme: base.theme,
     ovoo: base.ovoo, gate: gate, items: items, need: need, monSpawn: ms, floors: fls,
     nf: fl, FH: FH, portal: portal, stairs: stairs
-  };
+  });
 }
 function floorOf(w, y) { return w.FH ? Math.max(0, Math.min((w.nf || 1) - 1, Math.floor(y / w.FH))) : 0; }
 /* Шатан дээр зогсож байвал нөгөө давхрын гарц руу шилжүүлнэ. true = шилжлээ */
@@ -322,6 +322,124 @@ function addHoles(g, W, H, deco, rnd, nh, nearDoor) {
   var holes = [];
   for (i = 0; i < cand.length && holes.length < nh; i++) { var hc = cand[i]; if (holes.some(function (o) { return Math.abs(o[0] - hc[0]) + Math.abs(o[1] - hc[1]) < 6; })) continue; g[I(hc[0], hc[1])] = T_HOLE; holes.push(hc); }
   return holes;
+}
+
+/* ---- v3.1 Хяналтын өрөө: түгжигддэг хаалга, мөлхөж гарах нурсан хана, камерын дэлгэц ---- */
+function doorShut(w, x, y) { return !!(w.doorSt && w.doorSt[Math.floor(y) * w.W + Math.floor(x)] === 1); }
+function applyDoors(w, dr) { if (!w.doors || !dr) return; if (!w.doorSt) w.doorSt = {}; for (var i = 0; i < w.doors.length && i < dr.length; i++) w.doorSt[w.doors[i]] = Math.floor(dr[i] / 10); }
+function addCamRoom(g, W, H, deco, zone, labels, rnd, cx, cy) {
+  var I = function (x, y) { return y * W + x; }, x, y, i, k;
+  var walk = function (t) { return t === T_FLOOR || t === T_BUSH; };
+  var doorway = function (xx, yy) {
+    if (g[I(xx, yy)] !== T_FLOOR || xx < 1 || yy < 1 || xx > W - 2 || yy > H - 2) return 0;
+    var sw = function (a, b) { var i2 = I(a, b); return g[i2] === T_WALL && !deco[i2]; }; // тавилга биш, жинхэнэ хана
+    if (sw(xx - 1, yy) && sw(xx + 1, yy) && walk(g[I(xx, yy - 1)]) && walk(g[I(xx, yy + 1)])) return 1; // хэвтээ хананд
+    if (sw(xx, yy - 1) && sw(xx, yy + 1) && walk(g[I(xx - 1, yy)]) && walk(g[I(xx + 1, yy)])) return 2;
+    return 0;
+  };
+  var reg = new Int32Array(W * H).fill(-1), regs = [];
+  for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) {
+    if (reg[I(x, y)] >= 0 || !walk(g[I(x, y)]) || doorway(x, y)) continue;
+    var r = { t: [], doors: {}, id: regs.length }, q = [I(x, y)]; reg[I(x, y)] = r.id;
+    while (q.length) {
+      var c = q.pop(), qx = c % W, qy = (c / W) | 0; r.t.push(c);
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+        var nx = qx + d[0], ny = qy + d[1], n = I(nx, ny);
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H || reg[n] >= 0) return;
+        if (doorway(nx, ny)) { r.doors[n] = 1; return; }
+        if (!walk(g[n])) return;
+        reg[n] = r.id; q.push(n);
+      });
+    }
+    regs.push(r);
+  }
+  var reach = function () { // төвөөс хүрэх алхах нүдний тоо (нүхгүйгээр)
+    var seen = new Uint8Array(W * H), q = [I(cx, cy)], n = 0; seen[q[0]] = 1;
+    while (q.length) { var c = q.pop(); n++; [1, -1, W, -W].forEach(function (o) { var nn = c + o; if (nn < 0 || nn >= W * H || seen[nn]) return; var t = g[nn]; if (t === T_FLOOR || t === T_BUSH || t === T_PLAZA || t === T_DOOR || t === T_STAIR) { seen[nn] = 1; q.push(nn); } }); }
+    return n;
+  };
+  var base = reach();
+  var cands = regs.filter(function (r) {
+    var dk = Object.keys(r.doors); if (dk.length < 1 || dk.length > 3 || r.t.length < 9 || r.t.length > 72) return false;
+    return !r.t.some(function (c) { return Math.abs(c % W - cx) <= 1 && Math.abs(((c / W) | 0) - cy) <= 1; });
+  });
+  shuffle(cands, rnd); cands.sort(function (a, b) { return Object.keys(a.doors).length - Object.keys(b.doors).length; });
+  for (k = 0; k < cands.length; k++) {
+    var R = cands[k], dks = Object.keys(R.doors).map(Number), di = dks[0], dx0 = di % W, dy0 = (di / W) | 0, inR = {};
+    if (typeof CAMDBG !== 'undefined') CAMDBG.c++;
+    R.t.forEach(function (c) { inR[c] = 1; });
+    // нурсан хана: өрөөний нимгэн хана, цаана нь өөр алхах газар, хаалганаас хол
+    var holes = [];
+    R.t.forEach(function (c) {
+      var px = c % W, py = (c / W) | 0;
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+        var wx = px + d[0], wy = py + d[1], ox = px + d[0] * 2, oy = py + d[1] * 2;
+        if (ox < 1 || oy < 1 || ox > W - 2 || oy > H - 2) return;
+        if (g[I(wx, wy)] !== T_WALL || deco[I(wx, wy)] || !walk(g[I(ox, oy)]) || inR[I(ox, oy)]) return;
+        if (d[0] ? !(g[I(wx, wy - 1)] === T_WALL && g[I(wx, wy + 1)] === T_WALL) : !(g[I(wx - 1, wy)] === T_WALL && g[I(wx + 1, wy)] === T_WALL)) return;
+        if (Math.abs(wx - dx0) + Math.abs(wy - dy0) < 4) return;
+        holes.push([wx, wy, Math.abs(wx - dx0) + Math.abs(wy - dy0)]);
+      });
+    });
+    var exist = []; R.t.forEach(function (c) { var px = c % W, py = (c / W) | 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { if (g[I(px + d[0], py + d[1])] === T_HOLE) exist.push([px + d[0], py + d[1]]); }); });
+    if (!holes.length && !exist.length) { if (typeof CAMDBG !== 'undefined') CAMDBG.h++; continue; }
+    holes.sort(function (a, b) { return b[2] - a[2]; });
+    var hole = exist[0] || holes[0];
+    // камерын ширээ: хананд наалдсан, хаалга/нүхнээс хол
+    var desk = null, bestS = -1;
+    R.t.forEach(function (c) {
+      var px = c % W, py = (c / W) | 0;
+      if (g[c] !== T_FLOOR) return;
+      var nw = 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { if (g[I(px + d[0], py + d[1])] === T_WALL && !deco[I(px + d[0], py + d[1])]) nw++; });
+      if (nw !== 1) return;
+      var sd = Math.min(Math.abs(px - dx0) + Math.abs(py - dy0), Math.abs(px - hole[0]) + Math.abs(py - hole[1]));
+      if (sd < 3) return;
+      if (sd > bestS) { bestS = sd; desk = [px, py]; }
+    });
+    if (!desk) { if (typeof CAMDBG !== 'undefined') CAMDBG.d++; continue; }
+    // ширээ тавихад өрөө хуваагдахгүй эсэх
+    g[I(desk[0], desk[1])] = T_WALL;
+    var start = R.t.filter(function (c) { return walk(g[c]); })[0], seen = {}, q2 = [start], n2 = 0; seen[start] = 1;
+    while (q2.length) { var c2 = q2.pop(); n2++; [1, -1, W, -W].forEach(function (o) { var nn = c2 + o; if (inR[nn] && !seen[nn] && walk(g[nn])) { seen[nn] = 1; q2.push(nn); } }); }
+    if (n2 !== R.t.length - 1) { g[I(desk[0], desk[1])] = T_FLOOR; if (typeof CAMDBG !== 'undefined') CAMDBG.n++; continue; }
+    // илүү хаалгыг ханаар таглана (бусад газар хүрэх боломжтой хэвээр бол)
+    if (dks.length > 1) {
+      dks.slice(1).forEach(function (e) { g[e] = T_WALL; });
+      if (reach() !== base - (dks.length - 1) - 1) { dks.slice(1).forEach(function (e) { g[e] = T_FLOOR; }); g[I(desk[0], desk[1])] = T_FLOOR; if (typeof CAMDBG !== 'undefined') CAMDBG.r++; continue; }
+    }
+    deco[I(desk[0], desk[1])] = 'cctv';
+    var dk2 = doorway(dx0, dy0);
+    g[di] = T_DOOR; if (hole === holes[0]) g[I(hole[0], hole[1])] = T_HOLE;
+    R.t.forEach(function (c) { if (zone) zone[c] = 5; });
+    labels.push({ t: 'ХЯНАЛТЫН ӨРӨӨ', x: dx0 + 0.5, y: dy0 + 0.5, ax: dk2 === 1 ? 1 : 0, cam: 1 });
+    return { door: [dx0, dy0], hole: [hole[0], hole[1]], desk: desk, tiles: R.t.filter(function (c) { return c !== I(desk[0], desk[1]); }) };
+  }
+  return null;
+}
+/* Камерууд (давхар бүрийн 4 буланд + гарцын өмнө), хаалганы жагсаалт, хяналтын өрөөний маск */
+function finishWorld(w) {
+  var W = w.W, FH = w.FH || w.H, nf = w.nf || 1, cams = [], i, x, y, k;
+  var walk = function (xx, yy) { if (xx < 0 || yy < 0 || xx >= W || yy >= w.H) return false; var t = w.g[yy * W + xx]; return t === T_FLOOR || t === T_BUSH || t === T_PLAZA || t === T_DOOR; };
+  var run = function (xx, yy, d) { var n = 0; while (n < 30 && walk(xx + d[0] * (n + 1), yy + d[1] * (n + 1))) n++; return n; };
+  for (k = 0; k < nf; k++) {
+    [[0, 0], [W - 1, 0], [0, FH - 1], [W - 1, FH - 1]].forEach(function (cn, ci) {
+      var best = null, bd = 1e9;
+      for (y = 1; y < FH - 1; y++) for (x = 1; x < W - 1; x++) { if (w.g[(y + k * FH) * W + x] !== T_FLOOR) continue; var d = Math.abs(x - cn[0]) + Math.abs(y - cn[1]); if (d < bd) { bd = d; best = [x, y + k * FH]; } }
+      if (!best) return;
+      var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]], bdir = dirs[0], bl = -1;
+      dirs.forEach(function (d) { var l = run(best[0], best[1], d); if (l > bl) { bl = l; bdir = d; } });
+      var ox = cn[0] ? 0.3 : -0.3, oy = cn[1] ? 0.3 : -0.3;
+      cams.push({ x: best[0] + 0.5 + ox * 0.8, y: best[1] + 0.5 + oy * 0.8, yaw: Math.atan2(bdir[1], bdir[0]) + (bdir[0] ? (cn[1] ? -0.25 : 0.25) * (bdir[0]) : (cn[0] ? 0.25 : -0.25) * bdir[1]), f: k });
+    });
+  }
+  var gx = w.gate.tx, gy = w.gate.ty, gin = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(function (d) { return walk(gx + d[0], gy + d[1]); })[0];
+  var gl = gin ? Math.min(3.2, run(gx, gy, gin) - 0.3) : 0;
+  if (gin && gl > 1) cams.push({ x: gx + 0.5 + gin[0] * gl, y: gy + 0.5 + gin[1] * gl, yaw: Math.atan2(-gin[1], -gin[0]), f: floorOf(w, gy), gate: 1 });
+  w.cams = cams;
+  w.doors = []; for (i = 0; i < w.g.length; i++) if (w.g[i] === T_DOOR) w.doors.push(i);
+  w.doorSt = {}; w.doors.forEach(function (d) { w.doorSt[d] = 0; });
+  if (w.cam) { w.camMask = new Uint8Array(W * w.H); w.cam.tiles.forEach(function (c) { w.camMask[c] = 1; }); }
+  return w;
 }
 
 function makeFloor(seed, nPlayers, diff, theme, noHand, forceW) {
@@ -416,6 +534,7 @@ function makeFloor(seed, nPlayers, diff, theme, noHand, forceW) {
   gx = gc[0]; gy = gc[1];
   g[idx(gx, gy)] = T_GATE;
   } // gate
+  var cam = HL && !noHand ? addCamRoom(g, W, H, HL.deco, HL.zone, HL.labels, rnd, cx, cy) : null;
 
   var dist = bfsDist(g, W, H, cx, cy, false);
   // floor tiles list
@@ -459,7 +578,7 @@ function makeFloor(seed, nPlayers, diff, theme, noHand, forceW) {
     gate: { x: gx + 0.5, y: gy + 0.5, tx: gx, ty: gy },
     items: items, need: need,
     monSpawn: { x: best[0] + 0.5, y: best[1] + 0.5 },
-    floors: floors
+    floors: floors, cam: cam
   };
 }
 
@@ -476,7 +595,7 @@ function tileAt(w, x, y) {
 
 function solid(w, x, y, gateOpen, crawl) {
   var t = tileAt(w, x, y);
-  return t === T_WALL || (t === T_GATE && !gateOpen) || (t === T_HOLE && !crawl);
+  return t === T_WALL || (t === T_GATE && !gateOpen) || (t === T_HOLE && !crawl) || (t === T_DOOR && doorShut(w, x, y));
 }
 
 /* Тойрог-тоосгоны мөргөлдөөн: тэнхлэг тус бүрээр хөдөлгөнө */
@@ -575,7 +694,7 @@ function lineOfSight(w, x0, y0, x1, y1) {
   var steps = Math.ceil(dist / 0.25);
   for (var i = 1; i < steps; i++) {
     var t = tileAt(w, x0 + dx * i / steps, y0 + dy * i / steps);
-    if (t === T_WALL || t === T_GATE || t === T_HOLE) return false;
+    if (t === T_WALL || t === T_GATE || t === T_HOLE || (t === T_DOOR && doorShut(w, x0 + dx * i / steps, y0 + dy * i / steps))) return false;
   }
   return true;
 }

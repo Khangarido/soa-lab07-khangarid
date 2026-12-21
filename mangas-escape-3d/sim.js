@@ -29,7 +29,45 @@ function Sim(world, seats, rngState, monSeat) {
   this.mon = { x: world.monSpawn.x, y: world.monSpawn.y, d: 0, st: 0, path: null, pi: 0, repath: 0, target: -1, pause: 0, last: null, search: 0, noise: null, stun: 0, lunge: 0, lcd: 0, lastIn: 0, catches: 0, kind: 'm0', scd: 12, inv: 0 };
   this.tl = Math.round(this.D.time * 60000 * 1.2 * Math.max(1, world.W / 21) * (1 + 0.45 * ((world.nf || 1) - 1))); this.intro = INTRO_MS; this.ph = 'intro';
   this.evId = 0; this.events = []; this.res = null;
+  // v3.1 хаалга (0 нээлттэй, 1 хаалттай, 2 эвдэрсэн) ба хяналтын өрөө
+  this.doors = (world.doors || []).map(function (i) { return { i: i, st: 0, hp: DOOR_HP, cd: 0 }; });
+  world.doorSt = {}; this.doors.forEach(function (d) { world.doorSt[d.i] = 0; });
+  this.camCd = 0;
 }
+var DOOR_HP = 4;
+Sim.prototype.setDoor = function (d, st) { d.st = st; this.w.doorSt[d.i] = st; };
+Sim.prototype.doorNear = function (x, y, r, st) {
+  var W = this.w.W, best = null, bd = r;
+  this.doors.forEach(function (d) { if (st != null && d.st !== st) return; var dd = Math.hypot(d.i % W + 0.5 - x, Math.floor(d.i / W) + 0.5 - y); if (dd < bd) { bd = dd; best = d; } });
+  return best;
+};
+/* Хүүхэд хаалга хаах/нээх */
+Sim.prototype.door = function (seat) {
+  var p = this.P[seat], self = this, W = this.w.W; if (!p || p.st !== 0 || this.ph !== 'run') return;
+  var d = this.doorNear(p.x, p.y, 1.7); if (!d || d.st === 2 || d.cd > 0) return;
+  var dx = d.i % W + 0.5, dy = Math.floor(d.i / W) + 0.5;
+  if (d.st === 0) {
+    var blocked = Math.hypot(this.mon.x - dx, this.mon.y - dy) < 0.85 || this.seats.some(function (s) { var q = self.P[s.seat]; return q.st !== 2 && Math.hypot(q.x - dx, q.y - dy) < 0.72; });
+    if (blocked) { this.ev(['dblk', seat]); return; }
+  }
+  this.setDoor(d, d.st ? 0 : 1); d.cd = 0.5; this.ev(['door', this.doors.indexOf(d), d.st, seat]);
+};
+/* Мангас хаалттай хаалгыг цохиж эвдэнэ */
+Sim.prototype.doorBash = function (dt, force) {
+  var m = this.mon, w = this.w, W = w.W;
+  var d = this.doorNear(m.x, m.y, 1.15, 1);
+  if (!d) { m.bashT = 0; return false; }
+  if (!force) { var n = m.path && m.path[m.pi]; if (!(m.st === 2 || (n && Math.floor(n[1]) * W + Math.floor(n[0]) === d.i))) { m.bashT = 0; return false; } }
+  m.stT = 0; m.d = Math.atan2(Math.floor(d.i / W) + 0.5 - m.y, d.i % W + 0.5 - m.x);
+  m.bashT = (m.bashT || 0) + dt;
+  var iv = [1.0, 0.8, 0.62][w.diff] || 0.8;
+  if (m.bashT >= iv) {
+    m.bashT = 0; d.hp--;
+    if (d.hp <= 0) { this.setDoor(d, 2); this.ev(['dbreak', this.doors.indexOf(d)]); }
+    else this.ev(['bash', this.doors.indexOf(d), d.hp]);
+  }
+  return true;
+};
 
 Sim.prototype.ev = function (arr) {
   this.evId++;
@@ -60,6 +98,7 @@ Sim.restore = function (world, seats, snap, secret) {
   });
   (snap.hp || []).forEach(function (h, i) { var s = seats[i]; if (s && sim.P[s.seat]) sim.P[s.seat].hp = h; });
   (snap.sc || []).forEach(function (c, i) { var s = seats[i]; if (s && sim.P[s.seat]) sim.P[s.seat].scd = c; });
+  (snap.dr || []).forEach(function (v, i) { var d = sim.doors[i]; if (d) { sim.setDoor(d, Math.floor(v / 10)); d.hp = v % 10; } });
   if (snap.res) sim.res = snap.res;
   return sim;
 };
@@ -183,6 +222,15 @@ Sim.prototype.tick = function (dt) {
   var self = this, w = this.w;
   // Bots
   this.seats.forEach(function (s) { if (s.bot) self.botTick(s.seat, dt); });
+  this.doors.forEach(function (d) { if (d.cd > 0) d.cd -= dt; });
+  // Хяналтын өрөөнд хүн орвол мангас шууд тийшээ (10 сек тутамд нэг удаа, удаан суувал дахин)
+  if (this.camCd > 0) this.camCd -= dt;
+  if (w.camMask) this.seats.forEach(function (s) {
+    var p = self.P[s.seat], inC = p.st === 0 && !s.bot && w.camMask[Math.floor(p.y) * w.W + Math.floor(p.x)];
+    if (inC) p.camT = (p.camT || 0) + dt; else p.camT = 0;
+    if (inC && self.camCd <= 0 && (!p.inCam || p.camT > 14)) { self.camCd = 10; p.camT = 0.01; self.camAlarm(s.seat); }
+    p.inCam = inC ? 1 : 0;
+  });
   // Per-player rules
   this.seats.forEach(function (s) {
     var p = self.P[s.seat];
@@ -237,6 +285,14 @@ Sim.prototype.tick = function (dt) {
   this.ageEvents();
 };
 
+Sim.prototype.camAlarm = function (seat) {
+  var m = this.mon, w = this.w, c = w.cam.tiles[Math.floor(w.cam.tiles.length / 2)], tx = c % w.W + 0.5, ty = Math.floor(c / w.W) + 0.5;
+  this.ev(['camIn', seat, r2(tx), r2(ty)]);
+  if (this.monSeat >= 0 || m.st === 2) return;
+  var pth = findPath(w, m.x, m.y, tx, ty, true, false);
+  if (pth) { m.st = 1; m.path = pth; m.pi = 0; m.search = 5; m.noise = null; m.target = -1; m.safeCd = 0; }
+};
+
 Sim.prototype.ageEvents = function () {
   for (var i = this.events.length - 1; i >= 0; i--) if (--this.events[i].ttl < 0) this.events.splice(i, 1);
 };
@@ -264,6 +320,7 @@ Sim.prototype.monTick = function (dt) {
   m.lunge = Math.max(0, (m.lunge || 0) - dt);
   if (m.noise) m.noise.t += dt;
   if (m.pause > 0) { m.pause -= dt; return; }
+  if (this.ph === 'run' && this.doorBash(dt, false)) return; // хаалга цохиж байна
   m.safeCd = Math.max(0, (m.safeCd || 0) - dt);
   // гацалт илрүүлэх: 2.5 сек бараг хөдлөөгүй бол өөр тийш явна
   if (m.sx == null || Math.abs(m.x - m.sx) + Math.abs(m.y - m.sy) > 0.6) { m.sx = m.x; m.sy = m.y; m.stT = 0; }
@@ -357,6 +414,7 @@ Sim.prototype.humanMonTick = function (dt) {
   var m = this.mon, w = this.w, self = this;
   m.stun = Math.max(0, m.stun - dt); m.lunge = Math.max(0, m.lunge - dt); m.lcd = Math.max(0, m.lcd - dt); m.hcd = Math.max(0, (m.hcd || 0) - dt);
   if (m.pause > 0) { m.pause -= dt; m.st = 0; return; }
+  this.doorBash(dt, true);
   // нүдний өнгө: хүүхэд харагдаж байвал эсвэл дайрч байвал улаан
   var sees = m.lunge > 0;
   this.seats.forEach(function (s) {
@@ -425,6 +483,10 @@ Sim.prototype.botTick = function (seat, dt) {
   var p = this.P[seat], w = this.w, m = this.mon, self = this;
   if (p.st === 2) return;
   p.think -= dt;
+  if (p.st === 0 && this.doors.length && p.path && p.path[p.pi]) {
+    var bn = p.path[p.pi], bd2 = this.doorNear(p.x, p.y, 1.5, 1);
+    if (bd2 && Math.floor(bn[1]) * w.W + Math.floor(bn[0]) === bd2.i && bd2.cd <= 0) { this.setDoor(bd2, 0); bd2.cd = 0.5; this.ev(['door', this.doors.indexOf(bd2), 0, seat]); }
+  }
   var mdx = m.x - p.x, mdy = m.y - p.y, mdist = Math.sqrt(mdx * mdx + mdy * mdy);
   if (p.st === 0 && inSafe(w, p.x, p.y) && !this.go && (mdist < 5 || (mdist < 8 && lineOfSight(w, p.x, p.y, m.x, m.y)))) {
     // мангас ойрхон: аюулгүй өрөөнд хүлээнэ (хаалган дээр орж гарч гацахгүй)
@@ -513,6 +575,7 @@ Sim.prototype.snap = function (withStats) {
     }),
     hp: this.seats.map(function (s) { return Math.round(self.P[s.seat].hp); }),
     sc: this.seats.map(function (s) { return Math.ceil(self.P[s.seat].scd); }),
+    dr: this.doors.map(function (d) { return d.st * 10 + Math.max(0, d.hp); }),
     ev: this.events.map(function (e) { return [e.id].concat(e.e); }),
     res: this.res
   };

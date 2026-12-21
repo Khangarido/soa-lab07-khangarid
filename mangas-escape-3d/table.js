@@ -384,6 +384,7 @@ Table.prototype.handle = function (type, d, from) {
       if (m.phase !== 'play' || (d.s.sd != null && d.s.sd !== m.seed)) return;
       this.prevSnap = this.snap; this.prevAt = this.snapAt;
       this.snap = d.s; this.snapAt = now;
+      if (this.world && d.s.dr && !this.host) applyDoors(this.world, d.s.dr);
       // хурд тооцоолно: дараагийн snapshot ирэх хүртэл байрлалыг урьдчилан таамаглаж зурна (тасалдал, хоцрогдлыг нууна)
       var ps = this.prevSnap, gap = (now - this.prevAt) / 1000; this.vel = this.vel || {};
       if (ps && gap > 0.03 && gap < 0.6) {
@@ -432,6 +433,7 @@ Table.prototype.handle = function (type, d, from) {
         if (am && d.k === 'lunge' && am.seat === this.sim.monSeat) this.sim.lunge();
         if (am && d.k === 'howl' && am.seat === this.sim.monSeat) this.sim.howl();
         if (am && d.k === 'skill') this.sim.skill(am.seat);
+        if (am && d.k === 'door') this.sim.door(am.seat);
         if (am && d.k === 'mskill' && am.seat === this.sim.monSeat) this.sim.monSkill(false);
       }
       break;

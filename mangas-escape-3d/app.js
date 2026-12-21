@@ -266,7 +266,7 @@ var App = {
         var mt = self.table;
         if (mt && mt.host && mt.meta.pv && d.pv && d.p === 'lobby' && d.t < mt.id && mt.humans().length === 1 && from !== Net.me) { self.joinTable(d.t); return; }
         // Түргэн тоглолт: ботуудтай ганцаараа эхэлсэн бол эхний 20 секундэд өөр хүнтэй тоглолт олдвол тэнд нэгдэнэ
-        if (mt && mt.host && mt.qm && !mt.meta.pv && mt.meta.phase === 'play' && !self.tut && mt.humans().length === 1 && Date.now() - (mt.playAt || 0) < 20000 && from !== Net.me && d.t !== mt.id &&
+        if (mt && mt.host && mt.qm && !mt.meta.pv && mt.meta.phase === 'play' && mt.humans().length === 1 && Date.now() - (mt.playAt || 0) < 20000 && from !== Net.me && d.t !== mt.id &&
           d.p === 'play' && d.b && !d.pv && !d.pt === !mt.meta.party && (d.d || 0) === (mt.meta.diff || 0) && d.c > 0 && d.c < d.s && (d.c > 1 || (function () { var my = (Date.now() - mt.playAt) / 1000; return (d.ag || 0) > my + 2 || (Math.abs((d.ag || 0) - my) <= 2 && d.t < mt.id); })())) { self.toast('👥 ' + S.foundPlayers); self.joinTable(d.t); return; }
         if (Dir.invitedTo && !self.table && Net.mode === 'online') { var t = Dir.invitedTo; Dir.invitedTo = null; self.joinTable(t); }
         return;
@@ -633,6 +633,11 @@ var App = {
       (this.micAvailable() ? '<button class="iconbtn ' + (this.voice ? 'on' : '') + '" id="hMic">🎤</button>' : '') + '<button class="iconbtn" id="hLeave">🚪</button>';
     $('hudRight').insertAdjacentHTML('afterbegin', '<button class="iconbtn wh" id="hWh" title="' + S.whistleTip + '">😗</button>');
     $('hudAct').innerHTML = '<div class="actrow" id="actRow"><button class="bigbtn sm skill" id="hSkill">' + roleOf(this.myRole()).icon + '<span class="badge" id="hSkillCd" style="display:none"></span></button><button class="bigbtn sm run" id="hRun">🏃</button></div><button class="bigbtn" id="hBell">🔔<span class="badge" id="hBells">1</span></button>';
+    $('hudAct').insertAdjacentHTML('afterbegin', '<div class="ctxrow" id="ctxRow"><button class="bigbtn sm ctx" id="hDoor" style="display:none">🔒</button><button class="bigbtn sm ctx cam" id="hCam" style="display:none">📹</button></div>');
+    $('hDoor').onclick = function () { self.toggleDoor(); };
+    $('hCam').onclick = function () { self.camOpen(); };
+    $('ccPrev').onclick = function () { self.camNext(-1); }; $('ccNext').onclick = function () { self.camNext(1); }; $('ccX').onclick = function () { self.camClose(); };
+    this.camClose(true); this.bashMsgAt = 0;
     this.sta = sprintOf(this.myRole()).max; this.staLock = 0; this.sprintOn = false; this.xrayUntil = 0; this.darkUntil = 0; this.slowUntil = 0; this.slowF = 1; this.revealUntil = 0;
     $('joyHint').textContent = matchMedia('(pointer:fine)').matches ? '' : S.joyHint; $('joyHint').style.display = '';
     this.yawSeed = null; this.look = { on: false }; this.joy = { on: false }; this.jumpAt = 0; this.lastMonSt = 0; if ($('clipFab')) $('clipFab').classList.remove('on');
@@ -737,6 +742,42 @@ var App = {
     for (var i = 0; i < sn.P.length; i++) if (sn.P[i][0] === seat) return sn.sc[i] || 0;
     return 0;
   },
+  /* ---- v3.1 Хаалга ба хяналтын камер ---- */
+  nearDoor: function () {
+    var tb = this.table, w = tb && tb.world, me = this.me; if (!w || !w.doors || !w.doors.length || !me || this.amMon() || this.myStatus() !== 0) return null;
+    var best = null, bd = 1.7;
+    w.doors.forEach(function (i, k) { var dd = Math.hypot(i % w.W + 0.5 - me.x, Math.floor(i / w.W) + 0.5 - me.y); if (dd < bd && w.doorSt[i] !== 2) { bd = dd; best = { i: i, k: k, st: w.doorSt[i] }; } });
+    return best;
+  },
+  nearDesk: function () {
+    var tb = this.table, w = tb && tb.world, me = this.me; if (!w || !w.cam || !me || this.amMon() || this.myStatus() !== 0) return false;
+    return Math.hypot(w.cam.desk[0] + 0.5 - me.x, w.cam.desk[1] + 0.5 - me.y) < 1.75;
+  },
+  toggleDoor: function () {
+    var t = this.table; if (!t || !t.snap || t.snap.ph !== 'run') return;
+    if (!this.nearDoor()) return;
+    t.post('act', { k: 'door' });
+  },
+  camOpen: function () {
+    var t = this.table; if (!t || !t.world || !t.world.cams || !t.world.cams.length || !this.nearDesk()) return;
+    var w = t.world, mf = floorOf(w, this.me.y), i = 0;
+    w.cams.some(function (c, k) { if (c.f === mf) { i = k; return true; } return false; });
+    this.cctv = { i: i, at: Date.now() }; this.keys = {}; this.joy.on = false; $('joy').style.display = 'none';
+    document.body.classList.add('cctvon'); Snd.fx('itch'); Snd.fx('click'); this.toast(S.camOpen);
+    this.camLabel();
+  },
+  camNext: function (d) {
+    var w = this.table && this.table.world; if (!this.cctv || !w) return;
+    this.cctv.i = (this.cctv.i + d + w.cams.length) % w.cams.length; this.cctv.at = Date.now(); Snd.fx('itch'); this.camLabel();
+  },
+  camLabel: function () {
+    var w = this.table && this.table.world; if (!this.cctv || !w) return;
+    var c = w.cams[this.cctv.i]; $('ccName').textContent = 'CAM ' + (this.cctv.i + 1) + '/' + w.cams.length + (w.nf > 1 ? ' · ' + (c.f + 1) + 'F' : '') + (c.gate ? ' · EXIT' : '');
+  },
+  camClose: function (quiet) {
+    if (!this.cctv && quiet) { document.body.classList.remove('cctvon'); return; }
+    this.cctv = null; document.body.classList.remove('cctvon'); if (!quiet) Snd.fx('click');
+  },
   useSkill: function () {
     var t = this.table; if (!t || !t.snap) return;
     if (this.amMon()) { if (t.snap.ph !== 'run' || t.snap.m[10] > 0 || t.snap.m[4]) { Snd.fx('click'); return; } t.post('act', { k: 'mskill' }); return; }
@@ -780,6 +821,7 @@ var App = {
         else this.toast(fmt(S.caught, { name: this.nameOf(e[1]) }), 'red');
         break;
       case 'hurt':
+        if (e[1] === mine && this.cctv) this.camClose(true);
         if (e[1] === mine) {
           Snd.fx('hurt'); this.vibrate([120, 40, 200]); this.hurtAt = Date.now();
           if (this.me && t.snap) { var ha = Math.atan2(t.snap.m[1] - this.me.y, t.snap.m[0] - this.me.x) - this.yaw; var hd = $('hitDir'); hd.style.transform = 'rotate(' + (ha * 180 / Math.PI + 90).toFixed(0) + 'deg)'; hd.classList.remove('on'); void hd.offsetWidth; hd.classList.add('on'); }
@@ -811,6 +853,35 @@ var App = {
         break;
       }
       case 'smiss': if (e[1] === mine) this.toast(S.skillMiss); break;
+      case 'door': {
+        var dw = w && w.doors && w.doors[e[1]]; if (dw == null) break;
+        if (w.doorSt) w.doorSt[dw] = e[2];
+        var dme = this.me, ddx = dme ? dw % w.W + 0.5 - dme.x : 99, ddy = dme ? Math.floor(dw / w.W) + 0.5 - dme.y : 99;
+        if (ddx * ddx + ddy * ddy < 100) Snd.fx(e[2] ? 'slam' : 'creak');
+        if (e[3] === mine) this.toast(e[2] ? S.doorClosed : S.doorOpened, e[2] ? 'gold' : '');
+        break;
+      }
+      case 'dblk': if (e[1] === mine) this.toast(S.doorBlocked, 'red'); break;
+      case 'bash': case 'dbreak': {
+        var bw = w && w.doors && w.doors[e[1]]; if (bw == null) break;
+        var bx = bw % w.W + 0.5, by = Math.floor(bw / w.W) + 0.5, bme = this.me;
+        if (e[0] === 'dbreak' && w.doorSt) w.doorSt[bw] = 2;
+        R3D.doorHit && R3D.doorHit(bw, e[0] === 'dbreak');
+        if (bme) {
+          var bdx = bx - bme.x, bdy = by - bme.y, bc = Math.cos(this.yaw), bs = Math.sin(this.yaw), bd = Math.hypot(bdx, bdy);
+          Snd.doorHit(bdx * -bs + bdy * bc, -(bdx * bc + bdy * bs), e[0] === 'dbreak');
+          if (bd < 9 && !this.amMon()) { this.vibrate(e[0] === 'dbreak' ? [80, 40, 160] : 70); document.body.classList.remove('bashing'); void document.body.offsetWidth; document.body.classList.add('bashing'); }
+          if (bd < 14 && !this.amMon() && (e[0] === 'dbreak' || Date.now() - this.bashMsgAt > 3000)) { this.bashMsgAt = Date.now(); this.toast(e[0] === 'dbreak' ? S.doorBreak : S.bashing, 'red'); }
+        }
+        if (e[0] === 'dbreak' && this.cctv) this.camClose();
+        break;
+      }
+      case 'camIn': {
+        if (this.amMon()) { this.toast(S.camInMon, 'red'); this.pings.push({ x: e[2], y: e[3], until: Date.now() + 6000 }); Snd.fx('sting'); }
+        else if (e[1] === mine) { this.toast(S.camInMe, 'red'); Snd.fx('sting'); this.vibrate([60, 40, 60]); }
+        else this.toast(fmt(S.camInOther, { name: this.nameOf(e[1]) }));
+        break;
+      }
       case 'msk': {
         var MK = monOf(e[1]), hits = e.slice(2), am2 = this.amMon();
         Snd.fx({ m0: 'slam', m1: 'roar', m2: 'whisper', m3: 'creak', m4: 'clang', m5: 'roar' }[e[1]] || 'roar');
@@ -853,6 +924,11 @@ var App = {
       if (e.key === 'f' || e.key === 'F' || e.key === 'а') self.whistle();
       if (e.key === 'e' || e.key === 'E' || e.key === 'у' || e.key === 'q' || e.key === 'Q') self.useSkill();
       if (e.key === 'h' || e.key === 'р') self.doHowl();
+      if (e.key === 'r' || e.key === 'R' || e.key === 'к') self.toggleDoor();
+      if (e.key === 'c' || e.key === 'C' || e.key === 'с') { if (self.cctv) self.camClose(); else self.camOpen(); }
+      if (self.cctv && (e.key === 'Escape')) self.camClose();
+      if (self.cctv && (e.key === 'a' || e.key === 'ф' || e.key === 'ArrowLeft')) self.camNext(-1);
+      if (self.cctv && (e.key === 'd' || e.key === 'в' || e.key === 'ArrowRight')) self.camNext(1);
       if (e.key === 'Enter') { e.preventDefault(); if (document.pointerLockElement) document.exitPointerLock(); self.openChat(); setTimeout(function () { var i = $('chatInG'); if (i) i.focus(); }, 30); }
       if (e.key.indexOf('Arrow') === 0) e.preventDefault();
     });
@@ -904,6 +980,7 @@ var App = {
 
   /* Харж буй чиглэлд харьцангуй хөдөлгөөн: f — урагш, s — баруун тийш */
   inputVec: function () {
+    if (this.cctv) return null;
     var k = this.keys, f = 0, s = 0, dt = this.lastDt || 0.016;
     if (k.w || k['ц'] || k.arrowup) f += 1; if (k.s || k['ы'] || k.arrowdown) f -= 1;
     if (k.d || k['в']) s += 1; if (k.a || k['ф']) s -= 1;
@@ -1043,7 +1120,7 @@ var App = {
     } else if (sn.ph === 'run' || sn.ph === 'intro') {
       var adx = sn.m[0] - focus.x, ady = sn.m[1] - focus.y, cy = Math.cos(this.yaw), sy = Math.sin(this.yaw);
       var los = lineOfSight(w, focus.x, focus.y, sn.m[0], sn.m[1]);
-      Snd.monUpdate({ x: adx * -sy + ady * cy, z: -(adx * cy + ady * sy), los: los, chase: sn.m[2] === 2, moving: !sn.m[4] && (Math.abs(mmx) + Math.abs(mmy) > 0.001 || sn.m[2] > 0) });
+      Snd.monUpdate({ x: adx * -sy + ady * cy, z: -(adx * cy + ady * sy), los: los, chase: sn.m[2] === 2, lunge: sn.m[5] === 1, moving: !sn.m[4] && (Math.abs(mmx) + Math.abs(mmy) > 0.001 || sn.m[2] > 0) });
       if (sn.m[2] === 2 && this.lastMonSt !== 2 && los && D.scare > 0.3 && st === 0 && Math.hypot(adx, ady) < 9) { Snd.fx('sting'); this.vibrate(60); }
       this.lastMonSt = sn.m[2];
       Snd.chase = sn.ph === 'run' && sn.m[2] === 2 && st === 0 && Math.hypot(adx, ady) < 11;
@@ -1059,7 +1136,7 @@ var App = {
     }
     this.crouch = (this.crouch || 0) + (crT - (this.crouch || 0)) * Math.min(1, dt * 9); this.holeN = holeN;
     R3D.render({
-      w: w, sn: sn, crouch: this.crouch, seat: seat, me: this.me, yaw: this.yaw, pitch: this.pitch, disp: this.disp, mdisp: mon, xray: this.xrayUntil > Date.now(),
+      w: w, sn: sn, crouch: this.cctv ? 0 : this.crouch, cctv: this.cctv && w.cams ? w.cams[this.cctv.i] : null, cctvAt: this.cctv ? this.cctv.at : 0, seat: seat, me: this.me, yaw: this.yaw, pitch: this.pitch, disp: this.disp, mdisp: mon, xray: this.xrayUntil > Date.now(),
       monSkin: sn.m[9] || (sn.mp >= 0 ? ((tb.memberBySeat(sn.mp) || {}).look || {}).mon : 'm0'), dark: this.darkUntil > Date.now(),
       st: st, car: car, tps: tps, focus: focus, moving: moving, t: t, dt: dt, jump: amMon ? 0 : jump, amMon: amMon, stun: this.stunAt ? Math.max(0, 1 - (now - this.stunAt) / 900) : 0,
       bob: moving ? Math.sin(this.bobT) * 0.025 : 0,
@@ -1117,8 +1194,10 @@ var App = {
       x.fillStyle = 'rgba(14,8,8,0.9)'; x.fillRect(0, 0, px, px);
       for (var ty = 0; ty < w.H; ty++) for (var tx = 0; tx < w.W; tx++) {
         var tt = w.g[ty * w.W + tx];
-        if (tt === T_WALL) { x.fillStyle = '#4a3a36'; x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); }
+        if (w.cam && w.cam.desk[0] === tx && w.cam.desk[1] === ty) { x.fillStyle = '#6aff8a'; x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); }
+        else if (tt === T_WALL) { x.fillStyle = '#4a3a36'; x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); }
         else if (tt === T_BUSH) { x.fillStyle = '#6a4a2a'; x.fillRect(tx * s + s * 0.2, ty * s + s * 0.2, s * 0.6, s * 0.6); }
+        else if (tt === T_DOOR) { x.fillStyle = '#c87a3a'; x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); }
         else if (tt === T_HOLE) { x.fillStyle = '#4a3a36'; x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); x.fillStyle = '#c8a070'; x.fillRect(tx * s + s * 0.3, ty * s + s * 0.3, s * 0.4, s * 0.4); }
         else if (tt === T_STAIR) { x.fillStyle = '#5ad1ff'; x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); }
         else if (tt === T_PLAZA) { x.fillStyle = '#ff9a3a'; x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); }
@@ -1292,11 +1371,20 @@ var App = {
       else if (this.car) msg = '🗝️ ' + S.carrying;
       else if (inPlaza) msg = '🕯️ ' + S.safeZone;
       else if (inBush) msg = '🚪 ' + S.itchy;
+      else if (this.cctv) msg = '';
+      else if (this.nearDesk()) msg = '📹 ' + S.camHint;
       else if (this.crouch > 0.5) msg = '🧱 ' + S.crawling;
       else if (this.holeN) msg = '🧱 ' + S.holeNear;
       else if (tb.world && tb.world.stairs && tb.world.stairs.length && this.me && (function (w2, me2) { var b = null, bd2 = 16; w2.stairs.forEach(function (q) { var d = Math.pow(q.x + 0.5 - me2.x, 2) + Math.pow(q.y + 0.5 - me2.y, 2); if (d < bd2) { bd2 = d; b = q; } }); msg = b ? '🏚️ ' + fmt(b.up ? S.stairNearUp : S.stairNearDown, { n: b.to + 1 }) : ''; return !!b; })(tb.world, this.me)) { }
       else if (R3D.nearKey < 6) msg = '🗝️ ' + S.keyNear;
     }
+    var nd = !this.isMon && st === 0 && sn.ph === 'run' ? this.nearDoor() : null, dk = nd ? (nd.st ? 'u' : 'l') : '';
+    if (c.dk !== dk) { c.dk = dk; $('hDoor').style.display = dk ? '' : 'none'; if (dk) { $('hDoor').textContent = dk === 'u' ? '🔓' : '🔒'; $('hDoor').title = dk === 'u' ? S.doorOpen : S.doorClose; } }
+    var cm = !this.isMon && st === 0 && sn.ph === 'run' && this.nearDesk();
+    if (c.cm !== cm) { c.cm = cm; $('hCam').style.display = cm ? '' : 'none'; }
+    if (this.cctv && (!cm)) this.camClose(true);
+    if (this.cctv) { var cs = Math.floor((Date.now() / 1000) % 86400), ctx2 = (Math.floor(cs / 3600) + 100 + '').slice(1) + ':' + (Math.floor(cs / 60) % 60 + 100 + '').slice(1) + ':' + (cs % 60 + 100 + '').slice(1); if (c.cct !== ctx2) { c.cct = ctx2; $('ccTime').textContent = '03:' + ctx2.slice(3); } }
+    if (nd && !msg && !this.cctv) msg = (nd.st ? '🔓 ' + S.doorOpen : '🔒 ' + S.doorClose);
     if (c.msg !== msg) { $('hudMsg').textContent = msg; c.msg = msg; }
     var bells = row ? (row[4] >> 4) & 7 : 0;
     var btn = st === 1 ? '📍' : '🔔';
