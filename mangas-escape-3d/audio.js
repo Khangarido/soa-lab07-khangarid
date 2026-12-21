@@ -237,6 +237,18 @@ var Snd = {
     }
   },
   /* Шивнээ: формант шүүлттэй шуугиан, санамсаргүй чиглэлээс */
+  /* Хоёр дуутай исгэрээ: x,z = сонсогчоос харьцангуй байрлал (null бол өөрийнх) */
+  whistle: function (x, z) {
+    if (!this.ctx || !this.sfx) return;
+    var c = this.ctx, out = this.sfxG;
+    if (x != null && c.createPanner) {
+      var p = c.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 2; p.rolloffFactor = 0.7;
+      p.positionX ? (p.positionX.value = x, p.positionY.value = 0, p.positionZ.value = z) : p.setPosition(x, 0, z);
+      p.connect(this.sfxG); out = p;
+    }
+    this.tone(1500, 0.22, 'sine', 0.2, 0, out, 2300); this.tone(2300, 0.34, 'sine', 0.2, 0.3, out, 1700);
+    this.tone(3000, 0.2, 'sine', 0.04, 0, out, 4600);
+  },
   whisper: function () {
     var c = this.ctx, t = c.currentTime, dur = 1 + Math.random() * 1.2;
     var len = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);

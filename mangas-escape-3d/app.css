@@ -710,3 +710,16 @@ body.endon .stabar, body.monview .stabar, body.jumping .stabar { display: none !
 @keyframes fadeHop { 0% { opacity: 1; } 100% { opacity: 0; } }
 .pill.floor { color: #8fe0ff; }
 .flseg { margin-top: 6px; }
+
+/* v2.9: заавар, исгэрэх */
+.tutbox { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); z-index: 9; display: none; align-items: center; gap: 10px; max-width: min(78vw, 560px);
+  background: rgba(10,6,8,.88); border: 1px solid #f2c641; border-radius: 14px; padding: 10px 12px; box-shadow: 0 0 22px rgba(242,198,65,.35); color: #fff; font-size: 14px; font-weight: 700; }
+.tutbox.on { display: flex; }
+.tutbox.pop { animation: tutPop .35s ease-out; }
+@keyframes tutPop { 0% { transform: translateX(-50%) scale(.85); opacity: 0; } 100% { transform: translateX(-50%) scale(1); opacity: 1; } }
+.tutbox .tn { flex: none; background: #f2c641; color: #000; border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 900; }
+.tutbox .tt { flex: 1; line-height: 1.3; }
+.tutbox .tskip { flex: none; background: none; border: 0; color: #aaa; font-size: 12px; text-decoration: underline; cursor: pointer; }
+.iconbtn.wh { border-color: rgba(255,230,120,.6) !important; }
+@media (max-height: 420px) { .tutbox { top: 84px; font-size: 13px; padding: 8px 10px; } }
+body.endon .tutbox, body.jumping .tutbox { display: none !important; }

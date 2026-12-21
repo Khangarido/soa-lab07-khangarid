@@ -16,6 +16,7 @@ var ICON_P = {
   plus: 'M12 5v14M5 12h14',
   trophy: 'M7.5 4h9v5a4.5 4.5 0 0 1-9 0zM7.5 6H4.5c0 3 1.2 4.5 3.3 4.8M16.5 6h3c0 3-1.2 4.5-3.3 4.8M12 13.5V17M8.5 20.5h7M9.5 17h5v3.5h-5z',
   crown: 'M3.5 18.5 2.5 7.5l5.5 4L12 4.5l4 7 5.5-4-1 11zM3.5 21h17',
+  whistle: 'M3 11.5h9.5a4.5 4.5 0 1 1-4 6.5H5a2 2 0 0 1-2-2zM12.5 11.5 19 9.5v3l-6.5 1M15 6l1-2.5M18.5 7l2-2M11.5 6.5 11 4',
   wind: 'M3 8.5h10.5a3 3 0 1 0-3-3M3 12.5h15a3 3 0 1 1-3 3M3 16.5h6',
   shield: 'M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6zM8.5 12l2.5 2.5 4.5-5',
   run: 'M14.5 3.5a1.8 1.8 0 1 0 .01 0zM9 21l3-6-2.5-3 1.5-4 3.5 2.5 3 .5M12 15l3.5 2 1 4M10.5 8 7 9.5 5.5 13',
@@ -78,7 +79,7 @@ var EMO_ICON = {
   '⭐': 'star:g', '👘': 'shirt', '🖼️': 'image', '🖼': 'image', '📖': 'book', '📚': 'book', '⚙️': 'gear', '⚙': 'gear', '🎵': 'music', '📳': 'phone', '🔉': 'speaker', '👍': 'check', '🙏': 'heart',
   '🔥': 'flame:r', '😂': 'face', '🧣': 'shirt', '🌷': 'candle', '🐎': 'paw', '😨': 'scream', '👈': 'left', '👉': 'right', '🕹️': 'pad', '🕹': 'pad', '🗄️': 'wardrobe', '🗄': 'wardrobe',
   '🏮': 'candle:g', '🐑': 'paw', '🐕': 'paw', '🐫': 'paw', '🦉': 'paw', '✨': 'star:i', '🐺': 'paw', '🦌': 'horns', '🕷️': 'spider', '🕷': 'spider', '🗿': 'skull', '🏥': 'cross:r',
-  '🏔️': 'snow:i', '🏔': 'snow:i', '🛕': 'temple', '🏚️': 'house', '🏚': 'house', '🐣': 'paw', '🦸': 'mask', '🐈‍⬛': 'paw', '🐈': 'paw', '🐦‍⬛': 'paw', '🌙': 'eye', '🔦': 'bolt', '🛡️': 'mask', '🛡': 'mask', '🥊': 'shield:g', '💨': 'wind:i', '☣️': 'skull:g', '☣': 'skull:g'
+  '🏔️': 'snow:i', '🏔': 'snow:i', '🛕': 'temple', '🏚️': 'house', '🏚': 'house', '🐣': 'paw', '🦸': 'mask', '🐈‍⬛': 'paw', '🐈': 'paw', '🐦‍⬛': 'paw', '🌙': 'eye', '🔦': 'bolt', '🛡️': 'mask', '🛡': 'mask', '🥊': 'shield:g', '💨': 'wind:i', '😗': 'whistle:g', '🎓': 'book:g', '☣️': 'skull:g', '☣': 'skull:g'
 };
 function ico(name, cls) {
   var p = ICON_P[name] || ICON_P.skull;

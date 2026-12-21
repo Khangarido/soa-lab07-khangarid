@@ -449,7 +449,12 @@ Table.prototype.handle = function (type, d, from) {
       }
       break;
     case 'deny': if (d.to === Net.me) App.onDenied(this); break;
-    case 'chat': case 'fx': case 'gift': App.onSocial(this, type, d, from); break;
+    case 'chat': case 'fx': case 'gift':
+      if (type === 'fx' && d.k === 'wh' && this.host && this.sim && this.sim.ph === 'run' && this.sim.monSeat < 0 && typeof d.x === 'number') {
+        var wm = this.memberById(from), wp = wm && this.sim.P[wm.seat];
+        if (wp && wp.st === 0 && Math.random() < 0.45) this.sim.mon.noise = { x: wp.x, y: wp.y, t: 0 }; // исгэрээг мангас ч сонсож магадгүй
+      }
+      App.onSocial(this, type, d, from); break;
   }
 };
 
