@@ -210,23 +210,18 @@ var App = {
     var self = this;
     if (!this.embedded) { this.goSolo(); return; }
     this.show('rooms'); this.renderRooms(S.findingPlayers);
-    var tries = 0;
-    var pick = function () {
-      if (self.scr !== 'rooms' || self.table) return;
-      var my = self.myDiff(), list = Dir.list().filter(function (a) { return !a.pv && a.c > 0 && a.c < a.s; });
-      var score = function (a) { return a.c * 10 - Math.abs((a.d || 0) - my) * 3; };
-      var lob = list.filter(function (a) { return a.p === 'lobby'; }).sort(function (a, b) { return score(b) - score(a); })[0];
-      var run = list.filter(function (a) { return a.p === 'play' && a.b; }).sort(function (a, b) { return score(b) - score(a); })[0];
-      var t = lob || run;
-      if (!t && tries++ < 1) { setTimeout(pick, 2200); return; } // зарлал хоцорч ирж магадгүй: нэг удаа дахин хүлээнэ
-      if (t) self.joinTable(t.t);
-      else self.createTable({ name: fmt(S.defaultRoomName, { name: Meta.name() }), size: 6, auto: true, bots: true, diff: my, now: true }); // хүн алга: ботуудтай шууд эхэлнэ, хүн орж ирвэл ботыг солино
+    // v3.0.1: хүлээлтгүй. Явж буй ботын тоглолт байвал ботын оронд орно, үгүй бол ботуудтай шууд эхэлнэ (хүн орж ирвэл ботыг солино)
+    var done = false, pick = function () {
+      if (done || self.scr !== 'rooms' || self.table) return; done = true;
+      var my = self.myDiff(), score = function (a) { return a.c * 10 - Math.abs((a.d || 0) - my) * 3; };
+      var run = Dir.list().filter(function (a) { return !a.pv && a.p === 'play' && a.b && a.c > 0 && a.c < a.s; }).sort(function (a, b) { return score(b) - score(a); })[0];
+      if (run) self.joinTable(run.t);
+      else { self.createTable({ name: fmt(S.defaultRoomName, { name: Meta.name() }), size: 6, auto: true, bots: true, diff: my, now: true }); if (self.table) self.table.qm = true; }
     };
-    // өрөөний зарлал 2 секунд тутам ирдэг тул бага зэрэг хүлээнэ
-    var wait = function (ms) { setTimeout(pick, ms); };
-    if (Net.mode === 'online') wait(Dir.list().length ? 200 : 2300);
-    else Net.startOnline({}).then(function () { wait(2400); })
-      .catch(function () { self.toast(S.connectFail, 'red'); self.goSolo(); });
+    var slow = setTimeout(function () { if (!done && !self.table) { done = true; self.goSolo(); } }, 4000); // сүлжээ удаан бол шууд ганцаараа ботуудтай
+    if (Net.mode === 'online') pick();
+    else Net.startOnline({}).then(function () { clearTimeout(slow); pick(); })
+      .catch(function () { clearTimeout(slow); if (!done) { done = true; self.goSolo(); } });
   },
   leaveOnline: function () { if (this.table) this.leaveTable(true); Net.stop(); Dir.tables = {}; },
 
@@ -270,6 +265,9 @@ var App = {
         // Хувийн өрөөнд хоёр ширээ зэрэг үүссэн бол жижиг id-тай руу нэгдэнэ
         var mt = self.table;
         if (mt && mt.host && mt.meta.pv && d.pv && d.p === 'lobby' && d.t < mt.id && mt.humans().length === 1 && from !== Net.me) { self.joinTable(d.t); return; }
+        // Түргэн тоглолт: ботуудтай ганцаараа эхэлсэн бол эхний 20 секундэд өөр хүнтэй тоглолт олдвол тэнд нэгдэнэ
+        if (mt && mt.host && mt.qm && !mt.meta.pv && mt.meta.phase === 'play' && !self.tut && mt.humans().length === 1 && Date.now() - (mt.playAt || 0) < 20000 && from !== Net.me && d.t !== mt.id &&
+          d.p === 'play' && d.b && !d.pv && !d.pt === !mt.meta.party && (d.d || 0) === (mt.meta.diff || 0) && d.c > 0 && d.c < d.s && (d.c > 1 || (function () { var my = (Date.now() - mt.playAt) / 1000; return (d.ag || 0) > my + 2 || (Math.abs((d.ag || 0) - my) <= 2 && d.t < mt.id); })())) { self.toast('👥 ' + S.foundPlayers); self.joinTable(d.t); return; }
         if (Dir.invitedTo && !self.table && Net.mode === 'online') { var t = Dir.invitedTo; Dir.invitedTo = null; self.joinTable(t); }
         return;
       }
@@ -315,9 +313,9 @@ var App = {
   },
 
   quickPlay: function () {
-    var c = Dir.list().filter(function (a) { return a.p === 'lobby' && a.c < a.s && !a.pv; });
+    var c = Dir.list().filter(function (a) { return a.p === 'play' && a.b && a.c > 0 && a.c < a.s && !a.pv; });
     if (c.length) this.joinTable(c[0].t);
-    else this.createTable({ name: fmt(S.defaultRoomName, { name: Meta.name() }), size: 6, auto: true, bots: true, diff: this.myDiff(), now: true });
+    else { this.createTable({ name: fmt(S.defaultRoomName, { name: Meta.name() }), size: 6, auto: true, bots: true, diff: this.myDiff(), now: true }); if (this.table) this.table.qm = true; }
   },
 
   renderCreate: function () {

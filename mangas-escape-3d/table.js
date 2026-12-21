@@ -86,7 +86,7 @@ Table.prototype.broadcastLobby = function () {
 
 Table.prototype.announce = function () {
   var m = this.meta;
-  var a = { t: m.id, n: m.name, c: this.humans().length, s: m.size, p: m.phase, h: Net.me, a: m.auto ? 1 : 0, b: m.bots ? 1 : 0, inv: m.inv || [], pv: m.pv ? 1 : 0, d: m.diff == null ? 0 : m.diff, pt: m.party ? 1 : 0, mp: m.map || 't0' };
+  var a = { t: m.id, n: m.name, c: this.humans().length, s: m.size, p: m.phase, h: Net.me, a: m.auto ? 1 : 0, b: m.bots ? 1 : 0, inv: m.inv || [], pv: m.pv ? 1 : 0, d: m.diff == null ? 0 : m.diff, pt: m.party ? 1 : 0, mp: m.map || 't0', ag: m.phase === 'play' && this.playAt ? Math.round((Date.now() - this.playAt) / 1000) : 0 };
   Net.send('ann', a);
   Dir.add(a, Net.me);
 };
