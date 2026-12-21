@@ -79,7 +79,7 @@ var EMO_ICON = {
   '⭐': 'star:g', '👘': 'shirt', '🖼️': 'image', '🖼': 'image', '📖': 'book', '📚': 'book', '⚙️': 'gear', '⚙': 'gear', '🎵': 'music', '📳': 'phone', '🔉': 'speaker', '👍': 'check', '🙏': 'heart',
   '🔥': 'flame:r', '😂': 'face', '🧣': 'shirt', '🌷': 'candle', '🐎': 'paw', '😨': 'scream', '👈': 'left', '👉': 'right', '🕹️': 'pad', '🕹': 'pad', '🗄️': 'wardrobe', '🗄': 'wardrobe',
   '🏮': 'candle:g', '🐑': 'paw', '🐕': 'paw', '🐫': 'paw', '🦉': 'paw', '✨': 'star:i', '🐺': 'paw', '🦌': 'horns', '🕷️': 'spider', '🕷': 'spider', '🗿': 'skull', '🏥': 'cross:r',
-  '🏔️': 'snow:i', '🏔': 'snow:i', '🛕': 'temple', '🏚️': 'house', '🏚': 'house', '🐣': 'paw', '🦸': 'mask', '🐈‍⬛': 'paw', '🐈': 'paw', '🐦‍⬛': 'paw', '🌙': 'eye', '🔦': 'bolt', '🛡️': 'mask', '🛡': 'mask', '🥊': 'shield:g', '💨': 'wind:i', '😗': 'whistle:g', '🎓': 'book:g', '☣️': 'skull:g', '☣': 'skull:g'
+  '🏔️': 'snow:i', '🏔': 'snow:i', '🛕': 'temple', '🏚️': 'house', '🏚': 'house', '🐣': 'paw', '🦸': 'mask', '🐈‍⬛': 'paw', '🐈': 'paw', '🐦‍⬛': 'paw', '🌙': 'eye', '🔦': 'bolt', '🛡️': 'mask', '🛡': 'mask', '🥊': 'shield:g', '💨': 'wind:i', '😗': 'whistle:g', '🧱': 'house', '🎓': 'book:g', '☣️': 'skull:g', '☣': 'skull:g'
 };
 function ico(name, cls) {
   var p = ICON_P[name] || ICON_P.skull;

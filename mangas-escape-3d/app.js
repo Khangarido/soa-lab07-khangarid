@@ -723,8 +723,12 @@ var App = {
   },
   /* Шат: өөр давхарт шилжинэ (харанхуйлж, алхаа сонсогдоно) */
   tryHop: function (w) {
-    if (!w.portal || !portalHop(w, this.me)) return;
-    this.hopAt = Date.now(); Snd.fx('steps'); Snd.fx('creak');
+    if (!w.portal || (this.lastHop && Date.now() - this.lastHop < 1200)) return;
+    if (!portalHop(w, this.me)) return;
+    this.hopAt = this.lastHop = Date.now(); Snd.fx('steps'); Snd.fx('creak');
+    // Шатнаас гарахдаа нуруугаа шат руу харуулна (буцаж орохгүй)
+    var me = this.me, arr = (w.stairs || []).filter(function (q) { return q.ex + 0.5 === me.x && q.ey + 0.5 === me.y; })[0];
+    if (arr) this.yaw = Math.atan2(arr.ey - arr.y, arr.ex - arr.x);
     var fo = $('fadeOv'); if (fo) { fo.classList.remove('on'); void fo.offsetWidth; fo.classList.add('on'); }
     this.toast(fmt(S.floorNow, { n: floorOf(w, this.me.y) + 1, all: w.nf }));
     if (this.table) { this.table.lastIn = 0; }
@@ -982,7 +986,7 @@ var App = {
             if (this.sta <= 0) { this.sta = 0; this.staLock = 1; this.sprintOn = false; this.toast(S.tired); Snd.fx('breath'); }
           }
           if (this.slowUntil > Date.now()) sp *= this.slowF;
-          moveCircle(w, this.me, v.x * sp * dt, v.y * sp * dt, 0.28, !!sn.go);
+          moveCircle(w, this.me, v.x * sp * dt, v.y * sp * dt, 0.28, !!sn.go, true);
           if (st === 0 || st === 1) this.tryHop(w);
           moving = true;
         } else this.sprintOn = false;
@@ -1048,8 +1052,16 @@ var App = {
     } else { Snd.monUpdate(null); Snd.chase = false; }
     this.flashes = this.flashes.filter(function (fl) { return fl.until > now; });
     this.pings = this.pings.filter(function (p) { return p.until > now; });
+    var crT = 0, holeN = false;
+    if (!amMon && st === 0 && this.me) {
+      var mx = this.me.x, my = this.me.y;
+      if (tileAt(w, mx, my) === T_HOLE) crT = 1;
+      else [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]].forEach(function (d) { if (tileAt(w, mx + d[0], my + d[1]) === T_HOLE) crT = Math.max(crT, 0.75); });
+      if (!crT) [[1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4]].forEach(function (d) { if (tileAt(w, mx + d[0], my + d[1]) === T_HOLE) holeN = true; });
+    }
+    this.crouch = (this.crouch || 0) + (crT - (this.crouch || 0)) * Math.min(1, dt * 9); this.holeN = holeN;
     R3D.render({
-      w: w, sn: sn, seat: seat, me: this.me, yaw: this.yaw, pitch: this.pitch, disp: this.disp, mdisp: mon, xray: this.xrayUntil > Date.now(),
+      w: w, sn: sn, crouch: this.crouch, seat: seat, me: this.me, yaw: this.yaw, pitch: this.pitch, disp: this.disp, mdisp: mon, xray: this.xrayUntil > Date.now(),
       monSkin: sn.m[9] || (sn.mp >= 0 ? ((tb.memberBySeat(sn.mp) || {}).look || {}).mon : 'm0'), dark: this.darkUntil > Date.now(),
       st: st, car: car, tps: tps, focus: focus, moving: moving, t: t, dt: dt, jump: amMon ? 0 : jump, amMon: amMon, stun: this.stunAt ? Math.max(0, 1 - (now - this.stunAt) / 900) : 0,
       bob: moving ? Math.sin(this.bobT) * 0.025 : 0,
@@ -1109,6 +1121,7 @@ var App = {
         var tt = w.g[ty * w.W + tx];
         if (tt === T_WALL) { x.fillStyle = '#4a3a36'; x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); }
         else if (tt === T_BUSH) { x.fillStyle = '#6a4a2a'; x.fillRect(tx * s + s * 0.2, ty * s + s * 0.2, s * 0.6, s * 0.6); }
+        else if (tt === T_HOLE) { x.fillStyle = '#4a3a36'; x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); x.fillStyle = '#c8a070'; x.fillRect(tx * s + s * 0.3, ty * s + s * 0.3, s * 0.4, s * 0.4); }
         else if (tt === T_STAIR) { x.fillStyle = '#5ad1ff'; x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); }
         else if (tt === T_PLAZA) { x.fillStyle = '#ff9a3a'; x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); }
         else if (w.zone && R3D.ZONE_C[w.zone[ty * w.W + tx]]) { x.fillStyle = R3D.ZONE_C[w.zone[ty * w.W + tx]].replace(/[\d.]+\)$/, '0.55)'); x.fillRect(tx * s, ty * s, Math.ceil(s), Math.ceil(s)); }
@@ -1281,6 +1294,8 @@ var App = {
       else if (this.car) msg = '🗝️ ' + S.carrying;
       else if (inPlaza) msg = '🕯️ ' + S.safeZone;
       else if (inBush) msg = '🚪 ' + S.itchy;
+      else if (this.crouch > 0.5) msg = '🧱 ' + S.crawling;
+      else if (this.holeN) msg = '🧱 ' + S.holeNear;
       else if (tb.world && tb.world.stairs && tb.world.stairs.length && this.me && (function (w2, me2) { var b = null, bd2 = 16; w2.stairs.forEach(function (q) { var d = Math.pow(q.x + 0.5 - me2.x, 2) + Math.pow(q.y + 0.5 - me2.y, 2); if (d < bd2) { bd2 = d; b = q; } }); msg = b ? '🏚️ ' + fmt(b.up ? S.stairNearUp : S.stairNearDown, { n: b.to + 1 }) : ''; return !!b; })(tb.world, this.me)) { }
       else if (R3D.nearKey < 6) msg = '🗝️ ' + S.keyNear;
     }

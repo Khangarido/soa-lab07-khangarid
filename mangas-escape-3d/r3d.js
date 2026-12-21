@@ -16,7 +16,6 @@ var R3D = {
     t6: { bg: '#010203', wall: '#1f3b1c', pat: 'hedge', patC: 'rgba(8,22,8,0.85)', hsl: [0.3, 0.35, 0.3], floor: [95, 15, 25, 10, 13, 6], fpat: 'grass', plaza: [35, 25, 30], ceil: '#020407', bush: ['#4a3420', '#382614', '#281a0c'], dust: '#a8702a', fall: 1, lant: '#ffcf70', hemi: '#203040' }
   },
 
-
   init: function (canvas) {
     if (this.ready) return true;
     if (typeof THREE === 'undefined') return false;
@@ -74,12 +73,13 @@ var R3D = {
     floor.rotation.x = -Math.PI / 2; floor.position.set(w.W / 2, 0, w.H / 2); floor.receiveShadow = true; sc.add(floor);
 
     // Хана (instanced)
-    var walls = [], bushes = [], decos = [];
+    var walls = [], bushes = [], decos = [], holes = [];
     for (var y = 0; y < w.H; y++) for (var x = 0; x < w.W; x++) {
       var t = w.g[y * w.W + x];
       if (t === T_WALL && w.deco && w.deco[y * w.W + x]) decos.push([x, y, w.deco[y * w.W + x]]);
       else if (t === T_WALL) walls.push([x, y]);
       else if (t === T_BUSH) bushes.push([x, y]);
+      else if (t === T_HOLE) holes.push([x, y]);
     }
     var wg = new T.BoxGeometry(1, this.WALL_H, 1);
     this.wallList = walls;
@@ -91,6 +91,20 @@ var R3D = {
       wi.setColorAt(i, H ? col.setHSL(TH.hsl[0] + h * 0.004, TH.hsl[1], TH.hsl[2] + h * 0.03) : col.setHSL(0.07 + h * 0.004, 0.25, 0.42 + h * 0.012));
     });
     wi.castShadow = true; wi.receiveShadow = true; sc.add(wi);
+    // Нурсан хана: дээд хэсэг үлдсэн, доод хэсэг нь цоорхой (хүүхэд мөлхөнө), хажууд нь нуранги
+    holes.forEach(function (p) {
+      var g = new T.Group(), alongX = tileAt(w, p[0] - 0.5, p[1] + 0.5) !== T_WALL && tileAt(w, p[0] + 1.5, p[1] + 0.5) !== T_WALL; // гарц X чиглэлд
+      var top = new T.Mesh(new T.BoxGeometry(1, self.WALL_H - 0.62, 1), wm); top.position.y = 0.62 + (self.WALL_H - 0.62) / 2; g.add(top);
+      var rm = self.mat(H ? '#4a443c' : '#6a5a4a');
+      for (var k = 0; k < 7; k++) {
+        var sx = (Math.random() - 0.5) * 0.9, sz = Math.random() < 0.5 ? -0.45 : 0.45, b = new T.Mesh(new T.BoxGeometry(0.12 + Math.random() * 0.12, 0.1 + Math.random() * 0.12, 0.12 + Math.random() * 0.1), k < 4 ? rm : wm);
+        if (k < 4) b.position.set(alongX ? sz * 0.9 : sx, 0.06, alongX ? sx : sz * 0.9); // нуранги (талбайн захад)
+        else b.position.set(alongX ? (Math.random() - 0.5) * 0.9 : sx, 0.58 - Math.random() * 0.06, alongX ? sx : (Math.random() - 0.5) * 0.9); // унжсан хэлтэрхий
+        b.rotation.set(Math.random(), Math.random(), Math.random()); g.add(b);
+      }
+      var dark = new T.Mesh(new T.PlaneGeometry(1, 0.6), self.mat('#050404', { basic: 1 })); dark.position.y = 0.3; if (!alongX) dark.rotation.y = Math.PI / 2; dark.visible = false; g.add(dark);
+      g.position.set(p[0] + 0.5, 0, p[1] + 0.5); g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); sc.add(g);
+    });
     // Хананы оройн ногоон хөвөө
     // Тааз: барилгын дотор
     var cc = document.createElement('canvas'); cc.width = cc.height = 64; var cx2 = cc.getContext('2d');
@@ -160,7 +174,7 @@ var R3D = {
       g.position.set(st.x + 0.5, 0, st.y + 0.5); sc.add(g);
     });
     (w.labels || []).forEach(function (lb) {
-      var c = document.createElement('canvas'); c.width = 512; c.height = 112; var x = c.getContext('2d');
+      var c = document.createElement('canvas'); c.width = 512; c.height = 112; var x = c.getContext('2d'); if (self.mobile) { c.width = 384; c.height = 84; x.scale(0.75, 0.75); }
       x.fillStyle = '#0e1a16'; x.fillRect(0, 0, 512, 112); x.strokeStyle = '#6a8a7a'; x.lineWidth = 6; x.strokeRect(4, 4, 504, 104);
       x.font = '900 52px Rubik, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#e8f4ea'; var tw = x.measureText(lb.t).width; if (tw > 470) x.font = '900 ' + Math.floor(52 * 470 / tw) + 'px Rubik, sans-serif'; x.fillText(lb.t, 256, 58);
       x.fillStyle = 'rgba(120,0,0,0.75)'; x.fillRect(60 + Math.random() * 300, 70, 6, 40); x.fillRect(100 + Math.random() * 300, 80, 4, 30);
@@ -256,6 +270,41 @@ var R3D = {
       var br = '#6a4a2a'; var sp = function (r, x, y, z) { var m = new T.Mesh(new T.SphereGeometry(r, 8, 6), M(br)); m.position.set(x, y, z); g.add(m); };
       sp(0.16, 0, 0.16, 0); sp(0.11, 0, 0.4, 0); sp(0.04, -0.08, 0.5, 0); sp(0.04, 0.08, 0.5, 0); box(0.04, 0.02, 0.01, '#000', 0, 0.42, 0.11);
       box(0.9, 0.04, 0.9, '#3a2030', 0, 0.02, 0);
+    } else if (k === 'sdesk') {
+      box(0.62, 0.04, 0.45, '#8a6a40', 0, 0.62, -0.08); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { cyl(0.015, 0.62, '#3a3a3a', q[0] * 0.27, 0.31, -0.08 + q[1] * 0.18); });
+      box(0.36, 0.03, 0.32, '#6a4a2a', 0, 0.38, 0.3); box(0.36, 0.34, 0.03, '#6a4a2a', 0, 0.56, 0.45); if (sd % 3 === 0) box(0.2, 0.02, 0.26, '#d8d0b8', 0.1, 0.65, -0.08);
+    } else if (k === 'ctable') {
+      box(0.95, 0.05, 0.8, '#7a7a70', 0, 0.72, 0); cyl(0.05, 0.7, '#4a4a44', 0, 0.35, 0); if (sd % 2) box(0.12, 0.1, 0.12, '#c8c0a8', 0.2, 0.8, 0.1);
+    } else if (k === 'fridge') {
+      box(0.9, 1.75, 0.6, '#c8d0d4', 0, 0.875, -0.15); var gl = new T.Mesh(new T.PlaneGeometry(0.8, 1.5), M(sd % 3 ? '#9ad8ff' : '#2a3a40', { basic: 1 })); gl.position.set(0, 0.9, 0.16); g.add(gl);
+      for (var fr = 0; fr < 4; fr++) box(0.78, 0.02, 0.5, '#e8f0f0', 0, 0.3 + fr * 0.4, -0.15);
+    } else if (k === 'counter') {
+      box(0.98, 0.95, 0.6, '#5a3a2a', 0, 0.475, 0); box(1.0, 0.05, 0.66, '#2a2420', 0, 0.97, 0); box(0.3, 0.2, 0.25, '#1a1a1a', 0.25, 1.1, 0); box(0.2, 0.06, 0.15, '#c03030', -0.2, 1.02, 0.1);
+    } else if (k === 'crate') {
+      var cs = 0.55 + (sd % 3) * 0.12; box(cs, cs, cs, '#8a6a3a', 0, cs / 2, 0).rotation.y = sd * 0.4; if (sd % 2) box(0.45, 0.45, 0.45, '#7a5a30', 0.05, cs + 0.225, 0).rotation.y = sd;
+    } else if (k === 'rack') {
+      box(0.9, 0.04, 0.04, '#9a9a9a', 0, 1.45, 0); [-0.43, 0.43].forEach(function (x2) { box(0.04, 1.45, 0.04, '#7a7a7a', x2, 0.725, 0); box(0.04, 0.04, 0.5, '#7a7a7a', x2, 0.02, 0); });
+      for (var ri = 0; ri < 5; ri++) box(0.12, 0.7, 0.4, ['#6a2a2a', '#2a4a6a', '#3a3a3a', '#6a6a3a', '#4a2a5a'][(sd + ri) % 5], -0.32 + ri * 0.16, 1.08, 0);
+    } else if (k === 'cot') {
+      box(0.55, 0.06, 0.95, '#5a5c58', 0, 0.38, 0); box(0.5, 0.08, 0.9, '#6a6a5a', 0, 0.45, 0); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (q) { cyl(0.02, 0.38, '#3a3a3a', q[0] * 0.25, 0.19, q[1] * 0.44); });
+    } else if (k === 'toilet') {
+      box(0.36, 0.38, 0.5, '#d8d8d0', 0, 0.19, 0.05); box(0.38, 0.4, 0.14, '#d8d8d0', 0, 0.55, -0.22); cyl(0.17, 0.04, '#b8b8b0', 0, 0.4, 0.08);
+    } else if (k === 'machine') {
+      box(0.9, 0.9, 0.8, '#4a5a4a', 0, 0.45, 0); box(0.5, 0.5, 0.5, '#3a4a3a', 0.1, 1.15, 0); cyl(0.12, 0.8, '#6a5040', -0.3, 1.0, 0.2);
+      var gear = new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 0.06, 10), M('#8a5a30')); gear.rotation.x = Math.PI / 2; gear.position.set(0.25, 0.6, 0.42); g.add(gear);
+      var led = new T.Mesh(new T.SphereGeometry(0.04, 6, 4), M(sd % 2 ? '#ff2020' : '#20ff60', { basic: 1 })); led.position.set(-0.3, 0.75, 0.41); g.add(led);
+    } else if (k === 'barrel') {
+      [[0, 0], [0.25, 0.2], [-0.22, 0.22]].slice(0, 1 + sd % 3).forEach(function (q, j) { var bb = cyl(0.22, 0.75, ['#6a2a1a', '#2a4a5a', '#6a5a1a'][(sd + j) % 3], q[0], 0.375, q[1]); bb.geometry = new T.CylinderGeometry(0.22, 0.22, 0.75, 10); });
+    } else if (k === 'locker') {
+      for (var li = 0; li < 3; li++) { box(0.3, 1.7, 0.45, sd % 2 ? '#3a6050' : '#5a6a7a', -0.31 + li * 0.31, 0.85, -0.2); box(0.04, 0.1, 0.02, '#c8c8c8', -0.2 + li * 0.31, 0.95, 0.03); }
+    } else if (k === 'tree') {
+      cyl(0.1, 1.2, '#3a2a1a', 0, 0.6, 0); var lv = new T.Mesh(new T.ConeGeometry(0.48, 1.1, 7), M(sd % 2 ? '#1c3a1a' : '#24421e')); lv.position.y = 1.55; g.add(lv);
+      var lv2 = new T.Mesh(new T.ConeGeometry(0.36, 0.8, 7), M('#2a4a22')); lv2.position.y = 2.0; g.add(lv2);
+    } else if (k === 'swing') {
+      [-0.45, 0.45].forEach(function (x2) { var p1 = box(0.05, 1.7, 0.05, '#7a2a2a', x2, 0.85, -0.25); p1.rotation.x = 0.25; var p2 = box(0.05, 1.7, 0.05, '#7a2a2a', x2, 0.85, 0.25); p2.rotation.x = -0.25; });
+      box(0.95, 0.05, 0.05, '#7a2a2a', 0, 1.65, 0); [-0.12, 0.12].forEach(function (x2) { cyl(0.008, 1.2, '#999', x2, 1.05, 0); }); box(0.32, 0.04, 0.16, '#2a2a2a', 0, 0.45, 0);
+    } else if (k === 'slide') {
+      box(0.5, 1.2, 0.4, '#a03a2a', 0, 0.6, -0.3); var sl = box(0.4, 0.04, 1.2, '#d8a020', 0, 0.62, 0.15); sl.rotation.x = -0.75;
     } else box(0.8, 1.0, 0.8, '#444', 0, 0.5, 0);
     return g;
   },
@@ -1478,7 +1527,7 @@ var R3D = {
       return;
     }
     if (!v.tps) {
-      ey = (v.amMon ? 1.2 : v.st === 1 ? this.EYE + 0.12 : this.EYE) + (v.bob || 0) * (v.amMon ? 2.4 : 1);
+      ey = (v.amMon ? 1.2 : v.st === 1 ? this.EYE + 0.12 : this.EYE - (v.crouch || 0) * 0.42) + (v.bob || 0) * (v.amMon ? 2.4 : 1);
       var shk = v.stun ? v.stun * 0.06 : sn.m[5] === 1 && v.amMon ? 0.012 : 0;
       c.position.set(v.me.x + (Math.random() - 0.5) * shk, ey + (Math.random() - 0.5) * shk, v.me.y + (Math.random() - 0.5) * shk);
       c.rotation.set(v.pitch, -v.yaw - Math.PI / 2, v.amMon ? Math.sin(v.t * 5.5) * (v.moving ? 0.03 : 0.008) : 0);
@@ -1523,3 +1572,7 @@ var R3D = {
     this.r.render(this.scene, c); if (this.after) this.after(this.r.domElement);
   }
 };
+
+/* v3.0 шинэ сэдэв: дэлгүүр (цайвар хавтан, хүйтэн гэрэл), үйлдвэр (бетон, зэв) */
+R3D.THEMES.t7 = Object.assign({}, R3D.THEMES.t5, { bg: '#020304', wall: '#b9bdb6', pat: 'tile', patC: 'rgba(60,70,70,0.35)', hsl: [0.45, 0.06, 0.66], floor: [190, 6, 30, 6, 30, 6], fpat: 'tile', plaza: [190, 12, 40], ceil: '#2e3234', bush: ['#6a7478', '#4a5458', '#363e42'], dust: '#d8e0e0', lant: '#d8f0ff', hemi: '#44525a' });
+R3D.THEMES.t8 = Object.assign({}, R3D.THEMES.t3, { bg: '#030303', wall: '#6e6a62', pat: 'brick', patC: 'rgba(30,25,20,0.55)', hsl: [0.08, 0.08, 0.42], floor: [30, 4, 6, 4, 18, 5], fpat: 'stone', plaza: [30, 15, 30], ceil: '#26241f', bush: ['#5a4632', '#463626', '#33281c'], dust: '#a89878', lant: '#ffb060', hemi: '#4a4438' });

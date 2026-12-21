@@ -27,7 +27,7 @@ function Sim(world, seats, rngState, monSeat) {
   this.nextItemId = 100;
   this.off = 0; this.go = 0;
   this.mon = { x: world.monSpawn.x, y: world.monSpawn.y, d: 0, st: 0, path: null, pi: 0, repath: 0, target: -1, pause: 0, last: null, search: 0, noise: null, stun: 0, lunge: 0, lcd: 0, lastIn: 0, catches: 0, kind: 'm0', scd: 12, inv: 0 };
-  this.tl = Math.round(this.D.time * 60000 * Math.max(1, world.W / 21) * (1 + 0.45 * ((world.nf || 1) - 1))); this.intro = INTRO_MS; this.ph = 'intro';
+  this.tl = Math.round(this.D.time * 60000 * 1.2 * Math.max(1, world.W / 21) * (1 + 0.45 * ((world.nf || 1) - 1))); this.intro = INTRO_MS; this.ph = 'intro';
   this.evId = 0; this.events = []; this.res = null;
 }
 
@@ -78,11 +78,11 @@ Sim.prototype.setInput = function (seat, x, y, d, m, now) {
   var dt = p.lastIn ? Math.min(1, (now - p.lastIn) / 1000) : 0.2;
   var maxD = (p.st === 1 ? SPD.ghost : SPD.run) * (m === 2 ? sprintOf(p.role).mul : 1) * (p.slow > 0 ? Math.max(0.15, p.slowF) : 1) * dt * 1.8 + 0.6;
   var rx = x, ry = y;
-  if (dist > maxD && portalJumpOk(this.w, p.x, p.y, x, y) && !hitCircle(this.w, x, y, 0.2, this.go)) { p.x = x; p.y = y; p.d = d; p.m = m ? 1 : 0; p.lastIn = now; return; } // шатаар өөр давхарт гарлаа
+  if (dist > maxD && portalJumpOk(this.w, p.x, p.y, x, y) && !hitCircle(this.w, x, y, 0.2, this.go, true)) { p.x = x; p.y = y; p.d = d; p.m = m ? 1 : 0; p.lastIn = now; return; } // шатаар өөр давхарт гарлаа
   if (dist > maxD && dist > 0) { x = p.x + dx / dist * maxD; y = p.y + dy / dist * maxD; }
-  if (hitCircle(this.w, x, y, 0.2, this.go)) {
+  if (hitCircle(this.w, x, y, 0.2, this.go, true)) {
     // Булан тойроход хязгаарласан цэг хананд орж болно: жинхэнэ цэг чөлөөтэй, ойрхон бол түүнийг авна
-    if (dist < 3 && !hitCircle(this.w, rx, ry, 0.2, this.go)) { x = rx; y = ry; }
+    if (dist < 3 && !hitCircle(this.w, rx, ry, 0.2, this.go, true)) { x = rx; y = ry; }
     else { p.d = d; return; }
   }
   p.x = x; p.y = y; p.d = d; p.m = m === 2 ? 2 : m ? 1 : 0; p.lastIn = now;
@@ -343,7 +343,7 @@ Sim.prototype.hit = function (seat) {
   if (p.hp > 0) {
     // түлхэгдэж холдоно
     var dx = p.x - m.x, dy = p.y - m.y, l = Math.sqrt(dx * dx + dy * dy) || 1, o = { x: p.x, y: p.y };
-    moveCircle(w, o, dx / l * 0.7, dy / l * 0.7, 0.28, !!this.go); p.x = o.x; p.y = o.y;
+    moveCircle(w, o, dx / l * 0.7, dy / l * 0.7, 0.28, !!this.go, true); p.x = o.x; p.y = o.y;
     this.ev(['hurt', seat, Math.round(p.hp)]);
     return false;
   }
@@ -428,7 +428,7 @@ Sim.prototype.botTick = function (seat, dt) {
   var mdx = m.x - p.x, mdy = m.y - p.y, mdist = Math.sqrt(mdx * mdx + mdy * mdy);
   if (p.st === 0 && inSafe(w, p.x, p.y) && !this.go && (mdist < 5 || (mdist < 8 && lineOfSight(w, p.x, p.y, m.x, m.y)))) {
     // мангас ойрхон: аюулгүй өрөөнд хүлээнэ (хаалган дээр орж гарч гацахгүй)
-    if (p.car) { var ox = w.ovoo.x - p.x, oy = w.ovoo.y - p.y, od = Math.sqrt(ox * ox + oy * oy); if (od > 0.3) { var sp0 = SPD.carry * 0.9 * dt; moveCircle(w, p, ox / od * Math.min(sp0, od), oy / od * Math.min(sp0, od), 0.28, this.go); p.m = 1; return; } }
+    if (p.car) { var ox = w.ovoo.x - p.x, oy = w.ovoo.y - p.y, od = Math.sqrt(ox * ox + oy * oy); if (od > 0.3) { var sp0 = SPD.carry * 0.9 * dt; moveCircle(w, p, ox / od * Math.min(sp0, od), oy / od * Math.min(sp0, od), 0.28, this.go, true); p.m = 1; return; } }
     p.m = 0; p.path = null; p.think = 0.3; return;
   }
   var danger = p.st === 0 && mdist < 6 && lineOfSight(w, p.x, p.y, m.x, m.y) && !inSafe(w, p.x, p.y);
@@ -492,7 +492,7 @@ Sim.prototype.botTick = function (seat, dt) {
   if (d < 0.08) { p.pi++; return; }
   p.d = Math.atan2(dy, dx); p.m = sprint ? 2 : 1;
   if (d <= sp) { p.x = n[0]; p.y = n[1]; p.pi++; }
-  else moveCircle(w, p, dx / d * sp, dy / d * sp, 0.28, this.go);
+  else moveCircle(w, p, dx / d * sp, dy / d * sp, 0.28, this.go, true);
   portalHop(w, p);
 };
 
