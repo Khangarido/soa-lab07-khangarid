@@ -303,18 +303,56 @@ function lathe(g, pts, mat, seg=20){ const m = new THREE.Mesh(new THREE.LatheGeo
 function limb(g, r, len, mat, x, y, z, rx=0, rz=0){ const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 10), mat); m.position.set(x,y,z); m.rotation.set(rx,0,rz); m.castShadow = true; g.add(m); return m; }
 
 const TL = new THREE.TextureLoader();
-const SPR = {   // photo cut-outs: height in metres, aspect = w/h of the webp, face height for framing
-  dol:{h:1.62, a:346/1024, faceY:1.45}, lha:{h:1.86, a:395/1024, faceY:1.72},
-  ee:{h:1.98, a:333/1024, faceY:1.8},  ovg:{h:2.08, a:505/1024, faceY:1.82},
+const SPR = {   // h metres, a = w/h of the cut-out, neck = fraction of height where the head bone starts
+  dol:{h:1.62, a:346/1024, faceY:1.45, neck:.80, tilt:.22, off:.45},
+  lha:{h:1.86, a:395/1024, faceY:1.7, neck:.79, tilt:.05, off:-.5},
+  ee:{h:1.98, a:333/1024, faceY:1.8, neck:.82, tilt:.38, off:.35},
+  ovg:{h:2.08, a:505/1024, faceY:1.82, neck:.74, tilt:.1, off:-.3},
 };
+function loadImg(src){ return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; }); }
+// A character is the cut-out photo pushed out into a solid body (depth map), skinned to a
+// root/spine/head skeleton so it can breathe, sway, twitch and turn its head toward you.
 function mkSprite(name){
-  const o = SPR[name], g = new THREE.Group(), w = o.h * o.a;
+  const o = SPR[name], g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const w = o.h * o.a;
+  const root = new THREE.Bone(), spine = new THREE.Bone(), head = new THREE.Bone();
+  spine.position.y = o.h * .45; head.position.y = o.h * o.neck - o.h * .45;
+  root.add(spine); spine.add(head); root.updateMatrixWorld(true);
+  const sk = new THREE.Skeleton([root, spine, head]); body.add(root);   // inverses taken in the body's own space
+  g.userData = {faceY:o.faceY, faceZ:0, name, body, spine, head, look:0, jerk:0, off:o.off};
   const tex = TL.load('assets/' + name + '.webp'); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const mat = new THREE.MeshStandardMaterial({map:tex, color:0x8a8a8a, transparent:true, alphaTest:.05, roughness:.95, metalness:0, side:THREE.DoubleSide,
-    emissive:0xffffff, emissiveMap:tex, emissiveIntensity:.035});
-  const p = new THREE.Mesh(new THREE.PlaneGeometry(w, o.h), mat); p.position.y = o.h/2; p.castShadow = true;
-  p.customDepthMaterial = new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking, map:tex, alphaTest:.5});
-  g.add(p); g.userData = {faceY:o.faceY, faceZ:0, name, bill:p}; return g;
+  loadImg('assets/' + name + '_d.png').then(img => {
+    const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+    const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0); const D = cx.getImageData(0, 0, cv.width, cv.height).data;
+    const dw = cv.width, dh = cv.height;
+    const samp = (u, v) => {   // bilinear depth lookup
+      const x = Math.max(0, Math.min(dw - 1.001, u * (dw - 1))), y = Math.max(0, Math.min(dh - 1.001, (1 - v) * (dh - 1)));
+      const x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0, at = (xx, yy) => D[(yy * dw + xx) * 4] / 255;
+      return (at(x0,y0)*(1-fx) + at(x0+1,y0)*fx)*(1-fy) + (at(x0,y0+1)*(1-fx) + at(x0+1,y0+1)*fx)*fy;
+    };
+    const sx = 64, sy = Math.round(64 / o.a * .9), T = w / 2 * .62;
+    const make = (back) => {
+      const geo = new THREE.PlaneGeometry(w, o.h, sx, sy); geo.translate(0, o.h / 2, 0);
+      const pos = geo.attributes.position, uv = geo.attributes.uv, n = pos.count;
+      const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+      for(let k = 0; k < n; k++){
+        const d = samp(uv.getX(k), uv.getY(k)); pos.setZ(k, (back ? -.75 : 1) * d * T);
+        const y = pos.getY(k) / o.h, hw = sm(o.neck - .05, o.neck + .03, y), spw = sm(.25, .5, y) * (1 - hw);
+        si[k*4] = 2; si[k*4+1] = 1; si[k*4+2] = 0; sw[k*4] = hw; sw[k*4+1] = spw; sw[k*4+2] = 1 - hw - spw;
+      }
+      geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+      geo.computeVertexNormals();
+      const mat = new THREE.MeshStandardMaterial({map:tex, color:back ? 0x3a3a3a : 0x8a8a8a, transparent:true, alphaTest:.05, roughness:.9, metalness:0,
+        side:back ? THREE.BackSide : THREE.FrontSide, emissive:0xffffff, emissiveMap:tex, emissiveIntensity:back ? 0 : .03});
+      const m = new THREE.SkinnedMesh(geo, mat); m.castShadow = true; m.frustumCulled = false;
+      if(!back) g.userData.mat = mat;
+      m.customDepthMaterial = new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking, map:tex, alphaTest:.5});
+      return m;
+    };
+    [make(false), make(true)].forEach(m => { body.add(m); m.bind(sk, new THREE.Matrix4()); });
+    g.userData.ready = true;
+  }).catch(() => {});
+  return g;
 }
 function mkKid(sarnai){
   const g = new THREE.Group(); const b = MAT.soot(0x262320);
@@ -824,11 +862,11 @@ let scare = null;
 function kill(who){
   if(G.state !== 'play') return;
   G.state = 'dead'; G.cam = false; $('camUI').classList.add('hidden'); $('call').classList.add('hidden'); hud();
-  const m = CH[who]; place(who, 'hide');
-  scare = {who, m, t:0}; $('scareImg').src = 'assets/' + who + '_face.jpg'; $('scare').classList.remove('hidden');
+  const m = CH[who]; if(m.parent) m.parent.remove(m); office.scene.add(m); m.rotation.set(0,0,0);
+  scare = {who, m, t:0}; $('scareImg').src = 'assets/' + who + '_face.jpg';
   SFX.scream(); setLoop('stat', 0); if(navigator.vibrate) try{ navigator.vibrate([220,60,320]); }catch(e){}
   const score = (G.n-1)*1000 + Math.floor(G.time/(HOUR*6)*900);
-  setTimeout(() => { G.state = 'static'; setLoop('stat', .35); $('scare').classList.add('hidden'); }, 1300);
+  setTimeout(() => { G.state = 'static'; setLoop('stat', .35); $('scare').classList.add('hidden'); }, 1500);
   setTimeout(() => { setLoop('stat', 0); scare = null; place(who, 'hide');
     showScreen({h:'Баригдлаа', body:DEATH[who], btn:'Дахин оролдох', on:() => startNight(G.n)}); endWithBoard(score); }, 3000);
 }
@@ -931,8 +969,23 @@ function frame(now){
   Object.values(CAMS).forEach(c => c.scene.userData.flick.forEach(l => { if(l.userData.base === undefined) l.userData.base = l.intensity; l.intensity = l.userData.base * (Math.random() < .03 ? .25 : 1); }));
   // idle twitches
   Object.values(CH).forEach((m, i) => { if(!scare || scare.m !== m){ m.rotation.z = Math.sin(t*.8 + i) * .015 + (Math.random() < .004 ? (Math.random()-.5)*.15 : 0); } });
-  Object.values(CH).forEach(m => { const sc = m.parent; if(!sc) return; const c = SCAM.get(sc); if(!c) return;
-    m.userData.bill.rotation.y = Math.atan2(c.position.x - m.position.x, c.position.z - m.position.z) - m.rotation.y; });
+  const viewing = G && G.cam ? (CAMS[G.camId] && CAMS[G.camId].scene) : office.scene;
+  Object.values(CH).forEach((m, i) => { const sc = m.parent; if(!sc) return; const c = SCAM.get(sc); if(!c) return; const u = m.userData;
+    if(scare && scare.m === m) return;
+    if(u.mat) u.mat.emissiveIntensity = sc === office.scene ? .03 : .2;   // cameras see in night-vision
+    const face = Math.atan2(c.position.x - m.position.x, c.position.z - m.position.z) - m.rotation.y;
+    const seen = sc === viewing && (sc !== office.scene || G.light);
+    u.look += ((seen ? 1 : 0) - u.look) * Math.min(1, dt * (seen ? .7 : 3));      // slowly turns to stare at you
+    u.body.rotation.y = face + u.off;
+    u.head.rotation.y = -u.off * u.look + Math.sin(t * .6 + i) * .04;
+    if(Math.random() < dt * .35) u.jerk = (Math.random() - .5) * .9;               // sudden twitch
+    u.jerk *= Math.pow(.02, dt);
+    u.head.rotation.z = SPR[u.name].tilt * (i % 2 ? -1 : 1) + u.jerk + Math.sin(t * 2.3 + i) * .015;
+    u.head.rotation.x = .08 * u.look;
+    u.spine.rotation.x = Math.sin(t * 1.4 + i) * .018 + .04 * u.look;                // breathing / leaning in
+    u.spine.rotation.z = Math.sin(t * .5 + i * 2) * .02;
+    if(u.name === 'ee') u.body.position.y = .06 + Math.sin(t * .9) * .035;          // she floats
+  });
   if(flash){ flash.t -= dt; if(flash.t <= 0){ if(!scare){ $('scare').classList.add('hidden'); $('scare').style.opacity = ''; } flash = null; } }
   crtT += dt; if(crtT > .08){ crtT = 0; drawCRT(); }
   let fxA = .05;
@@ -965,13 +1018,21 @@ function frame(now){
     if(live) office.blades.rotation.z -= dt * 22;
     cam.rotation.set(0, G ? G.yaw : 0, 0);
     if(scare){
-      scare.t += dt; const k = Math.min(1, scare.t / .14), el = $('scare');
+      scare.t += dt; const el = $('scare'), m = scare.m, u = m.userData;
+      cam.rotation.set(0, 0, 0); cam.getWorldDirection(fwd);
+      if(scare.t < .32){   // the body rushes at the camera, head snapping
+        const q = Math.min(1, scare.t / .26), dist = 2.4 - q * q * 1.95;
+        m.position.copy(cam.position).addScaledVector(fwd, dist); m.position.y = cam.position.y - u.faceY + .05;
+        m.rotation.set(0, 0, (Math.random() - .5) * .25);
+        u.body.rotation.y = Math.atan2(cam.position.x - m.position.x, cam.position.z - m.position.z); u.body.position.y = 0;
+        u.head.rotation.set((Math.random() - .5) * .5, (Math.random() - .5) * .7, (Math.random() - .5) * .8); u.spine.rotation.x = .25;
+      } else if(el.classList.contains('hidden')){ el.classList.remove('hidden'); scare.t0 = scare.t; }
+      const k = Math.min(1, (scare.t - (scare.t0 || 99)) / .14);
       const sc = .5 + k * .78 + Math.sin(scare.t * 70) * .025;
-      el.style.opacity = Math.min(1, scare.t / .05);
+      el.style.opacity = scare.t0 ? Math.min(1, (scare.t - scare.t0) / .04) : 0;
       el.style.transform = 'translate(' + ((Math.random()-.5)*46) + 'px,' + ((Math.random()-.5)*34) + 'px) scale(' + sc + ') rotate(' + ((Math.random()-.5)*3) + 'deg)';
       const r = Math.random();
       el.style.filter = r < .14 ? 'invert(1) contrast(2.2)' : r < .3 ? 'sepia(1) saturate(6) hue-rotate(-45deg) contrast(1.7) brightness(1.3)' : r < .38 ? 'brightness(3) contrast(2)' : 'contrast(1.4) brightness(1.05)';
-      cam.rotation.set(0, 0, 0);
       cam.position.x = (Math.random() - .5) * .06; cam.position.y = 1.45 + (Math.random() - .5) * .06;
       office.lamp.intensity = Math.random() < .5 ? 6 : 1.5; office.ceilL.intensity = 1.2; scareL.intensity = Math.random() < .35 ? 0.15 : 0.9;
     } else { cam.position.x = 0; cam.position.y = 1.45; scareL.intensity = 0; }
