@@ -7,69 +7,86 @@
 <meta name="usion:kind" content="game">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e9e4d8;touch-action:none;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace;color:#e9e4d8;touch-action:none;overscroll-behavior:none}
 canvas{display:block}
 #gl{position:fixed;inset:0;width:100%;height:100%}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;image-rendering:pixelated}
 #vig{position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(0,0,0,.75) 100%)}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 .hidden{display:none!important}
-#clockBox{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:calc(env(safe-area-inset-right) + 16px);z-index:6;text-align:right;text-shadow:0 2px 4px #000;pointer-events:none}
-#clock{display:block;font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:1px}
-#nightLbl{font-size:15px;opacity:.8}
-#pwr{position:fixed;left:calc(env(safe-area-inset-left) + 16px);bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:6;text-shadow:0 2px 4px #000;pointer-events:none;font-size:15px}
-#pwr b{font-size:22px}
-#usage{display:flex;gap:3px;margin-top:4px}
-#usage i{width:14px;height:16px;border-radius:2px;background:#ffffff22}
-#usage i.on{background:#6fd44f}#usage i.on.y{background:#e8c23a}#usage i.on.r{background:#e2443a}
-.panel{position:fixed;top:50%;transform:translateY(-50%);z-index:6;display:flex;flex-direction:column;gap:12px}
-#lPanel{left:calc(env(safe-area-inset-left) + 12px)}#rPanel{right:calc(env(safe-area-inset-right) + 12px)}
-.pb{width:78px;height:58px;border-radius:12px;font-size:13px;font-weight:800;letter-spacing:.5px;border:3px solid #3a3a3a;background:#1a1a1acc;box-shadow:0 4px 12px #000}
-.pb.door{border-color:#7a1d16;color:#f0b0a8}.pb.door.on{background:#c0281ccc;color:#fff;border-color:#ff6a50}
-.pb.light{border-color:#6b6b60;color:#ddd}.pb.light.on{background:#e8e4c8dd;color:#111;border-color:#fff}
-.pb.dead{opacity:.35}
-#camBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:7;width:min(44vw,420px);height:44px;border-radius:10px;background:#ffffff18;border:2px solid #ffffff55;font-size:18px;font-weight:900;letter-spacing:6px;color:#fff;box-shadow:0 0 18px #000}
-#camBar:active{background:#ffffff33}
+#clockBox{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 16px);z-index:6;text-align:right;pointer-events:none;text-shadow:0 0 8px #fff5,0 2px 3px #000}
+#clock{display:block;font-size:34px;font-weight:700;letter-spacing:2px;font-variant-numeric:tabular-nums}
+#nightLbl{display:block;font-size:14px;letter-spacing:4px;text-transform:uppercase;opacity:.85}
+#pwr{position:fixed;left:calc(env(safe-area-inset-left) + 16px);bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:6;pointer-events:none;font-size:13px;letter-spacing:1px;line-height:1.7;text-transform:uppercase;text-shadow:0 0 6px #fff4,0 2px 3px #000}
+#pwr b{font-size:20px;letter-spacing:1px}
+#usage{display:inline-flex;gap:3px;vertical-align:middle;margin-left:6px}
+#usage i{width:12px;height:18px;background:#ffffff14}
+#usage i.on{background:#5fd44a;box-shadow:0 0 6px #5fd44a88}#usage i.on.y{background:#e8d23a;box-shadow:0 0 6px #e8d23a88}#usage i.on.r{background:#e8402e;box-shadow:0 0 6px #e8402e88}
+.panel{position:fixed;top:50%;transform:translateY(-50%);z-index:6;display:flex;flex-direction:column;padding:16px 8px;background:linear-gradient(90deg,#1b1c1d,#2e3031 50%,#1b1c1d);border:2px solid #000;box-shadow:inset 0 0 0 1px #555,inset 0 0 18px #000,0 8px 18px #000}
+.panel::before,.panel::after{content:'';position:absolute;left:50%;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#aaa,#333)}
+.panel::before{top:5px}.panel::after{bottom:5px}
+#lPanel{left:calc(env(safe-area-inset-left) + 10px)}#rPanel{right:calc(env(safe-area-inset-right) + 10px)}
+.pb{position:relative;width:70px;height:78px;background:none;padding:52px 0 0;font-size:11px;font-weight:700;letter-spacing:1px;color:#9a9a92}
+.pb::before{content:'';position:absolute;left:50%;top:4px;width:46px;height:46px;margin-left:-23px;border-radius:50%;box-shadow:inset 0 -5px 7px #000a,inset 0 3px 4px #fff3,0 0 0 3px #0b0b0b,0 0 0 4px #444;transition:transform .05s}
+.pb:active::before{transform:translateY(2px) scale(.97)}
+.pb.door::before{background:radial-gradient(circle at 40% 32%,#8a2a22,#3a0805)}
+.pb.door.on::before{background:radial-gradient(circle at 40% 32%,#ff8a6a,#d0200c 60%,#7a0e04);box-shadow:inset 0 -5px 7px #0006,inset 0 3px 4px #fff5,0 0 0 3px #0b0b0b,0 0 0 4px #444,0 0 22px #ff3010}
+.pb.light::before{background:radial-gradient(circle at 40% 32%,#8c8c84,#2e2e2a)}
+.pb.light.on::before{background:radial-gradient(circle at 40% 32%,#fff,#e6e2c8 60%,#a8a488);box-shadow:inset 0 -5px 7px #0004,0 0 0 3px #0b0b0b,0 0 0 4px #444,0 0 26px #fffbe0}
+.pb.on{color:#fff;text-shadow:0 0 6px #fff8}
+.pb.dead{opacity:.3}
+#camBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 6px);z-index:7;width:min(46vw,440px);height:40px;background:linear-gradient(#ffffff08,#ffffff26);border:2px solid #ffffffb0;font-size:15px;font-weight:700;letter-spacing:12px;color:#fff;text-shadow:0 0 6px #fff;box-shadow:0 0 14px #fff2,inset 0 0 12px #fff2}
+#camBar:active{background:#ffffff40}
 #camUI{position:fixed;inset:0;z-index:4;pointer-events:none}
-#camUI .lbl{position:absolute;left:calc(env(safe-area-inset-left) + 18px);top:calc(env(safe-area-inset-top) + 12px);font:700 18px ui-monospace,Menlo,monospace;text-shadow:0 0 4px #000}
-#camUI .lbl small{display:block;font-size:14px;opacity:.85}
-#rec{position:absolute;left:calc(env(safe-area-inset-left) + 18px);top:calc(env(safe-area-inset-top) + 62px);width:14px;height:14px;border-radius:50%;background:#e2223a;box-shadow:0 0 8px #e2223a}
-#noVid{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 22px ui-monospace,monospace;letter-spacing:2px;color:#ddd;text-shadow:0 0 6px #000}
-#map{position:absolute;right:calc(env(safe-area-inset-right) + 12px);bottom:calc(env(safe-area-inset-bottom) + 58px);width:min(30vw,230px);height:min(44vh,175px);pointer-events:auto;border:2px solid #ffffff44;border-radius:8px;background:#00000066}
+#camUI::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0000 0 2px,#0000002e 2px 3px)}
+#camUI .frame{position:absolute;top:calc(env(safe-area-inset-top) + 8px);bottom:calc(env(safe-area-inset-bottom) + 8px);left:calc(env(safe-area-inset-left) + 8px);right:calc(env(safe-area-inset-right) + 8px);opacity:.75;
+  background:linear-gradient(#fff,#fff) 0 0/30px 2px,linear-gradient(#fff,#fff) 0 0/2px 30px,linear-gradient(#fff,#fff) 100% 0/30px 2px,linear-gradient(#fff,#fff) 100% 0/2px 30px,linear-gradient(#fff,#fff) 0 100%/30px 2px,linear-gradient(#fff,#fff) 0 100%/2px 30px,linear-gradient(#fff,#fff) 100% 100%/30px 2px,linear-gradient(#fff,#fff) 100% 100%/2px 30px;background-repeat:no-repeat}
+#camUI .lbl{position:absolute;left:calc(env(safe-area-inset-left) + 22px);top:calc(env(safe-area-inset-top) + 16px);font-size:20px;font-weight:700;letter-spacing:2px;text-shadow:0 0 6px #fff6,0 0 3px #000}
+#camUI .lbl small{display:block;font-size:13px;letter-spacing:2px;text-transform:uppercase;opacity:.85}
+#rec{position:absolute;left:calc(env(safe-area-inset-left) + 22px);top:calc(env(safe-area-inset-top) + 66px);font-size:13px;font-weight:700;letter-spacing:2px;display:flex;align-items:center;gap:6px;animation:blink 1s steps(1) infinite}
+#rec::before{content:'';width:11px;height:11px;border-radius:50%;background:#e2223a;box-shadow:0 0 8px #e2223a}
+@keyframes blink{50%{opacity:0}}
+#noVid{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;letter-spacing:3px;color:#ddd;text-shadow:0 0 6px #000}
+#map{position:absolute;right:calc(env(safe-area-inset-right) + 18px);bottom:calc(env(safe-area-inset-bottom) + 56px);width:min(30vw,230px);height:min(44vh,175px);pointer-events:auto;border:1px solid #ffffff55;background:#000a}
 #map svg{position:absolute;inset:0}
-#map button{position:absolute;width:40px;height:26px;transform:translate(-50%,-50%);border-radius:4px;border:2px solid #cfcfcf;background:#222c;font:800 12px ui-monospace,monospace;color:#eee}
-#map button.sel{background:#5fc24a;color:#000;border-color:#bff2a8}
-#map .you{position:absolute;transform:translate(-50%,-50%);font:800 11px ui-monospace,monospace;color:#fff;background:#8a1d16;padding:2px 5px;border-radius:3px}
-#call{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 8px);z-index:8;width:min(46vw,440px);background:#0c0b0aee;border:1px solid #5a4b3a;border-radius:12px;padding:10px 40px 10px 12px;font-size:14px;line-height:1.45;box-shadow:0 6px 20px #000}
-#call h4{margin:0 0 3px;font-size:13px;color:#e8a33a}
-#callX{position:absolute;right:4px;top:4px;width:34px;height:34px;background:none;font-size:18px;opacity:.75}
-#sub{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 14px);text-align:center;z-index:8;font-size:17px;font-weight:700;color:#e6dcff;text-shadow:0 0 8px #000,0 0 2px #000;pointer-events:none;opacity:0;transition:opacity .3s}
+#map button{position:absolute;width:42px;height:26px;transform:translate(-50%,-50%);border:2px solid #d8d8d8;background:#2a2a2ae6;font-size:12px;font-weight:700;color:#eee}
+#map button.sel{background:#9fd23a;color:#000;border-color:#e6ffb0;box-shadow:0 0 10px #9fd23a88}
+#map .you{position:absolute;transform:translate(-50%,-50%);font-size:11px;font-weight:700;color:#fff;background:#8a1d16;padding:2px 5px}
+#call{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 8px);z-index:8;width:min(50vw,480px);background:linear-gradient(90deg,#000e,#000a);border-left:3px solid #d22;padding:8px 46px 9px 12px;font-size:13px;line-height:1.5;box-shadow:0 6px 20px #000}
+#call h4{margin:0 0 3px;font-size:11px;letter-spacing:3px;color:#ff5a4a;animation:blink 1.4s steps(1) infinite}
+#callX{position:absolute;right:4px;top:4px;width:38px;height:34px;background:none;font-size:11px;letter-spacing:1px;opacity:.8;border:1px solid #fff5}
+#sub{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 14px);text-align:center;z-index:8;font-size:16px;font-weight:700;color:#e6dcff;text-shadow:0 0 8px #000,0 0 2px #000;pointer-events:none;opacity:0;transition:opacity .3s}
 #sub.show{opacity:1}
-#black{position:fixed;inset:0;z-index:15;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .8s}
+#black{position:fixed;inset:0;z-index:15;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .8s;text-shadow:0 0 10px #fff5}
 #black.fade{opacity:0;pointer-events:none}
-#black .t{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums}
-#black .n{font-size:22px;margin-top:6px;opacity:.85}
-#roll{height:64px;overflow:hidden;font-size:56px;font-weight:900;font-variant-numeric:tabular-nums;line-height:64px}
+#black .t{font-size:46px;font-weight:700;letter-spacing:4px;font-variant-numeric:tabular-nums}
+#black .n{font-size:18px;margin-top:6px;letter-spacing:6px;text-transform:uppercase;opacity:.85}
+#roll{height:64px;overflow:hidden;font-size:56px;font-weight:700;font-variant-numeric:tabular-nums;line-height:64px;letter-spacing:4px}
 #roll div{transition:transform 1.6s cubic-bezier(.6,0,.2,1)}
-#screen{position:fixed;inset:0;z-index:20;background:#000000f2;display:flex;overflow:auto;padding:calc(env(safe-area-inset-top) + 18px) 24px calc(env(safe-area-inset-bottom) + 18px)}
-#screenBox{max-width:760px;width:100%;margin:auto;display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;justify-content:center}
+#scare{position:fixed;inset:-6%;z-index:9;background:#000;pointer-events:none;will-change:transform}
+#scare img{width:100%;height:100%;object-fit:cover;display:block}
+#screen{position:fixed;inset:0;z-index:20;background:#000;display:flex;overflow:auto;padding:calc(env(safe-area-inset-top) + 18px) 24px calc(env(safe-area-inset-bottom) + 18px)}
+#screen::before{content:'';position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#ffffff06 2px 3px),radial-gradient(ellipse at center,#0000 40%,#000 100%)}
+#screenBox{max-width:780px;width:100%;margin:auto;display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start;justify-content:center;position:relative}
 #scText{flex:1 1 320px;min-width:0}
-#scText h2{font-size:26px;margin:0 0 12px;color:#e8a33a}
-#scText .body{font-size:15px;line-height:1.6;white-space:pre-line}
-#scText .doc{background:#d9cfb8;color:#2a2218;padding:12px 14px;border-radius:3px;font-family:Georgia,serif;margin:10px 0;white-space:pre-line;transform:rotate(-1deg);box-shadow:0 4px 18px #000;font-size:15px}
-#screenBtn{margin-top:14px;padding:14px 30px;border-radius:12px;background:#7a1d16;border:2px solid #e2553f;font-size:18px;font-weight:800}
+#scText h2{font-size:26px;margin:0 0 14px;letter-spacing:5px;text-transform:uppercase;color:#f2ece0;text-shadow:0 0 10px #ff2a1a99;border-bottom:2px solid #8a1d16;padding-bottom:8px}
+#scText .body{font-size:14px;line-height:1.65;white-space:pre-line;color:#d6d0c4}
+#scText .doc{background:#d9cfb8;color:#2a2218;padding:12px 14px;font-family:Georgia,serif;margin:12px 0;white-space:pre-line;transform:rotate(-1deg);box-shadow:0 4px 18px #000;font-size:15px}
+#screenBtn{margin-top:16px;padding:12px 26px;background:none;border:2px solid #e8e2d0;font-size:16px;font-weight:700;letter-spacing:3px;text-transform:uppercase}
+#screenBtn::before{content:'> '}
+#screenBtn:active{background:#e8e2d0;color:#000}
 #board{flex:0 1 280px;min-width:0;margin-top:6px}
-#tabs{display:flex;gap:6px;margin-bottom:8px}
-#tabs button{flex:1;padding:9px;border-radius:10px;background:#1d1a17;border:1px solid #5a4b3a;font-size:14px;font-weight:700}
-#tabs button.sel{background:#3a2a1c;border-color:#e8a33a}
-#rows{display:flex;flex-direction:column;gap:4px;min-height:40px}
-.row{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:8px;background:#ffffff0d;font-size:14px;text-align:left;width:100%}
-.row.me{background:#e8a33a33;outline:1px solid #e8a33a}
-.row img{width:24px;height:24px;border-radius:50%;object-fit:cover}
+#tabs{display:flex;gap:0;margin-bottom:8px;border:1px solid #ffffff55}
+#tabs button{flex:1;padding:9px;background:none;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;opacity:.6}
+#tabs button.sel{background:#ffffff1a;opacity:1}
+#rows{display:flex;flex-direction:column;gap:2px;min-height:40px}
+.row{display:flex;gap:10px;align-items:center;padding:7px 10px;background:#ffffff0a;font-size:13px;text-align:left;width:100%;border-left:2px solid transparent}
+.row.me{background:#8a1d1633;border-left-color:#e2402e}
+.row img{width:24px;height:24px;object-fit:cover;filter:grayscale(.6)}
 .row .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .r{width:22px;opacity:.7}
 #boardMsg{font-size:13px;opacity:.75;padding:6px 2px}
-#boardMsg button{margin-left:8px;padding:5px 12px;border-radius:8px;background:#3a2a1c;border:1px solid #e8a33a}
+#boardMsg button{margin-left:8px;padding:5px 12px;border:1px solid #fff8;background:none}
 #rot{position:fixed;inset:0;z-index:30;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:18px;text-align:center;padding:30px}
 #rot b{font-size:54px}
 @media (orientation:portrait) and (pointer:coarse){#rot{display:flex}}
@@ -84,19 +101,21 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 <canvas id="fx" width="200" height="112"></canvas>
 <div id="vig"></div>
 <div id="clockBox"><b id="clock">00:00</b><span id="nightLbl">Шөнө 1</span></div>
-<div id="pwr">⚡ <b id="pwrN">100%</b><div id="usage"><i></i><i></i><i></i><i></i><i></i></div></div>
+<div id="pwr">Цахилгаан: <b id="pwrN">100%</b><br>Ачаалал:<span id="usage"><i></i><i></i><i></i><i></i><i></i></span></div>
 <div id="lPanel" class="panel"><button id="lDoor" class="pb door">ХААЛГА</button><button id="lLight" class="pb light">ГЭРЭЛ</button></div>
 <div id="rPanel" class="panel"><button id="rDoor" class="pb door">ХААЛГА</button><button id="rLight" class="pb light">ГЭРЭЛ</button></div>
 <button id="camBar" aria-label="Камер">▲ ▲ ▲</button>
 <div id="camUI" class="hidden">
+  <div class="frame"></div>
   <div class="lbl"><span id="camId">CAM 1A</span><small id="camName">Тайз</small></div>
-  <div id="rec"></div>
+  <div id="rec">REC</div>
   <div id="noVid" class="hidden">ДҮРС АЛГА · ЗӨВХӨН ДУУ</div>
   <div id="map"></div>
 </div>
-<div id="call" class="hidden"><h4>📞 Гомбо гуай</h4><div id="callTxt"></div><button id="callX" aria-label="Дуудлага хаах">✕</button></div>
+<div id="call" class="hidden"><h4>● ДУУДЛАГА · ГОМБО ГУАЙ</h4><div id="callTxt"></div><button id="callX" aria-label="Дуудлага хаах">ХААХ</button></div>
 <div id="sub"></div>
 <div id="black"><div class="t" id="bT">00:00</div><div class="n" id="bN">Шөнө 1</div><div id="roll" class="hidden"><div><div>05:59</div><div>06:00</div></div></div></div>
+<div id="scare" class="hidden"><img id="scareImg" alt="" draggable="false"></div>
 <div id="screen" class="hidden"><div id="screenBox"><div id="scText"><h2 id="screenH"></h2><div id="screenBody"></div><button id="screenBtn"></button></div><div id="board" class="hidden"><div id="tabs"><button id="tabF" class="sel">Найзууд</button><button id="tabG">Дэлхий</button></div><div id="rows"></div><div id="boardMsg"></div></div></div></div>
 <div id="rot"><b>↻</b>Утсаа хэвтээ болгоно уу</div>
 <div id="err">Тоглоомыг ачаалж чадсангүй. Дахин нээнэ үү.</div>
@@ -280,81 +299,22 @@ function mkRoom(w, d, h, o={}){
 /* ================= characters ================= */
 const EYE = (c) => new THREE.MeshBasicMaterial({color:c});
 const BLACK = M(0x020202, {roughness:1});
-function face(g, {y, r, color, z=0, eye=0xe6f2ff, sy=1.18}){
-  const head = new THREE.Mesh(new THREE.SphereGeometry(r, 22, 18), MAT.soot(color)); head.scale.set(1, sy, .96); head.position.set(0,y,z); head.castShadow = true; g.add(head);
-  const eg = new THREE.SphereGeometry(r*.05, 10, 8), em = EYE(eye);
-  [-1,1].forEach(s => {
-    const so = new THREE.Mesh(new THREE.SphereGeometry(r*.33, 14, 10), BLACK); so.scale.set(.95, 1.35, .7); so.position.set(s*r*.38, y+r*.12, z+r*.72); so.rotation.z = s*.25; g.add(so);
-    const e = new THREE.Mesh(eg, em); e.position.set(s*r*.38, y+r*.08, z+r*.94); g.add(e);
-  });
-  const mo = new THREE.Mesh(new THREE.SphereGeometry(r*.34, 16, 10), BLACK); mo.scale.set(1.05, .9, .55); mo.position.set(0, y-r*.55, z+r*.78); g.add(mo);
-  const tm = M(0xb8b09a, {roughness:.6});
-  for(let i=0;i<7;i++){ const t = box(g, r*.06, r*.16, r*.05, tm, (i-3)*r*.085, y-r*.33 - Math.abs(i-3)*r*.025, z+r*.93); t.castShadow = false; t.rotation.z = (sr()-.5)*.3; }
-  for(let i=0;i<6;i++){ const t = box(g, r*.06, r*.13, r*.05, tm, (i-2.5)*r*.09, y-r*.8 + Math.abs(i-2.5)*r*.03, z+r*.86); t.castShadow = false; }
-  return head;
-}
 function lathe(g, pts, mat, seg=20){ const m = new THREE.Mesh(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0],p[1])), seg), mat); m.castShadow = true; g.add(m); return m; }
 function limb(g, r, len, mat, x, y, z, rx=0, rz=0){ const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 10), mat); m.position.set(x,y,z); m.rotation.set(rx,0,rz); m.castShadow = true; g.add(m); return m; }
 
-function mkDol(){                 // hunched old caretaker with keys
-  const g = new THREE.Group(); const robe = MAT.soot(0x3d3329);
-  const body = lathe(g, [[0,0],[.42,0],[.41,.35],[.36,.8],[.3,1.08],[.22,1.24],[.1,1.32],[0,1.34]], robe);
-  body.rotation.x = .28; body.position.z = -.12;
-  const sh = new THREE.Mesh(new THREE.SphereGeometry(.3, 16, 12), MAT.soot(0x2a241e)); sh.scale.set(1.25,.55,1); sh.position.set(0,1.18,.12); sh.rotation.x=.4; g.add(sh);
-  face(g, {y:1.36, r:.15, color:0xb3ada2, z:.32, eye:0xdff0ff});
-  const hair = M(0x9c988f, {roughness:1});
-  for(let i=0;i<16;i++){ const a = -1.4 + i*(2.8/15); const s = box(g, .018, .45+sr()*.25, .018, hair, Math.sin(a)*.15, 1.18, .3-Math.cos(a)*.13); s.rotation.x = .2; }
-  const skin = M(0x958f84);
-  limb(g, .03, .45, skin, -.24, 1.0, .34, -1.0, .1);
-  limb(g, .03, .45, skin, .24, 1.0, .34, -1.0, -.1);
-  const keyM = new THREE.MeshStandardMaterial({color:0xcaa84a, metalness:.9, roughness:.3});
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(.06, .008, 6, 18), keyM); ring.position.set(.26,.74,.62); g.add(ring);
-  for(let i=0;i<5;i++){ const k = box(g, .012, .07, .004, keyM, .22+i*.02, .66, .62); k.rotation.z = (i-2)*.3; }
-  g.userData = {faceY:1.36, faceZ:.47, name:'dol'}; return g;
-}
-function mkLha(){                 // burnt director in a suit and hat
-  const g = new THREE.Group(); const suit = MAT.soot(0x2a2a2e);
-  box(g, .2, .88, .22, suit, -.12, .44, 0); box(g, .2, .88, .22, suit, .12, .44, 0);
-  const torso = lathe(g, [[0,.85],[.27,.86],[.3,1.1],[.31,1.42],[.22,1.56],[0,1.6]], suit);
-  box(g, .14, .3, .02, M(0xb8b2a6, {map:TEX.soot}), 0, 1.42, .27);
-  box(g, .05, .26, .02, M(0x4a0e0e), 0, 1.36, .285);
-  limb(g, .06, .62, suit, -.36, 1.12, .04, 0, .08);
-  limb(g, .06, .62, suit, .36, 1.12, .04, 0, -.08);
-  const skin = M(0x9a8c7c); [-1,1].forEach(s => { const h = new THREE.Mesh(new THREE.SphereGeometry(.06,10,8), skin); h.position.set(s*.38,.74,.06); g.add(h); });
-  face(g, {y:1.76, r:.14, color:0xa29482, z:0, eye:0xfff0d8});
-  const hatM = MAT.soot(0x1a1a1c);
-  cyl(g, .23, .23, .02, hatM, 0, 1.9, 0, 20); cyl(g, .13, .14, .15, hatM, 0, 1.98, 0, 18);
-  cyl(g, .008, .008, .07, M(0xddddd0), .05, 1.69, .15, 6).rotation.x = Math.PI/2;
-  const ember = new THREE.Mesh(new THREE.SphereGeometry(.012, 8, 6), EYE(0xff5a1e)); ember.position.set(.05,1.69,.19); g.add(ember);
-  g.userData = {faceY:1.76, faceZ:.14, name:'lha', ember}; return g;
-}
-function mkEe(){                  // grieving mother, hair over face, long arms
-  const g = new THREE.Group(); const dress = MAT.soot(0x1e2a40);
-  lathe(g, [[0,0],[.36,0],[.3,.5],[.22,1.0],[.17,1.32],[.12,1.46],[0,1.5]], dress);
-  const head = face(g, {y:1.62, r:.12, color:0xc0b8ac, z:0, eye:0xffffff});
-  const hairM = M(0x050505, {roughness:1});
-  const back = new THREE.Mesh(new THREE.SphereGeometry(.135, 16, 12), hairM); back.scale.set(1.05,1.2,1); back.position.set(0,1.64,-.02); g.add(back);
-  box(g, .1, .62, .03, hairM, -.065, 1.4, .125); box(g, .07, .62, .03, hairM, .09, 1.4, .125);
-  for(let i=0;i<8;i++) box(g, .03, .5+sr()*.4, .03, hairM, -.12+i*.035, 1.3, -.06);
-  const skin = M(0xb8b0a4);
-  limb(g, .028, .78, skin, -.2, 1.0, .04, .08, .12); limb(g, .028, .78, skin, .2, 1.0, .04, .08, -.12);
-  [-1,1].forEach(s => { const h = box(g, .05, .14, .03, skin, s*.27, .52, .08); h.rotation.z = s*.1; });
-  g.userData = {faceY:1.62, faceZ:.13, name:'ee'}; return g;
-}
-function mkOvg(){                 // empty burnt Grandpa Winter costume
-  const g = new THREE.Group(); const coat = MAT.soot(0x5c1212); const fur = MAT.soot(0xa29c90);
-  lathe(g, [[0,0],[.62,0],[.58,.5],[.52,1.0],[.48,1.4],[.34,1.64],[0,1.7]], coat, 24);
-  const t1 = new THREE.Mesh(new THREE.TorusGeometry(.6, .07, 8, 28), fur); t1.rotation.x = Math.PI/2; t1.position.y = .06; g.add(t1);
-  const t2 = new THREE.Mesh(new THREE.TorusGeometry(.33, .07, 8, 24), fur); t2.rotation.x = Math.PI/2; t2.position.y = 1.62; g.add(t2);
-  limb(g, .1, .7, coat, -.6, 1.05, .1, 0, .35); limb(g, .1, .7, coat, .6, 1.05, .1, 0, -.35);
-  [-1,1].forEach(s => { const m = new THREE.Mesh(new THREE.SphereGeometry(.1,10,8), fur); m.position.set(s*.78,.68,.12); g.add(m); });
-  face(g, {y:1.92, r:.19, color:0xc4b6a2, z:.02, eye:0xffd8a8, sy:1.1});
-  const beard = new THREE.Mesh(new THREE.ConeGeometry(.22, .55, 16), fur); beard.rotation.x = Math.PI; beard.position.set(0,1.62,.14); g.add(beard);
-  const hat = new THREE.Mesh(new THREE.ConeGeometry(.21, .42, 18), coat); hat.position.set(0,2.26,0); hat.rotation.z=.15; g.add(hat);
-  const hb = new THREE.Mesh(new THREE.TorusGeometry(.2, .05, 8, 20), fur); hb.rotation.x = Math.PI/2; hb.position.y = 2.07; g.add(hb);
-  cyl(g, .025, .03, 2.1, M(0x3a2818), .82, 1.05, .15, 8);
-  const star = new THREE.Mesh(new THREE.OctahedronGeometry(.09), M(0x8a7030, {metalness:.7, roughness:.4})); star.position.set(.82,2.15,.15); g.add(star);
-  g.userData = {faceY:1.92, faceZ:.24, name:'ovg'}; return g;
+const TL = new THREE.TextureLoader();
+const SPR = {   // photo cut-outs: height in metres, aspect = w/h of the webp, face height for framing
+  dol:{h:1.62, a:346/1024, faceY:1.45}, lha:{h:1.86, a:395/1024, faceY:1.72},
+  ee:{h:1.98, a:333/1024, faceY:1.8},  ovg:{h:2.08, a:505/1024, faceY:1.82},
+};
+function mkSprite(name){
+  const o = SPR[name], g = new THREE.Group(), w = o.h * o.a;
+  const tex = TL.load('assets/' + name + '.webp'); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const mat = new THREE.MeshStandardMaterial({map:tex, color:0x8a8a8a, transparent:true, alphaTest:.05, roughness:.95, metalness:0, side:THREE.DoubleSide,
+    emissive:0xffffff, emissiveMap:tex, emissiveIntensity:.035});
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(w, o.h), mat); p.position.y = o.h/2; p.castShadow = true;
+  p.customDepthMaterial = new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking, map:tex, alphaTest:.5});
+  g.add(p); g.userData = {faceY:o.faceY, faceZ:0, name, bill:p}; return g;
 }
 function mkKid(sarnai){
   const g = new THREE.Group(); const b = MAT.soot(0x262320);
@@ -366,7 +326,7 @@ function mkKid(sarnai){
   if(sarnai){ const mt = new THREE.Mesh(new THREE.SphereGeometry(.045, 10, 8), M(0xb0181e, {roughness:.7})); mt.position.set(.19,.22,.02); g.add(mt); }
   return g;
 }
-const CH = {dol:mkDol(), lha:mkLha(), ee:mkEe(), ovg:mkOvg()};
+const CH = {dol:mkSprite('dol'), lha:mkSprite('lha'), ee:mkSprite('ee'), ovg:mkSprite('ovg')};
 const KIDS = [mkKid(true), mkKid(false), mkKid(false)];
 
 /* ================= office ================= */
@@ -653,6 +613,7 @@ function set1C(stage){
 
 function startNight(n){
   const ai = AI[n];
+  scare = null; flash = null; const sEl = document.getElementById('scare'); sEl.classList.add('hidden'); sEl.style.opacity = '';
   G = {
     n, time:0, power:100, state:'intro', introT:2.2,
     doorL:false, doorR:false, light:null, cam:false, camId:'1A', flipT:0,
@@ -770,6 +731,7 @@ function update(dt){
   if(G.state === 'intro'){ G.introT -= dt; if(G.introT <= 0){ G.state = 'play'; $('black').classList.add('fade'); hud(); } return; }
   if(G.state !== 'play') return;
   const s = dt * SPEED;
+  if(G.cam && G.n >= 2 && (G.hallu||0) < 2 && !flash && G.time > HOUR*.5 && Math.random() < dt * .006 * G.n){ G.hallu = (G.hallu||0) + 1; hallucinate(); }
   G.time += s;
   if(G.time >= HOUR*6){ win(); return; }
   const hour = Math.floor(G.time / HOUR);
@@ -862,11 +824,11 @@ let scare = null;
 function kill(who){
   if(G.state !== 'play') return;
   G.state = 'dead'; G.cam = false; $('camUI').classList.add('hidden'); $('call').classList.add('hidden'); hud();
-  const m = CH[who]; if(m.parent) m.parent.remove(m); office.scene.add(m);
-  scare = {who, m, t:0};
+  const m = CH[who]; place(who, 'hide');
+  scare = {who, m, t:0}; $('scareImg').src = 'assets/' + who + '_face.jpg'; $('scare').classList.remove('hidden');
   SFX.scream(); setLoop('stat', 0); if(navigator.vibrate) try{ navigator.vibrate([220,60,320]); }catch(e){}
   const score = (G.n-1)*1000 + Math.floor(G.time/(HOUR*6)*900);
-  setTimeout(() => { G.state = 'static'; setLoop('stat', .35); }, 1300);
+  setTimeout(() => { G.state = 'static'; setLoop('stat', .35); $('scare').classList.add('hidden'); }, 1300);
   setTimeout(() => { setLoop('stat', 0); scare = null; place(who, 'hide');
     showScreen({h:'Баригдлаа', body:DEATH[who], btn:'Дахин оролдох', on:() => startNight(G.n)}); endWithBoard(score); }, 3000);
 }
@@ -950,6 +912,14 @@ function resize(){
   Object.values(CAMS).forEach(c => { c.camera.aspect = asp; c.camera.fov = Math.min(70, 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(84)/2) / asp) * 180 / Math.PI); c.camera.updateProjectionMatrix(); });
 }
 addEventListener('resize', resize); resize();
+const SCAM = new Map([[office.scene, office.camera], ...Object.values(CAMS).map(c => [c.scene, c.camera])]);
+let flash = null;
+function hallucinate(){   // a face flashes on the monitor for a few frames
+  const who = ['dol','lha','ee','ovg'][Math.floor(Math.random()*4)];
+  $('scareImg').src = 'assets/' + who + '_face.jpg'; const el = $('scare');
+  el.style.transform = 'scale(1.1)'; el.style.filter = 'grayscale(1) contrast(1.8)'; el.style.opacity = '.85';
+  el.classList.remove('hidden'); flash = {t:.11}; SFX.sting(); G.staticT = .5;
+}
 const scareL = new THREE.PointLight(0xc8d8ff, 0, 3, 2); scareL.position.set(0, .95, 1.05); office.scene.add(scareL);
 const tmpQ = new THREE.Quaternion(), upV = new THREE.Vector3(0,1,0), fwd = new THREE.Vector3();
 let last = performance.now(), crtT = 0;
@@ -961,7 +931,9 @@ function frame(now){
   Object.values(CAMS).forEach(c => c.scene.userData.flick.forEach(l => { if(l.userData.base === undefined) l.userData.base = l.intensity; l.intensity = l.userData.base * (Math.random() < .03 ? .25 : 1); }));
   // idle twitches
   Object.values(CH).forEach((m, i) => { if(!scare || scare.m !== m){ m.rotation.z = Math.sin(t*.8 + i) * .015 + (Math.random() < .004 ? (Math.random()-.5)*.15 : 0); } });
-  if(CH.lha.userData.ember) CH.lha.userData.ember.material.color.setHSL(.05, 1, .45 + Math.sin(t*3)*.12);
+  Object.values(CH).forEach(m => { const sc = m.parent; if(!sc) return; const c = SCAM.get(sc); if(!c) return;
+    m.userData.bill.rotation.y = Math.atan2(c.position.x - m.position.x, c.position.z - m.position.z) - m.rotation.y; });
+  if(flash){ flash.t -= dt; if(flash.t <= 0){ if(!scare){ $('scare').classList.add('hidden'); $('scare').style.opacity = ''; } flash = null; } }
   crtT += dt; if(crtT > .08){ crtT = 0; drawCRT(); }
   let fxA = .05;
   if(G && G.cam && G.state === 'play'){
@@ -993,12 +965,13 @@ function frame(now){
     if(live) office.blades.rotation.z -= dt * 22;
     cam.rotation.set(0, G ? G.yaw : 0, 0);
     if(scare){
-      scare.t += dt; const k = Math.min(1, scare.t / .22);
-      cam.rotation.set(0, 0, 0); cam.getWorldDirection(fwd);
-      const m = scare.m, dist = 2.2 - k * 1.55 + (m.userData.faceZ || 0);
-      m.position.copy(cam.position).addScaledVector(fwd, dist); m.position.y = cam.position.y - m.userData.faceY + .02;
-      m.lookAt(cam.position.x, m.position.y, cam.position.z);
-      m.rotation.z = (Math.random() - .5) * .2;
+      scare.t += dt; const k = Math.min(1, scare.t / .14), el = $('scare');
+      const sc = .5 + k * .78 + Math.sin(scare.t * 70) * .025;
+      el.style.opacity = Math.min(1, scare.t / .05);
+      el.style.transform = 'translate(' + ((Math.random()-.5)*46) + 'px,' + ((Math.random()-.5)*34) + 'px) scale(' + sc + ') rotate(' + ((Math.random()-.5)*3) + 'deg)';
+      const r = Math.random();
+      el.style.filter = r < .14 ? 'invert(1) contrast(2.2)' : r < .3 ? 'sepia(1) saturate(6) hue-rotate(-45deg) contrast(1.7) brightness(1.3)' : r < .38 ? 'brightness(3) contrast(2)' : 'contrast(1.4) brightness(1.05)';
+      cam.rotation.set(0, 0, 0);
       cam.position.x = (Math.random() - .5) * .06; cam.position.y = 1.45 + (Math.random() - .5) * .06;
       office.lamp.intensity = Math.random() < .5 ? 6 : 1.5; office.ceilL.intensity = 1.2; scareL.intensity = Math.random() < .35 ? 0.15 : 0.9;
     } else { cam.position.x = 0; cam.position.y = 1.45; scareL.intensity = 0; }
