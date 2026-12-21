@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>ХҮЙТЭН</title>
+<title>МАНААЧ</title>
 <meta name="usion:kind" content="game">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -14,29 +14,47 @@ canvas{display:block}
 #vig{position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(0,0,0,.75) 100%)}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 .hidden{display:none!important}
-#clockBox{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 16px);z-index:6;text-align:right;pointer-events:none;text-shadow:0 0 8px #fff5,0 2px 3px #000}
-#clock{display:block;font-size:34px;font-weight:700;letter-spacing:2px;font-variant-numeric:tabular-nums}
-#nightLbl{display:block;font-size:14px;letter-spacing:4px;text-transform:uppercase;opacity:.85}
-#stats{position:fixed;left:calc(env(safe-area-inset-left) + 16px);bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:6;pointer-events:none;font-size:12px;letter-spacing:2px;line-height:1.9;text-transform:uppercase;text-shadow:0 0 6px #fff4,0 2px 3px #000}
-#stats b{font-size:17px;letter-spacing:1px}
-#warmBar{display:inline-block;vertical-align:middle;margin-left:8px;width:118px;height:11px;border:1px solid #ffffffaa;padding:1px}
-#warmBar b{display:block;height:100%;width:100%;background:#e8862e;box-shadow:0 0 8px #e8862e88;transition:width .3s}
+#nightLbl{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:calc(env(safe-area-inset-right) + 16px);z-index:6;font-size:14px;font-weight:700;letter-spacing:4px;text-transform:uppercase;opacity:.85;pointer-events:none;text-shadow:0 0 6px #000}
+#tasks{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:calc(env(safe-area-inset-left) + 12px);z-index:6;pointer-events:none;font-size:11px;line-height:1.55;letter-spacing:1px;text-shadow:0 0 4px #000,0 1px 2px #000;max-width:30vw}
+#tasks h5{margin:0 0 2px;font-size:10px;letter-spacing:3px;color:#d8b070;opacity:.9}
+#taskList div{opacity:.85}
+#taskList div.ok{opacity:.45;text-decoration:line-through}
+#taskList div::before{content:'□ '}
+#taskList div.ok::before{content:'■ '}
+#stats{position:fixed;left:calc(env(safe-area-inset-left) + 14px);bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:6;pointer-events:none;font-size:11px;letter-spacing:2px;line-height:1.85;text-transform:uppercase;text-shadow:0 0 6px #fff4,0 2px 3px #000}
+#stats b{font-size:16px;letter-spacing:1px}
+.bar{display:inline-block;vertical-align:middle;margin-left:8px;width:104px;height:10px;border:1px solid #ffffffaa;padding:1px}
+.bar b{display:block;height:100%;width:100%;background:#e8862e;box-shadow:0 0 8px #e8862e88;transition:width .3s}
 #warmBar.cold b{background:#7ab8ff;box-shadow:0 0 8px #7ab8ff}
-#acts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:7;display:flex;gap:10px}
-.act{min-width:168px;padding:13px 18px;border:2px solid #e8e2d0;background:#000a;font-size:14px;font-weight:700;letter-spacing:2px;box-shadow:0 0 12px #0008}
+#breathBar b{background:#e8e0c8;box-shadow:none}
+#acts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:7;display:flex;gap:8px}
+.act{min-width:136px;padding:12px 14px;border:2px solid #e8e2d0;background:#000a;font-size:13px;font-weight:700;letter-spacing:2px;box-shadow:0 0 12px #0008;white-space:nowrap}
 .act:active{background:#e8e2d0;color:#000}
 .act.lit{border-color:#ffb050;color:#ffd090;box-shadow:0 0 20px #ff8020aa;text-shadow:0 0 8px #ff9030}
 .act.off{opacity:.35}
-#face{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 66px);z-index:6;font-size:11px;letter-spacing:5px;opacity:.6;pointer-events:none;text-shadow:0 0 4px #000}
-.turn{position:fixed;top:50%;transform:translateY(-50%);z-index:7;width:52px;height:86px;background:#0006;border:1px solid #ffffff44;font-size:20px;color:#ddd}
+#letterBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 66px);z-index:7;padding:8px 14px;border:1px solid #d8c8a0;background:#d8c8a022;color:#f0e0b8;font-size:12px;letter-spacing:2px;font-weight:700}
+#face{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 62px);z-index:6;font-size:10px;letter-spacing:5px;opacity:.55;pointer-events:none;text-shadow:0 0 4px #000}
+.turn{position:fixed;top:50%;transform:translateY(-50%);z-index:7;width:48px;height:82px;background:#0006;border:1px solid #ffffff44;font-size:20px;color:#ddd}
 .turn:active{background:#ffffff30}
-#turnL{left:calc(env(safe-area-inset-left) + 8px)}#turnR{right:calc(env(safe-area-inset-right) + 8px)}
+#turnL{left:calc(env(safe-area-inset-left) + 8px)}#turnR{right:calc(env(safe-area-inset-right) + 74px)}
+#items{position:fixed;right:calc(env(safe-area-inset-right) + 8px);top:50%;transform:translateY(-50%);z-index:7;display:flex;flex-direction:column;gap:5px}
+.it{width:60px;height:46px;background:#000b;border:1px solid #e8e2d077;font-size:11px;font-weight:700;letter-spacing:1px;line-height:1.15;padding:2px}
+.it small{display:block;font-size:13px;color:#f0d8a0}
+.it:active,.it.on{background:#e8e2d0;color:#000}
+.it.off{opacity:.3}
 #frost{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#0000 38%,#9fc4ffaa 100%);mix-blend-mode:screen}
-#call{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 8px);z-index:8;width:min(50vw,480px);background:linear-gradient(90deg,#000e,#000a);border-left:3px solid #d22;padding:8px 46px 9px 12px;font-size:13px;line-height:1.5;box-shadow:0 6px 20px #000}
+#call{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 8px);z-index:8;width:min(46vw,460px);background:linear-gradient(90deg,#000e,#000a);border-left:3px solid #d22;padding:8px 46px 9px 12px;font-size:13px;line-height:1.5;box-shadow:0 6px 20px #000}
 #call h4{margin:0 0 3px;font-size:11px;letter-spacing:3px;color:#ff5a4a;animation:blink 1.4s steps(1) infinite}
+@keyframes blink{50%{opacity:.35}}
 #callX{position:absolute;right:4px;top:4px;width:38px;height:34px;background:none;font-size:11px;letter-spacing:1px;opacity:.8;border:1px solid #fff5}
-#sub{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 92px);text-align:center;z-index:8;font-size:16px;font-weight:700;color:#e6dcff;text-shadow:0 0 8px #000,0 0 2px #000;pointer-events:none;opacity:0;transition:opacity .3s}
+#sub{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 96px);text-align:center;z-index:8;font-size:16px;font-weight:700;color:#e6dcff;text-shadow:0 0 8px #000,0 0 2px #000;pointer-events:none;opacity:0;transition:opacity .3s;padding:0 80px}
 #sub.show{opacity:1}
+#letter{position:fixed;inset:0;z-index:12;background:#000c;display:flex;align-items:center;justify-content:center;padding:14px}
+#paper{background:#d9cfb8;color:#2a2218;font-family:Georgia,serif;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:16px 20px;box-shadow:0 6px 30px #000;transform:rotate(-.6deg)}
+#paper h3{margin:0 0 8px;font-size:15px;letter-spacing:2px;border-bottom:1px solid #8a6a40;padding-bottom:6px}
+#paperTxt{white-space:pre-line;font-size:15px;line-height:1.55}
+#paperAfter{white-space:pre-line;font-size:13px;font-style:italic;margin-top:10px;color:#5a3a20}
+#paperX{margin-top:12px;padding:8px 18px;border:1px solid #2a2218;background:none;color:#2a2218;font-weight:700;letter-spacing:2px}
 #black{position:fixed;inset:0;z-index:15;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .8s;text-shadow:0 0 10px #fff5}
 #black.fade{opacity:0;pointer-events:none}
 #black .t{font-size:46px;font-weight:700;letter-spacing:4px;font-variant-numeric:tabular-nums}
@@ -45,6 +63,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 #roll div{transition:transform 1.6s cubic-bezier(.6,0,.2,1)}
 #scare{position:fixed;inset:-6%;z-index:9;background:#000;pointer-events:none;will-change:transform}
 #scare img{width:100%;height:100%;object-fit:cover;display:block}
+#redf{position:fixed;inset:0;z-index:9;pointer-events:none;background:#a00;mix-blend-mode:multiply;opacity:0}
 #screen{position:fixed;inset:0;z-index:20;background:#000;display:flex;overflow:auto;padding:calc(env(safe-area-inset-top) + 18px) 24px calc(env(safe-area-inset-bottom) + 18px)}
 #screen::before{content:'';position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#ffffff06 2px 3px),radial-gradient(ellipse at center,#0000 40%,#000 100%)}
 #screenBox{max-width:780px;width:100%;margin:auto;display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start;justify-content:center;position:relative}
@@ -80,16 +99,27 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 <canvas id="gl" draggable="false"></canvas>
 <canvas id="fx" width="200" height="112"></canvas>
 <div id="vig"></div>
-<div id="clockBox"><b id="clock">00:00</b><span id="nightLbl">Шөнө 1</span></div>
+<div id="nightLbl">Шөнө 1</div>
+<div id="tasks"><h5>ДААЛГАВАР</h5><div id="taskList"></div></div>
 <div id="frost"></div>
-<div id="stats">Дулаан<span id="warmBar"><b></b></span><br>Шүдэнз <b id="mN">0</b> · Нүүрс <b id="cN">0</b></div>
+<div id="stats">Дулаан<span id="warmBar" class="bar"><b></b></span><br><span id="breathRow" class="hidden">Амьсгал<span id="breathBar" class="bar"><b></b></span><br></span>Шүдэнз <b id="mN">0</b> · Нүүрс <b id="cN">0</b></div>
 <div id="face"></div>
 <button id="turnL" class="turn" aria-label="Зүүн тийш эргэх">◀</button><button id="turnR" class="turn" aria-label="Баруун тийш эргэх">▶</button>
-<div id="acts"><button id="coalBtn" class="act hidden">НҮҮРС ХИЙХ</button><button id="matchBtn" class="act">ШҮДЭНЗ ЗУРАХ</button></div>
+<div id="items">
+<button id="iSalt" class="it">ДАВС<small>0</small></button>
+<button id="iBell" class="it">ХОНХ<small>·</small></button>
+<button id="iMirror" class="it">ТОЛЬ<small>0</small></button>
+<button id="iCandy" class="it">ЧИХЭР<small>0</small></button>
+<button id="iMani" class="it">МАНИ<small>барих</small></button>
+</div>
+<button id="letterBtn" class="hidden">✉ ЗАХИДАЛ УНШИХ</button>
+<div id="acts"><button id="ctxBtn" class="act hidden"></button><button id="matchBtn" class="act">ШҮДЭНЗ ЗУРАХ</button></div>
 <div id="call" class="hidden"><h4>● РАДИО · ГОМБО ГУАЙ</h4><div id="callTxt"></div><button id="callX" aria-label="Радио унтраах">ХААХ</button></div>
 <div id="sub"></div>
+<div id="letter" class="hidden"><div id="paper"><h3 id="paperH"></h3><div id="paperTxt"></div><div id="paperAfter"></div><button id="paperX">ХААХ</button></div></div>
 <div id="black"><div class="t" id="bT">00:00</div><div class="n" id="bN">Шөнө 1</div><div id="roll" class="hidden"><div><div>05:59</div><div>06:00</div></div></div></div>
 <div id="scare" class="hidden"><img id="scareImg" alt="" draggable="false"></div>
+<div id="redf"></div>
 <div id="screen" class="hidden"><div id="screenBox"><div id="scText"><h2 id="screenH"></h2><div id="screenBody"></div><button id="screenBtn"></button></div><div id="board" class="hidden"><div id="tabs"><button id="tabF" class="sel">Найзууд</button><button id="tabG">Дэлхий</button></div><div id="rows"></div><div id="boardMsg"></div></div></div></div>
 <div id="rot"><b>↻</b>Утсаа хэвтээ болгоно уу</div>
 <div id="err">Тоглоомыг ачаалж чадсангүй. Дахин нээнэ үү.</div>
@@ -100,46 +130,70 @@ import * as THREE from 'three';
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
 const SPEED = Math.max(1, +Q.get('speed') || 1);
-const HOUR = 50;                          // real seconds per in-game hour
+const HOUR = 60;                          // real seconds per in-game hour: the clock moves one minute per second
+
 
 /* ================= story text ================= */
 const CALLS = {
-  1:['Байна уу? Намайг Гомбо гэдэг. Энэ паркт олон жил харуул хийсэн юм.',
-     'Өнөө шөнө хасах дөчин градус хүрнэ. Цахилгаан тасарчихсан. Ард чинь зуух бий. Гал унтарвал хөлдөнө.',
-     'Нүүрс цөөхөн. Зуухны хаалгыг онгойлгох бүрт гэрэл цацарна шүү.',
-     'Харанхуйд чимээ сонсвол тэр зүг рүү эргэж шүдэнз зур. Тэд галаас айдаг. Галаа тэдэн рүү удаан барь.',
-     'Хүүхдүүдийн шивнээг чагна. Тэд чамд туслах гэж байгаа юм.'],
-  2:['Өчигдөр сайн тэвчжээ. Зүүн хонгилд Должин эмгэний түлхүүр шажигнадаг. Баруун талд Захирлын зоос жингэнэдэг.',
-     'Нэг юм анхааруулъя. Араас чинь уйлах чимээ гарвал БҮҮ эргэ. Ээж нь хүүхдээ хайж байгаа юм.',
-     'Уйлах дуу намжтал зуух руугаа ч бүү хар. Тэр зуур хүйтнийг тэвч.'],
-  3:['Цонхны цаана шатсан Өвлийн өвгөний хувцас бий. Тэр галаас айдаггүй. Гал түүнийг татдаг.',
-     'Инээд сонсвол харанхуйд суу. Шүдэнз бүү зур, зуухаа бүү онгойлго. Харанхуйд тэр буцдаг.',
-     'Хүйтэн, харанхуй, гал... Гурвыг нь тэнцүү барь, хүү минь.'],
-  4:['Хүү минь, үнэнийг хэлье. Тэр шөнө би залуу харуул байсан. Арын хаалгыг өшиглөөд ч нээж чадаагүй.',
+  1:['Байна уу? Намайг Гомбо гэдэг. Энэ паркийн хуучин манаач.',
+     'Өнөө шөнө хасах дөчин. Цахилгаан тасарчихсан. Ард чинь зуух бий. Эхлээд галаа түлчих.',
+     'Хоёр хаалганд нэг л түлхүүр таардаг. Хонгилоос алхаа сонсвол тэр хаалгаа цоожил.',
+     'Нөгөө хаалганы босгон дээр давс цац. Давс цөөхөн шүү, хэмнээрэй.',
+     'Цонхоо хадаад улаан утсаар ороо. Хуучны хүмүүс тэгж хамгаалдаг байсан юм.',
+     'Хүүхдүүд коридорт бөмбөг тоглодог. Хаалганы доогуур бөмбөг өнхөрч ирвэл буцааж өнхрүүл. Тэд өрөөнд орж ирэхгүй, муу юм хийхгүй.',
+     'Цаг нь ард чинь, зуухны хажууд ханан дээр бий. Зургаан цаг болтол тэвч.'],
+  2:['Өчигдөр сайн тэвчжээ. Өнөө шөнө гацуурын гэрлүүд хонгилоор тэнүүчилнэ. Албин гэдэг юм.',
+     'Тэд галыг чинь сорж унтраана. Хонхоо дуугаргавал инээгээд л арилна.',
+     'Араас чинь уйлах дуу гарвал БҮҮ эргэ. Ээж нь хүүхдээ хайж байгаа юм. Цаг руугаа ч бүү хар.',
+     'Коридорт хүүхэд зогсож байвал хаалганы доогуур чихэр шургуул. Тэд дараа нь чамайг сэрэмжлүүлнэ.'],
+  3:['Цонхны цаана Номин зогсож байж магадгүй. Тэр өөрийгөө мартчихсан.',
+     'Түүнийг харахгүй байхад л ойртдог. Цонхонд ирвэл хумсаараа утсыг чинь тасална.',
+     'Толь үзүүлбэл өөрийгөө таниад уйлж ухардаг. Толь цөөхөн.',
+     'Шатсан Өвлийн өвгөний хувцас гэрэлд татагддаг. Инээд сонсвол харанхуйд суу.'],
+  4:['Хүү минь... тааз руу чагнаарай. Тэр байцаагч агааржуулалтаар мөлхдөг.',
+     'Яс шаржигнаж, тааз маажих чимээ гарвал тэр зүг рүү эргээд давс цац. Шүдэнзний гал түүнийг зогсоодог ч хөөж чаддаггүй.',
+     'Тэр шөнө би залуу манаач байсан. Арын хаалгыг өшиглөөд ч нээж чадаагүй.',
      'Номин хүүхдүүдийг тайвшруулж дуулсаар л байсан... *тог тог тог*',
      'Хүлээ... хэн нэгэн хаалга тогшоод байна. Сонс, хэрэв дараа нь би... *хо... хо... хо...*',
      '...'],
   5:null,
 };
+const LETTERS = {
+  1:{h:'Манаачийн журнал · 1987.12.31', doc:'20:00  Хашаа, хаалга шалгав. Арын хонгилын хаалга дахиад л цоожтой.\n21:30  Захирал галын хорыг «ирэх жил авна» гэв.\n22:10  Гацуурын гэрлийн утас халж шаржигнаж байна. Хэлсэн ч хэн ч сонссонгүй.\n— Б. Гомбо'},
+  2:{h:'Номины захидал', doc:'Ээж ээ, маргааш би анх удаа тайзан дээр дуулна!\nХүүхдүүдэд бүүвэйн дуу заачихлаа. Айвал би дуулж өгнө гэж амласан.\nТолинд харахад би яг жинхэнэ дуучин шиг харагдаж байна.\n— Номин'},
+  3:{h:'Шалгалтын акт', doc:'Галын аюулгүй байдлын үзлэг — ТЭНЦСЭН.\nГалын гарц: хэвийн. Гал унтраагуур: хэвийн.\nБайцаагч Ц. ________\n\nДугтуйн ард харандаагаар:\n«Лхагва гуайд — хүлээж авлаа.»', after:'Тэр шөнө байцаагч ч бас паркт байжээ. Таазны агааржуулалт руу мөлхөж гарах гэж оролдсон гэдэг.'},
+  4:{h:'Хүүхдийн зураг', doc:'Гацуурын гэрлүүд бүжиглэж байна.\nГэрлүүд инээгээд л байна. Тэд бидэнтэй тоглох гэсэн юм.\nДараа нь бүх юм улаан болсон.\n— Сарнай, 7 нас'},
+  5:{h:'Гомбогийн сүүлчийн бичиг', doc:'Арын хаалга цоожтой. Түлхүүр нь Должинд.\nХүүхдүүдийг тайзны доор нууллаа. Номин тэдэнд дуулсаар байна.\nХэрэв хэн нэгэн үүнийг уншвал хүүхдүүдийг гэрт нь хүргээрэй.\nБи хаалгыг нээж чадсангүй.'},
+};
 const CLUES = {
   1:{h:'06:00 — Шөнө 1', body:'Үүр цайхад цонхны цантсан шилэн дээр жижигхэн хуруугаар бичсэн үг байв:', doc:'ЧИМЭЭГҮЙ'},
-  2:{h:'06:00 — Шөнө 2', body:'Кассын шүүгээнээс шарласан дэвтэр олдов.', doc:'Должин эмгэний тэмдэглэл, 1987.12.31\n\n«Маргааш дахиад л шуугиан. Арын хонгилын хаалгыг цоожилчихъё.»', after:'Тэр хаалга галын гарц байжээ.'},
-  3:{h:'06:00 — Шөнө 3', body:'Захирлын ширээнээс түлэгдсэн тайлан олдов.', doc:'Нарлаг парк — санхүүгийн тайлан, 1987\n\nГалын хор ......... 0₮\nГарцны засвар ..... 0₮\nАюулгүй байдлын сургалт ... 0₮\n\n«Үлдэгдлийг сейф рүү.»'},
+  2:{h:'06:00 — Шөнө 2', body:'Кассын шүүгээнээс шарласан дэвтэр олдов.', doc:'Должин эмгэний тэмдэглэл, 1987.12.31\n«Маргааш дахиад л шуугиан. Арын хонгилын хаалгыг цоожилчихъё.»', after:'Тэр хаалга галын гарц байжээ.'},
+  3:{h:'06:00 — Шөнө 3', body:'Захирлын ширээнээс түлэгдсэн тайлан олдов.', doc:'Нарлаг парк — санхүүгийн тайлан, 1987\nГалын хор ......... 0₮\nГарцны засвар ..... 0₮\nАюулгүй байдлын сургалт ... 0₮\n«Үлдэгдлийг сейф рүү.»'},
   4:{h:'06:00 — Шөнө 4', body:'Сарнай подвал руу заасан. Тэндээс хуучин соронзон хальс олдов.', doc:'«Номин — анхны тоглолт. 1987.12.31»'},
 };
 const ENDING = {h:'Төгсгөл',
-  doc:'«ҮНЭН» сонин, 1988.01.03\n\n...12 хүүхэд, дуучин Номин, мөн хүүхдүүдийг аврахаар галд орсон 24 настай харуул Б. Гомбо амь үрэгджээ.',
-  body:'Утас залгуургүй байсан. Чамайг таван шөнө зааварласан хүн өөрөө сүнс байжээ.\n\nХүүхдүүд чамайг тайзны доорх сейф рүү хөтлөв. Дотор нь мөнгө биш, үнс. Үнсний дунд галын хорны цуцалсан захиалга үлджээ. Захирал үнсээ самардсаар өөрөө ч үнс болон хийсэв.\n\nЧи Номины хуурцгийг радиод хийлээ. Хүүхдүүд утаанаас салж, эцэг эхчүүд нь тэднийг анх удаа тэвэрлээ. Должин эмгэн гучин есөн жилийн дараа анх удаа уйлан уучлал гуйв. Хоосон хувцас шалан дээр унав.\n\nХаалганы дэргэд залуу Гомбо толгой дохин: «Би нээж чадаагүй. Харин чи нээлээ.»\n\n06:00. Нар мандлаа.'};
+  doc:'«ҮНЭН» сонин, 1988.01.03\n...12 хүүхэд, дуучин Номин, мөн хүүхдүүдийг аврахаар галд орсон 24 настай манаач Б. Гомбо амь үрэгджээ.',
+  body:'Утас залгуургүй байсан. Чамайг таван шөнө зааварласан хүн өөрөө сүнс байжээ.\n\nХүүхдүүд чамайг тайзны доорх сейф рүү хөтлөв. Дотор нь мөнгө биш, үнс. Үнсний дунд галын хорны цуцалсан захиалга үлджээ. Захирал үнсээ самардсаар өөрөө ч үнс болон хийсэв. Тааз дээр нэг юм хашгираад нам гүм болов.\n\nЧи Номины хуурцгийг радиод хийлээ. Номин өөрийн дуугаа сонсоод анх удаа инээмсэглэв. Хүүхдүүд утаанаас салж, эцэг эхчүүд нь тэднийг анх удаа тэвэрлээ. Должин эмгэн гучин есөн жилийн дараа уйлан уучлал гуйв. Хоосон хувцас шалан дээр унав.\n\nХаалганы дэргэд залуу Гомбо толгой дохин: «Би нээж чадаагүй. Харин чи нээлээ, манаач минь.»\n\n06:00. Нар мандлаа.'};
 const DEATH = {
-  cold:'Хуруу чинь мэдээгүй болов. Амьсгал чинь цантаж, зовхи чинь аажмаар хаагдлаа.\nӨглөө чамайг олоход чи инээмсэглэсэн хэвээр байжээ.',
-  dol:'Түлхүүр шажигнаж, мөрөн дээр хүйтэн гар бууна.\n«Олчихлоо... Чи ч бас энд үлдэнэ.»',
-  lha:'Тамхины эхүүн үнэр. Цаас сэмэрнэв.\n«Миний мөнгө... Чи авсан уу?!»',
+  cold:'Хуруу чинь мэдээгүй болов. Амьсгал чинь цантаж, зовхи чинь аажмаар хаагдлаа. Өглөө чамайг олоход чи инээмсэглэсэн хэвээр байжээ.',
+  dol:'Хаалга тас хийн онгойв. Түлхүүр шажигнаж, мөрөн дээр хүйтэн гар бууна. «Олчихлоо... Чи ч бас энд үлдэнэ.»',
+  lha:'Хаалга хүчтэй түлхэгдэв. Тамхины эхүүн үнэр. «Миний мөнгө... Чи авсан уу?!»',
   ee:'«Миний хүүхэд хаана байна?! ХААНА?!»',
-  ovg:'Харанхуйд хөгжмийн хайрцаг зогсов.\n«Хо... хо... хо... Шинэ жилийн мэнд.»',
+  ovg:'Харанхуйд хөгжмийн хайрцаг зогсов. «Хо... хо... хо... Шинэ жилийн мэнд.»',
+  oro:'Шил хагарч, урт хар үс нүүрийг чинь бүрхэв. «Миний хүүхдүүд хаана байна? Би дуулж өгнө...»',
+  tii:'Дээрээс яс шаржигнав. Хүйтэн урт хуруунууд хүзүүг чинь ороов. «Тэнцсэн... тэнцсэн...»',
 };
+const TASKS = {
+  1:[['fire','Зуухаа асаах'],['nails','Цонхны эргэн тойронд хадаас хадах'],['thread','Улаан утсаар ороох'],['letter','Захидал унших'],['ball','Бөмбөгийг буцааж өгөх']],
+  2:[['salt2','Хоёр босгонд давс цацах'],['bell','Албиныг хонхоор хөөх'],['candy','Хүүхдэд чихэр өгөх'],['letter','Захидал унших']],
+  3:[['thread','Утсаа шинэчлэх'],['mirror','Ороолонд толь үзүүлэх'],['coal3','Зууханд 3 нүүрс хийх'],['letter','Захидал унших']],
+  4:[['tii','Тийрэнг давсаар хөөх'],['salt2','Хоёр босгонд давс цацах'],['candy','Хүүхдэд чихэр өгөх'],['letter','Захидал унших']],
+  5:[['mani','Мани мэгзэм унших'],['ball','Бөмбөгийг буцааж өгөх'],['bell','Албиныг хонхоор хөөх'],['letter','Захидал унших']],
+};
+const KIDWARN = {dol:'«Эмээ! Зүүн хаалга!»', lha:'«Захирал баруун хаалганд ирлээ!»', oro:'«Номин эгч цонхонд... толь!»', tii:'«Дээр! Тааз дээр!»', alb:'«Гэрлүүд ирлээ! Хонх!»', ovg:'«Цонх... бүү гэрэлтүүл...»'};
 
 /* ================= Usions SDK (init, storage, records) ================= */
-const SAVE_KEY = 'narlag_v2';
+const SAVE_KEY = 'manaach_v1';
 const U = () => window.Usion || null;
 let sdkReady = false;
 function loadSave(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)) || {night:1, best:0}; }catch(e){ return {night:1, best:0}; } }
@@ -148,6 +202,7 @@ function writeSave(){
   try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){}
   try{ if(sdkReady && U().storage) U().storage.set(SAVE_KEY, save).catch(()=>{}); }catch(e){}
 }
+
 function submitScore(score){
   try{ if(sdkReady && U().leaderboard) return U().leaderboard.submit(Math.max(0, Math.round(score))); }catch(e){}
   return Promise.resolve(null);
@@ -245,6 +300,15 @@ function posterTex(lines, bg, fg, burnt){
     if(burnt){ const gr=g.createRadialGradient(w*.2,h,0,w*.2,h,w*.8); gr.addColorStop(0,'rgba(0,0,0,.95)'); gr.addColorStop(.6,'rgba(20,10,0,.5)'); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fillRect(0,0,w,h); }
   });
 }
+function noticeTex(title, lines){
+  return ctex(256,356,(g,w,h)=>{ g.fillStyle='#ddd4bc'; g.fillRect(0,0,w,h); g.fillStyle='#1a1610'; g.textAlign='center'; g.font='bold 20px Georgia,serif'; g.fillText(title, w/2, 34);
+    g.fillRect(30,44,w-60,2); g.textAlign='left'; g.font='12px Georgia,serif'; lines.forEach((l,i) => g.fillText(l, 18, 72 + i*24)); grime(g,w,h,30,.3);
+    g.fillStyle='#8a7a5a'; g.beginPath(); g.arc(w/2,10,5,0,7); g.fill(); });
+}
+function signTex(lines, bg, fg){
+  return ctex(256,170,(g,w,h)=>{ g.fillStyle=bg; g.fillRect(0,0,w,h); g.strokeStyle=fg; g.lineWidth=6; g.strokeRect(8,8,w-16,h-16); g.fillStyle=fg; g.textAlign='center';
+    lines.forEach((l,i) => { g.font='900 '+(l.length>10?24:30)+'px sans-serif'; g.fillText(l, w/2, 70 + i*44); }); grime(g,w,h,20,.3); });
+}
 TEX.scorch = ctex(256,256,(g,w,h)=>{ const gr=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2); gr.addColorStop(0,'rgba(0,0,0,.95)'); gr.addColorStop(.6,'rgba(10,5,0,.6)'); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fillRect(0,0,w,h); });
 
 /* ================= scene helpers ================= */
@@ -269,7 +333,6 @@ function mkRoom(w, d, h, o={}){
   s.userData.flick = [];
   return s;
 }
-
 /* ================= characters ================= */
 const EYE = (c) => new THREE.MeshBasicMaterial({color:c});
 const BLACK = M(0x020202, {roughness:1});
@@ -328,19 +391,189 @@ function mkSprite(name){
   }).catch(() => {});
   return g;
 }
-function mkKid(sarnai){
-  const g = new THREE.Group(); const b = MAT.soot(0x262320);
-  lathe(g, [[0,0],[.17,0],[.15,.35],[.12,.58],[0,.64]], b, 14);
-  const h = new THREE.Mesh(new THREE.SphereGeometry(.12, 16, 12), MAT.soot(0x2e2a26)); h.position.y = .78; g.add(h);
-  const em = EYE(0xffffff), eg = new THREE.SphereGeometry(.011, 8, 6);
-  [-1,1].forEach(s => { const e = new THREE.Mesh(eg, em); e.position.set(s*.04,.8,.115); g.add(e); });
-  limb(g, .025, .3, b, -.16, .4, 0, 0, .15); limb(g, .025, .3, b, .16, .4, 0, 0, -.15);
-  if(sarnai){ const mt = new THREE.Mesh(new THREE.SphereGeometry(.045, 10, 8), M(0xb0181e, {roughness:.7})); mt.position.set(.19,.22,.02); g.add(mt); }
+
+/* ---- articulated 3D bodies: the new ghosts, spirits and children ---- */
+TEX.skin = ctex(256,256,(g,w,h)=>{ g.fillStyle='#8c8f8a'; g.fillRect(0,0,w,h);
+  for(let i=0;i<70;i++){ const x=sr()*w,y=sr()*h,r=6+sr()*30; const gr=g.createRadialGradient(x,y,0,x,y,r); gr.addColorStop(0,`rgba(${40+sr()*40|0},${40+sr()*30|0},${50+sr()*30|0},${.25+sr()*.35})`); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gr; g.fillRect(x-r,y-r,r*2,r*2); }
+  g.strokeStyle='rgba(40,50,70,.35)'; for(let i=0;i<26;i++){ let x=sr()*w,y=sr()*h; g.beginPath(); g.moveTo(x,y); for(let k=0;k<6;k++){ x+=sr()*22-11; y+=sr()*22-6; g.lineTo(x,y);} g.stroke(); } }, true);
+TEX.robe = ctex(256,512,(g,w,h)=>{ g.fillStyle='#cfcbc0'; g.fillRect(0,0,w,h);
+  for(let i=0;i<20;i++){ g.fillStyle=`rgba(90,80,70,${sr()*.12})`; g.fillRect(sr()*w,0,2+sr()*8,h); }
+  grime(g,w,h,50,.3);
+  const gr=g.createLinearGradient(0,h*.6,0,h); gr.addColorStop(0,'rgba(20,12,6,0)'); gr.addColorStop(1,'rgba(20,12,6,.9)'); g.fillStyle=gr; g.fillRect(0,0,w,h);
+  g.globalCompositeOperation='destination-out';   // torn hem
+  for(let x=0;x<w;x+=6){ const d=10+sr()*70; g.fillRect(x,h-d,4+sr()*4,d); }
+  for(let i=0;i<14;i++){ g.beginPath(); g.arc(sr()*w, h*.45+sr()*h*.5, 3+sr()*9, 0, 7); g.fill(); } });
+TEX.glow = ctex(64,64,(g,w,h)=>{ const gr=g.createRadialGradient(32,32,0,32,32,32); gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(.25,'rgba(190,235,255,.8)'); gr.addColorStop(1,'rgba(120,200,255,0)'); g.fillStyle=gr; g.fillRect(0,0,w,h); });
+TEX.ball = ctex(128,64,(g,w,h)=>{ for(let i=0;i<8;i++){ g.fillStyle=i%2?'#b8231c':'#d8c060'; g.fillRect(i*w/8,0,w/8,h); } g.fillStyle='#2a4fb0'; g.fillRect(0,h*.42,w,h*.16); grime(g,w,h,20,.4); });
+
+// painted faces, wrapped on the head sphere (its front, +z, sits at u = .25)
+function faceTex(kind){
+  return ctex(512,256,(g,w,h)=>{
+    const P = {tii:['#7e8478','#0a0a0a'], oro:['#d6d4cc','#050505'], kid:['#4a4440','#000'], spirit:['#a8c0d8','#203048'], alb:['#20242a','#000']}[kind];
+    g.fillStyle = P[0]; g.fillRect(0,0,w,h); grime(g,w,h,kind==='oro'?20:60,kind==='oro'?.15:.35);
+    const cx = 128, ey = 112;
+    const hole = (x, y, rx, ry, a=1) => { const gr = g.createRadialGradient(x,y,0,x,y,Math.max(rx,ry)); gr.addColorStop(0,`rgba(0,0,0,${a})`); gr.addColorStop(.7,`rgba(0,0,0,${a*.7})`); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle = gr; g.save(); g.translate(x,y); g.scale(rx/Math.max(rx,ry), ry/Math.max(rx,ry)); g.beginPath(); g.arc(0,0,Math.max(rx,ry),0,7); g.fill(); g.restore(); };
+    if(kind === 'tii'){   // starved, sunken, a mouth stretched too wide
+      hole(cx-26, ey, 20, 17); hole(cx+26, ey, 20, 17); hole(cx-34, 150, 14, 26, .5); hole(cx+34, 150, 14, 26, .5);
+      g.fillStyle='#000'; g.beginPath(); g.ellipse(cx, 172, 26, 30, 0, 0, 7); g.fill();
+      g.fillStyle='#cfc8a8'; for(let i=0;i<9;i++){ g.fillRect(cx-22+i*5, 146, 3, 8 + (i%2)*4); g.fillRect(cx-22+i*5, 192, 3, 7); }
+      g.strokeStyle='rgba(30,40,60,.5)'; g.lineWidth=1.5; for(let i=0;i<14;i++){ g.beginPath(); let x=cx-60+Math.random()*120, y=40+Math.random()*60; g.moveTo(x,y); for(let k=0;k<5;k++){ x+=Math.random()*12-6; y+=Math.random()*10; g.lineTo(x,y);} g.stroke(); }
+    } else if(kind === 'oro'){   // black eyes that run, grey lips
+      hole(cx-22, ey, 13, 10); hole(cx+22, ey, 13, 10);
+      g.strokeStyle='rgba(0,0,0,.75)'; g.lineWidth=3; [-22,22].forEach(d => { for(let k=0;k<2;k++){ g.beginPath(); g.moveTo(cx+d-4+k*7, ey+6); g.bezierCurveTo(cx+d-3+k*6, ey+40, cx+d+k*5, ey+60, cx+d-2+k*6, ey+90); g.stroke(); } });
+      g.fillStyle='#3a3434'; g.beginPath(); g.ellipse(cx, 176, 16, 8, 0, 0, 7); g.fill(); g.fillStyle='#000'; g.beginPath(); g.ellipse(cx, 177, 9, 5, 0, 0, 7); g.fill();
+    } else if(kind === 'kid'){   // soot face, white eyes, a little mouth
+      hole(cx-20, ey+8, 12, 10, .8); hole(cx+20, ey+8, 12, 10, .8);
+      g.fillStyle='#000'; g.beginPath(); g.ellipse(cx, 170, 7, 5, 0, 0, 7); g.fill();
+      g.fillStyle='rgba(255,255,255,.08)'; g.fillRect(0,0,w,h);
+    } else if(kind === 'spirit'){
+      hole(cx-22, ey, 16, 14); hole(cx+22, ey, 16, 14); hole(cx, 172, 12, 18, .8);
+    } else { hole(cx-20, ey, 12, 12); hole(cx+20, ey, 12, 12); }
+  });
+}
+function mkBody(o){
+  const s = o.s || 1, th = o.thin || 1, al = o.arm || 1;
+  const g = new THREE.Group(), root = new THREE.Group(); g.add(root);
+  const mats = [o.skinM]; if(o.clothM) mats.push(o.clothM);
+  const skin = o.skinM, cloth = o.clothM || o.skinM;
+  const cap = (par, r, len, mat, y) => { const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 10), mat); m.position.y = y; par.add(m); return m; };
+  const J = {};
+  J.hips = new THREE.Group(); J.hips.position.y = .9 * s; root.add(J.hips);
+  cap(J.hips, .12*s*th, .08*s, cloth, 0);
+  J.spine = new THREE.Group(); J.spine.position.y = .05*s; J.hips.add(J.spine);
+  const torso = cap(J.spine, .13*s*th, .3*s, cloth, .24*s); torso.scale.set(1, 1, .72);
+  J.neck = new THREE.Group(); J.neck.position.y = .5*s; J.spine.add(J.neck);
+  cap(J.neck, .035*s, .07*s, skin, .05*s);
+  J.head = new THREE.Group(); J.head.position.y = .11*s; J.neck.add(J.head);
+  const headM = o.faceT ? new THREE.MeshStandardMaterial({map:o.faceT, color:0xffffff, roughness:.85, emissive:0xffffff, emissiveMap:o.faceT, emissiveIntensity:o.faceGlow ?? .08, transparent:true}) : skin; if(o.faceT) mats.push(headM);
+  const hd = new THREE.Mesh(new THREE.SphereGeometry(.1*s, 24, 18), headM); hd.scale.set(.86, 1.2, .98); hd.position.y = .08*s; J.head.add(hd);
+  const eyeM = o.eyeM || EYE(0xf0f0e0), eg = new THREE.SphereGeometry(.013*s, 8, 6);
+  [-1,1].forEach(d => { const so = new THREE.Mesh(new THREE.SphereGeometry(.026*s, 10, 8), BLACK); so.position.set(d*.036*s, .1*s, .068*s); so.scale.z = .5; J.head.add(so);
+    const e = new THREE.Mesh(eg, eyeM); e.position.set(d*.036*s, .1*s, .082*s); J.head.add(e); });
+  const mouth = new THREE.Mesh(new THREE.SphereGeometry(.03*s, 10, 8), BLACK); mouth.scale.set(o.mouth || .8, (o.mouth || .8) * 1.6, .4); mouth.position.set(0, .025*s, .085*s); J.head.add(mouth); J.mouth = mouth;
+  [-1,1].forEach(d => {
+    const sh = new THREE.Group(); sh.position.set(d*.18*s*th, .43*s, 0); J.spine.add(sh);
+    cap(sh, .038*s*th, .25*s*al, cloth, -.15*s*al);
+    const el = new THREE.Group(); el.position.y = -.31*s*al; sh.add(el);
+    cap(el, .032*s*th, .24*s*al, skin, -.14*s*al);
+    const hn = new THREE.Group(); hn.position.y = -.29*s*al; el.add(hn);
+    const palm = new THREE.Mesh(new THREE.BoxGeometry(.06*s, .08*s, .022*s), skin); palm.position.y = -.035*s; hn.add(palm);
+    for(let f=0;f<4;f++){ const fl = (o.finger || 1) * (.08 + (f===1||f===2 ? .02 : 0)) * s;
+      const fm = new THREE.Mesh(new THREE.CylinderGeometry(.006*s, .004*s, fl, 5), skin); fm.position.set((-.022 + f*.015)*s, -.075*s - fl/2, 0); hn.add(fm); }
+    J['sh'+d] = sh; J['el'+d] = el; J['hn'+d] = hn;
+    const hp = new THREE.Group(); hp.position.set(d*.085*s, -.03*s, 0); J.hips.add(hp);
+    cap(hp, .052*s*th, .33*s, cloth, -.21*s);
+    const kn = new THREE.Group(); kn.position.y = -.43*s; hp.add(kn);
+    cap(kn, .042*s*th, .34*s, skin, -.2*s);
+    const ft = new THREE.Mesh(new THREE.BoxGeometry(.07*s, .04*s, .16*s), skin); ft.position.set(0, -.43*s, .04*s); kn.add(ft);
+    J['hp'+d] = hp; J['kn'+d] = kn;
+  });
+  g.userData = {J, root, mats, s, look:0, jerk:0, ph:Math.random()*9, fade:0, tgt:null, spd:1, body:true};
   return g;
 }
-const CH = {dol:mkSprite('dol'), lha:mkSprite('lha'), ee:mkSprite('ee'), ovg:mkSprite('ovg')};
+function addRobe(g, mat, top, bottom, r0, r1){   // a deel: from the shoulders down, flaring out
+  const s = g.userData.s, pts = [[.05,top],[.15,top-.03],[.18,top-.12],[.19,(top+bottom)/2+.1],[r0,(top+bottom)/2-.1],[r1,bottom]].map(p => new THREE.Vector2(p[0]*s, p[1]*s));
+  const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 20), mat); g.userData.root.add(m); g.userData.mats.push(mat); g.userData.robe = m; return m;
+}
+function ghostMat(c, o={}){ return new THREE.MeshStandardMaterial(Object.assign({color:c, map:TEX.skin, roughness:.85, metalness:0, emissive:0x9aa4b0, emissiveMap:TEX.skin, emissiveIntensity:.05, transparent:true}, o)); }
+// Тийрэн: the bribed inspector, grey and starved, crawls the ceiling with his head turned backwards
+function mkTiiren(){
+  const g = mkBody({s:1.04, thin:.72, arm:1.32, finger:1.7, mouth:.01, faceT:faceTex('tii'), faceGlow:.12, skinM:ghostMat(0x7a8078), clothM:ghostMat(0x3a3c3a, {map:TEX.soot, emissiveMap:TEX.soot})});
+  return g;
+}
+// Ороолон: Номин, who forgot herself: tall, upright, white deel, long black hair over the face
+function mkOroolon(){
+  const g = mkBody({s:1.14, thin:.68, arm:1.12, finger:1.5, mouth:.01, faceT:faceTex('oro'), faceGlow:.2, skinM:ghostMat(0xd8d8d0, {emissiveIntensity:.14}), eyeM:EYE(0x000000)});
+  const u = g.userData, J = u.J, s = 1.14;
+  const robeM = new THREE.MeshStandardMaterial({color:0xd8d4ca, map:TEX.robe, transparent:true, alphaTest:.3, side:THREE.DoubleSide, roughness:.95, emissive:0xa0a8b8, emissiveIntensity:.06});
+  u.mats.push(robeM);
+  const pts = [[.05,1.46],[.16,1.42],[.2,1.3],[.21,1.0],[.25,.7],[.32,.35],[.4,.02]].map(p => new THREE.Vector2(p[0]*s, p[1]*s));
+  const robe = new THREE.Mesh(new THREE.LatheGeometry(pts, 22), robeM); u.root.add(robe); u.robe = robe;
+  const hairM = new THREE.MeshStandardMaterial({color:0x050505, roughness:.6, side:THREE.DoubleSide, transparent:true}); u.mats.push(hairM);
+  u.hair = [];
+  for(let i=0;i<64;i++){
+    const a = (i/64) * Math.PI * 2, front = Math.cos(a) > .3, len = (front ? (i % 3 ? .2 + Math.random()*.2 : .6 + Math.random()*.3) : .75 + Math.random()*.4) * s;   // parted in front: the face shows through
+    const hg = new THREE.Group(); hg.position.set(Math.sin(a)*.07*s, .19*s, Math.cos(a)*.07*s); hg.rotation.y = a; J.head.add(hg);
+    const st = new THREE.Mesh(new THREE.PlaneGeometry(.035*s, len), hairM); st.position.set(0, -len/2, .035*s); hg.add(st);
+    hg.rotation.x = .12 + Math.random()*.1; u.hair.push(hg);
+  }
+  return g;
+}
+// ordinary lost spirits: pale, translucent, in old deels; they vanish the moment fire touches them
+function mkSpirit(){
+  const m = new THREE.MeshBasicMaterial({color:0xb0d0f0, transparent:true, opacity:.4, depthWrite:false, blending:THREE.AdditiveBlending});
+  const g = mkBody({s:1, thin:.9, skinM:m, faceT:faceTex('spirit'), faceGlow:.6, eyeM:new THREE.MeshBasicMaterial({color:0xffffff, transparent:true})});
+  addRobe(g, new THREE.MeshBasicMaterial({color:0x90b0d8, transparent:true, opacity:.3, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide}), 1.45, .05, .3, .36);
+  return g;
+}
+// the children: small, sooty, in little deels; one girl with buns, one boy in a hat
+function mkKid(i){
+  const g = mkBody({s:.6, thin:1.15, faceT:faceTex('kid'), faceGlow:.25, skinM:ghostMat(0x6a6662, {map:TEX.soot, emissiveMap:TEX.soot, emissiveIntensity:.22}), clothM:ghostMat([0x6a2a24, 0x24406a, 0x2a5a30][i%3], {map:TEX.soot, emissiveMap:TEX.soot, emissiveIntensity:.15})});
+  const u = g.userData, cm = ghostMat([0x7a3028, 0x2a4a7a, 0x306a38][i%3], {map:TEX.soot, emissiveMap:TEX.soot, emissiveIntensity:.15, side:THREE.DoubleSide});
+  addRobe(g, cm, 1.42, .42, .24, .3);
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(.12*.6, .012, 6, 16), ghostMat(0xb08a30)); belt.rotation.x = Math.PI/2; belt.position.y = .97*.6; u.root.add(belt); u.mats.push(belt.material);
+  const hairM = ghostMat(0x101010); u.mats.push(hairM);
+  if(i === 0){ [-1,1].forEach(d => { const b = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), hairM); b.position.set(d*.06, .14, -.02); u.J.head.add(b); });
+    const mt = new THREE.Mesh(new THREE.SphereGeometry(.04, 10, 8), M(0xb0181e, {roughness:.7})); mt.position.set(0, -.11, .03); u.J.hn1.add(mt); }
+  else { const cap = new THREE.Mesh(new THREE.ConeGeometry(.075, .09, 12), ghostMat(i === 1 ? 0x8a1a14 : 0x2a2a6a)); cap.position.y = .16; u.J.head.add(cap); u.mats.push(cap.material);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(.015, 8, 6), ghostMat(0xc0a040)); knob.position.y = .21; u.J.head.add(knob); u.mats.push(knob.material); }
+  return g;
+}
+// Албин: a child-sized shape made of the burnt Christmas-light strand that started the fire
+function mkAlbin(){
+  const m = new THREE.MeshBasicMaterial({color:0x101418, transparent:true, opacity:.35, depthWrite:false});
+  const g = mkBody({s:.78, thin:.85, arm:1.2, skinM:m, faceT:faceTex('alb'), faceGlow:0, eyeM:new THREE.MeshBasicMaterial({color:0xd0f4ff, transparent:true})});
+  const u = g.userData, cols = [0xff3a2a, 0x40ff60, 0xffd040, 0x40a0ff, 0xff60e0];
+  u.bulbs = [];
+  const parts = [['spine',.05,.5],['head',0,.2],['sh1',-.55,0],['sh-1',-.55,0],['el1',-.5,0],['el-1',-.5,0],['hp1',-.45,0],['hp-1',-.45,0],['kn1',-.45,0],['kn-1',-.45,0]];
+  parts.forEach(([j, y0, y1], pi) => { const n = j === 'spine' ? 12 : j === 'head' ? 5 : 4;
+    for(let k=0;k<n;k++){ const a = k * 2.4 + pi, y = (y0 + (y1 - y0) * k / n) * .78, r = (j === 'spine' ? .1 : j === 'head' ? .08 : .045) * .78;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:TEX.glow, color:cols[(k + pi) % 5], transparent:true, blending:THREE.AdditiveBlending, depthWrite:false}));
+      sp.scale.setScalar(.07); sp.position.set(Math.cos(a) * r, j === 'head' ? .08 + y : y, Math.sin(a) * r); u.J[j].add(sp); u.bulbs.push(sp); } });
+  return g;
+}
+const CH = {dol:mkSprite('dol'), lha:mkSprite('lha'), ee:mkSprite('ee'), ovg:mkSprite('ovg'), oro:mkOroolon(), tii:mkTiiren(), alb:mkAlbin()};
+const SPIRIT = mkSpirit();
+const KIDS = [mkKid(0), mkKid(1), mkKid(2)];
+// poses
+function poseStand(u, t, k=1){
+  const J = u.J, b = Math.sin(t * 1.3 + u.ph);
+  J.spine.rotation.set(.03 + b * .012 * k, 0, Math.sin(t * .5 + u.ph) * .02 * k);
+  J.neck.rotation.set(.12, 0, 0);
+  [-1,1].forEach(d => { J['sh'+d].rotation.set(.02 + b * .02, 0, d * .08); J['el'+d].rotation.set(-.12, 0, 0); J['hp'+d].rotation.set(0, 0, 0); J['kn'+d].rotation.set(0, 0, 0); });
+  J.hips.position.y = .9 * u.s;
+}
+function poseWalk(u, ph, amt=1){
+  const J = u.J, sw = Math.sin(ph) * .42 * amt;
+  J.hp1.rotation.x = sw; J['hp-1'].rotation.x = -sw;
+  J.kn1.rotation.x = Math.max(0, -Math.cos(ph)) * .6 * amt; J['kn-1'].rotation.x = Math.max(0, Math.cos(ph)) * .6 * amt;
+  J.sh1.rotation.x = -sw * .5; J['sh-1'].rotation.x = sw * .5;
+  J.hips.position.y = .9 * u.s - Math.abs(Math.sin(ph)) * .025 * u.s * amt;
+}
+function poseCrawl(u, ph, amt=1){   // on all fours, facing +z; the whole group is flipped for the ceiling
+  const J = u.J, s = u.s;
+  J.hips.position.y = .44 * s;
+  J.spine.rotation.set(Math.PI/2 - .08, 0, Math.sin(ph) * .08);
+  J.neck.rotation.set(-.6, 0, 0);
+  [-1,1].forEach(d => {
+    const q = Math.sin(ph + (d > 0 ? 0 : Math.PI)) * amt;
+    J['sh'+d].rotation.set(-Math.PI/2 + .55 + q * .45, 0, d * .85);
+    J['el'+d].rotation.set(-1.25 - Math.max(0, q) * .5, 0, -d * .4);
+    J['hn'+d].rotation.set(-.6, 0, 0);
+    J['hp'+d].rotation.set(-.15 - q * .35, 0, d * .25);
+    J['kn'+d].rotation.set(Math.PI/2 + .25 + Math.max(0, -q) * .4, 0, 0);
+  });
+}
+function poseLunge(u, t){
+  const J = u.J;
+  J.hips.position.y = .9 * u.s; J.spine.rotation.set(-.25, 0, (Math.random()-.5) * .2); J.neck.rotation.set(-.2, 0, 0);
+  [-1,1].forEach(d => { J['sh'+d].rotation.set(-1.45 + (Math.random()-.5)*.3, 0, d * .25); J['el'+d].rotation.set(-.2, 0, 0); J['hn'+d].rotation.set(-.3, 0, 0); J['hp'+d].rotation.set(0,0,0); J['kn'+d].rotation.set(0,0,0); });
+  J.head.rotation.set((Math.random()-.5)*.6, (Math.random()-.5)*.6, (Math.random()-.5)*.8);
+  if(J.mouth) J.mouth.scale.y = 2.4;
+}
 
-/* ================= guard room: front window, two side doorways, stove behind ================= */
+
+/* ================= guard room: window + desk north, doors west and east, stove and clock south ================= */
 const office = (() => {
   const s = new THREE.Scene(); s.background = new THREE.Color(0x000000); s.fog = new THREE.Fog(0x000000, 4.5, 15);
   const W = 3, Z0 = -2.2, Z1 = 2.6, H = 3, DZ0 = -.35, DZ1 = 1.05, DH = 2.35, CZ = (DZ0+DZ1)/2;
@@ -348,8 +581,10 @@ const office = (() => {
   const floorM = M(0xffffff, {map:rep(TEX.floor, 3.5, 3), roughness:.7});
   plane(s, W*2, Z1-Z0, floorM, 0, 0, (Z0+Z1)/2, 0, -Math.PI/2);
   plane(s, W*2, Z1-Z0, M(0x7c7a72, {map:rep(TEX.ceil, 3, 2.5)}), 0, H, (Z0+Z1)/2, 0, Math.PI/2);
+  // ceiling vent the inspector crawls out of
+  box(s, .7, .03, .45, M(0x1a1a1a, {metalness:.5}), 0, H-.02, .3); for(let i=0;i<6;i++) box(s, .66, .02, .02, M(0x050505), 0, H-.04, .12+i*.07);
   const wm = (len) => M(0xffffff, {map:rep(TEX.wall, len/2.6, 1)});
-  // front wall with a frosted window into the stage corridor
+  // north wall with a frosted window onto the old stage
   const WX = .95, WY0 = 1.05, WY1 = 2.25;
   const shp = new THREE.Shape([[-W,0],[W,0],[W,H],[-W,H]].map(q => new THREE.Vector2(q[0], q[1])));
   shp.holes.push(new THREE.Path([[-WX,WY0],[-WX,WY1],[WX,WY1],[WX,WY0]].map(q => new THREE.Vector2(q[0], q[1]))));
@@ -363,21 +598,49 @@ const office = (() => {
     for(let i=0;i<150;i++){ const e = sr(); const ex = Math.pow(sr(), 2.5), ey = Math.pow(sr(), 2.5); const x = sr()<.5 ? ex*w*.28 : w - ex*w*.28, y = sr()<.5 ? ey*h*.3 : h - ey*h*.3, r = 3+sr()*14;
       const gr = g.createRadialGradient(x,y,0,x,y,r); gr.addColorStop(0,`rgba(225,238,255,${.12+e*.3})`); gr.addColorStop(1,'rgba(225,238,255,0)'); g.fillStyle = gr; g.fillRect(x-r,y-r,r*2,r*2); }
     g.strokeStyle = 'rgba(230,240,255,.25)'; for(let i=0;i<40;i++){ let x = sr()<.5 ? sr()*w*.25 : w - sr()*w*.25, y = sr()*h; g.beginPath(); g.moveTo(x,y); for(let k=0;k<4;k++){ x += sr()*24-12; y += sr()*24-12; g.lineTo(x,y); } g.stroke(); } });
-  plane(s, 2*WX, WY1-WY0, new THREE.MeshStandardMaterial({map:frost, transparent:true, opacity:.6, roughness:.3, depthWrite:false, color:0xdce8f4}), 0, (WY0+WY1)/2, Z0+.01);
-  // stage corridor beyond the window
+  const glass = plane(s, 2*WX, WY1-WY0, new THREE.MeshStandardMaterial({map:frost, transparent:true, opacity:.6, roughness:.3, depthWrite:false, color:0xdce8f4}), 0, (WY0+WY1)/2, Z0+.01);
+  // nails hammered into the wall around the frame, red thread wound across between them
+  const NZ = Z0 + .15, nailP = [[-.55, WY1+.17], [.4, WY1+.17], [WX+.17, WY1-.15], [WX+.17, WY0+.3], [.55, WY0-.17], [-.25, WY0-.17], [-WX-.17, WY0+.2], [-WX-.17, WY1-.3]].map(q => new THREE.Vector3(q[0], q[1], NZ));
+  const nails = nailP.map(p => { const n = cyl(s, .009, .009, .16, M(0xb8b8b4, {metalness:.6, roughness:.35, emissive:0x303030}), p.x, p.y, Z0 + .08, 6); n.rotation.x = Math.PI/2;
+    const hd = new THREE.Mesh(new THREE.CylinderGeometry(.024, .024, .01, 10), n.material); hd.position.y = .08; n.add(hd); n.visible = false; return n; });
+  const threadM = new THREE.MeshStandardMaterial({color:0xc0101a, emissive:0x700008, emissiveIntensity:.7, roughness:.6, transparent:true});
+  const thread = [];
+  [[0,4],[1,6],[7,3],[2,5],[7,2],[6,4],[0,3],[1,5]].forEach(([a,b]) => { const A = nailP[a], B = nailP[b], L = A.distanceTo(B);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, L, 5), threadM); m.position.copy(A).add(B).multiplyScalar(.5); m.position.y -= .02;
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), B.clone().sub(A).normalize()); m.visible = false; s.add(m); thread.push(m); });
+  // the old stage beyond the window, cold moonlight from a hole in the roof
   const FL = 10, fz = Z0 - FL/2;
   plane(s, 2.6, FL, M(0xffffff, {map:rep(TEX.floor, 1.6, 6)}), 0, 0, fz, 0, -Math.PI/2);
   plane(s, 2.6, FL, M(0x5a5850), 0, 2.9, fz, 0, Math.PI/2);
   plane(s, FL, 2.9, wm(FL), -1.3, 1.45, fz, Math.PI/2); plane(s, FL, 2.9, wm(FL), 1.3, 1.45, fz, -Math.PI/2);
   const curt = MAT.soot(0x4a1014); for(let i=0;i<6;i++) box(s, .42, 2.9, .1, curt, -1.05+i*.42, 1.45, Z0-FL+.1+(i%2)*.05);
-  // side doorways and their corridors
+  const moon = new THREE.PointLight(0x7090c0, 2.2, 7, 1.4); moon.position.set(.3, 2.7, Z0 - 2.2); s.add(moon);
+  // doors, west and east, half glass, a gap under them; corridors behind
+  const doors = {};
   [-1,1].forEach(sd => {
-    const x = sd*W, ry = -sd*Math.PI/2;
+    const x = sd*W, ry = -sd*Math.PI/2, side = sd < 0 ? 'L' : 'R';
     plane(s, DZ0-Z0, H, wm(DZ0-Z0), x, H/2, (Z0+DZ0)/2, ry);
     plane(s, Z1-DZ1, H, wm(Z1-DZ1), x, H/2, (DZ1+Z1)/2, ry);
     plane(s, DZ1-DZ0, H-DH, wm(1.4), x, DH+(H-DH)/2, CZ, ry);
     const fm = M(0x2a2c2e, {metalness:.6, roughness:.5});
     box(s, .16, DH, .1, fm, x, DH/2, DZ0); box(s, .16, DH, .1, fm, x, DH/2, DZ1); box(s, .16, .12, DZ1-DZ0+.1, fm, x, DH, CZ);
+    const hinge = new THREE.Group(); hinge.position.set(x, 0, DZ0 + .03); s.add(hinge);
+    const dm = MAT.soot(0x4a3a2a), DW = DZ1 - DZ0 - .06;
+    box(hinge, .05, .87, DW, dm, 0, .13 + .435, DW/2);
+    box(hinge, .05, .18, DW, dm, 0, DH - .12, DW/2);
+    box(hinge, .05, 1.15, .17, dm, 0, 1.575, .085); box(hinge, .05, 1.15, .17, dm, 0, 1.575, DW - .085);
+    const dg = new THREE.Mesh(new THREE.PlaneGeometry(DW - .34, 1.15), new THREE.MeshStandardMaterial({map:frost, color:0xb8c8d8, transparent:true, opacity:.16, roughness:.2, depthWrite:false, side:THREE.DoubleSide}));
+    dg.rotation.y = Math.PI/2; dg.position.set(0, 1.575, DW/2); hinge.add(dg);
+    box(hinge, .05, .03, DW - .34, dm, 0, 1.575, DW/2);
+    const brass = M(0xa08040, {metalness:.8, roughness:.35});
+    box(hinge, .16, .04, .03, brass, 0, 1.02, DW - .12);
+    const lock = box(hinge, .04, .14, .09, brass, -sd*.045, 1.15, DW - .12);
+    const key = new THREE.Group(); key.position.set(-sd*.08, 1.15, DW - .12); hinge.add(key);
+    const kb = new THREE.Mesh(new THREE.TorusGeometry(.022, .006, 6, 12), brass); kb.rotation.y = Math.PI/2; kb.position.x = -sd*.05; key.add(kb);
+    const ks = cyl(key, .005, .005, .07, brass, 0, 0, 0, 6); ks.rotation.z = Math.PI/2; key.visible = false;
+    const salt = box(s, .12, .012, DZ1 - DZ0 - .1, M(0xf2f0ea, {roughness:1, emissive:0x404040}), sd*(W - .12), .006, CZ); salt.visible = false;
+    doors[side] = {hinge, key, salt, sd};
+    // corridor
     const hx = x + sd*3.6, hl = 7.2;
     plane(s, hl, DZ1-DZ0, M(0xffffff, {map:rep(TEX.floor, 4, 1)}), hx, 0, CZ, 0, -Math.PI/2);
     plane(s, hl, DZ1-DZ0, M(0x5a5850), hx, DH+.05, CZ, 0, Math.PI/2);
@@ -387,40 +650,81 @@ const office = (() => {
     plane(s, .5, .4, M(0xffffff, {map:drawingTex(sd<0?'ДОРЖ':'ЗУЛАА', sd<0)}), x+sd*4.2, 1.4, DZ1-.01, Math.PI);
     decal(s, 1.2, x+sd*2.6, CZ);
   });
-  // desk under the window: dead monitor, radio, papers
+  // desk under the window: dead monitor, radio, a letter
   const wood = MAT.soot(0x4a3524);
   box(s, 2.6, .08, .8, wood, 0, .78, -1.7); box(s, 2.5, .72, .06, wood, 0, .38, -2.06);
   box(s, .06, .74, .75, wood, -1.25, .38, -1.7); box(s, .06, .74, .75, wood, 1.25, .38, -1.7);
   box(s, .5, .42, .44, M(0x8a8476, {map:TEX.soot}), -1.75, 1.03, -1.75);
   plane(s, .4, .3, M(0x050605, {roughness:.2, metalness:.3}), -1.75, 1.04, -1.525);
-  const radio = new THREE.Group(); radio.position.set(.55, .82, -1.62); radio.rotation.y = -.25; s.add(radio);
+  const radio = new THREE.Group(); radio.position.set(.75, .82, -1.62); radio.rotation.y = -.25; s.add(radio);
   box(radio, .36, .2, .12, M(0x3a2618, {map:TEX.soot}), 0, .1, 0); box(radio, .14, .1, .01, M(0x8a7a60), -.07, .11, .061);
   const dial = new THREE.Mesh(new THREE.CircleGeometry(.035, 16), new THREE.MeshBasicMaterial({color:0x000000})); dial.position.set(.1, .11, .062); radio.add(dial);
   cyl(radio, .004, .004, .35, M(0x888888, {metalness:.8}), .14, .37, 0, 6);
-  for(let i=0;i<6;i++){ const q = box(s, .26, .005, .34, M(0xd8d2c0), -.4+sr()*.5, .825+i*.004, -1.65-sr()*.15, sr()*1.2); q.castShadow = false; }
-  // candles stub, cups
-  cyl(s, .025, .025, .08, M(0xd8d0b8), -.9, .86, -1.55, 10); cyl(s, .04, .035, .09, M(0x6a1a14), 1.05, .865, -1.6, 12);
-  // posters
+  for(let i=0;i<5;i++){ const q = box(s, .26, .005, .34, M(0xd8d2c0), -.75+sr()*.4, .825+i*.004, -1.75-sr()*.12, sr()*1.2); q.castShadow = false; }
+  const letter = plane(s, .22, .3, new THREE.MeshStandardMaterial({color:0xe8dcc0, emissive:0x605030, emissiveIntensity:.35, roughness:.9}), .05, .828, -1.5, 0, -Math.PI/2);
+  letter.rotation.z = .25;
+  const hammer = new THREE.Group(); hammer.position.set(-.45, .83, -1.45); hammer.rotation.y = .6; s.add(hammer);
+  box(hammer, .03, .03, .28, M(0x5a3a20), 0, 0, 0); box(hammer, .1, .04, .04, M(0x444444, {metalness:.8}), 0, 0, .14);
+  const spool = cyl(s, .03, .03, .05, M(0xb0101a), -.2, .855, -1.4, 10);
+  cyl(s, .025, .025, .08, M(0xd8d0b8), -1.0, .86, -1.55, 10); cyl(s, .04, .035, .09, M(0x6a1a14), 1.05, .865, -1.6, 12);
+  // a salt sack, a bell and a mirror at the edge of the desk
+  cyl(s, .09, .11, .2, M(0xb8ae98, {roughness:1}), 1.15, .92, -1.4, 10);
   plane(s, .9, .56, M(0xffffff, {map:posterTex(['ШИНЭ ЖИЛ','1988 · НАРЛАГ ПАРК'], '#7a1414', '#f0d890', true)}), -2.05, 2.05, Z0+.01);
-  plane(s, .8, .5, M(0xffffff, {map:posterTex(['ЧИМЭЭГҮЙ','БАЙ!'], '#e8e0c8', '#202020', false)}), 2.05, 2.05, Z0+.01);
+  plane(s, .62, .86, M(0xffffff, {map:noticeTex('АЖЛЫН ДҮРЭМ', ['1. Манаач 20:00-оос 08:00 цагт','   ажиллана.','2. Цагийн бүртгэлд гарын үсэг зурна.','3. Хашаа, хаалгыг цаг тутам шалгана.','4. Ажлын байранд архи согтууруулах','   ундаа хэрэглэхийг хориглоно.','5. Гадны хүн оруулахгүй.','6. Галын аюулгүй байдлыг сахина.','','Захирал: Лхагва ______'])}), 2.1, 1.85, Z0+.01);
+  plane(s, .5, .34, M(0xffffff, {map:signTex(['ТАМХИ ТАТАХЫГ','ХОРИГЛОНО'], '#e8e4d8', '#b01818')}), -2.3, 1.75, Z1-.01, Math.PI);
+  plane(s, .46, .3, M(0xffffff, {map:signTex(['ГАЛ УНТРААГУУР','→'], '#b01818', '#f0e8d8')}), 2.95, 1.7, 1.75, -Math.PI/2);
+  plane(s, .44, .3, M(0xffffff, {map:signTex(['ГАРАХ','ХААЛГА'], '#1a6a2a', '#f0f0e0')}), -2.95, 2.55, CZ, Math.PI/2);
   ['НОМИН','ЦЭЦЭГ','САРНАЙ','ТЭМҮҮЖИН'].forEach((n,i) => { const q = plane(s, .38, .3, M(0xffffff, {map:drawingTex(n, i===2)}), -.72+i*.48, 2.62, Z0+.012); q.rotation.z = (sr()-.5)*.2; });
   // the stove behind you
   const iron = M(0x1c1a18, {metalness:.7, roughness:.55, map:TEX.metal});
-  const SZ = 2.2;
-  box(s, .9, .85, .62, iron, 0, .55, SZ); box(s, .96, .05, .68, iron, 0, .99, SZ);
-  [[-.38,-.24],[.38,-.24],[-.38,.24],[.38,.24]].forEach(([a,b]) => box(s, .06, .14, .06, iron, a, .07, SZ+b));
-  cyl(s, .09, .09, 1.95, iron, .25, 2.0, SZ+.1, 12);
-  const glow = new THREE.Mesh(new THREE.PlaneGeometry(.34, .26), new THREE.MeshBasicMaterial({color:0xff6a20})); glow.position.set(0, .55, SZ-.305); glow.rotation.y = Math.PI; s.add(glow);
-  const hinge = new THREE.Group(); hinge.position.set(-.19, .55, SZ-.315); s.add(hinge);
-  const sdoor = box(hinge, .38, .3, .025, iron, .19, 0, 0);
+  const SZ = 0, sg = new THREE.Group(); sg.position.set(2.05, 0, 1.95); sg.rotation.y = .9; s.add(sg);
+  box(sg, .9, .85, .62, iron, 0, .55, SZ); box(sg, .96, .05, .68, iron, 0, .99, SZ);
+  [[-.38,-.24],[.38,-.24],[-.38,.24],[.38,.24]].forEach(([a,b]) => box(sg, .06, .14, .06, iron, a, .07, SZ+b));
+  cyl(sg, .09, .09, 1.95, iron, .25, 2.0, SZ+.1, 12);
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(.34, .26), new THREE.MeshBasicMaterial({color:0xff6a20})); glow.position.set(0, .55, SZ-.305); glow.rotation.y = Math.PI; sg.add(glow);
+  const hinge = new THREE.Group(); hinge.position.set(-.19, .55, SZ-.315); sg.add(hinge);
+  box(hinge, .38, .3, .025, iron, .19, 0, 0);
   for(let i=0;i<4;i++) box(hinge, .26, .012, .03, M(0x0a0a0a), .19, -.09+i*.06, -.01);
-  const bucket = new THREE.Group(); bucket.position.set(.85, 0, 1.95); s.add(bucket);
+  const bucket = new THREE.Group(); bucket.position.set(1.1, 0, 2.25); s.add(bucket);
   cyl(bucket, .17, .14, .34, M(0x3a3a3a, {metalness:.6, roughness:.5}), 0, .17, 0, 14);
   const coalM = M(0x0c0c0c, {roughness:.35, metalness:.2}), coalLumps = [];
   for(let i=0;i<9;i++){ const c = new THREE.Mesh(new THREE.DodecahedronGeometry(.05+sr()*.03), coalM); c.position.set((sr()-.5)*.2, .34+sr()*.04, (sr()-.5)*.2); bucket.add(c); coalLumps.push(c); }
-  plane(s, W*2, H, wm(6), 0, H/2, Z1, Math.PI);
-  decal(s, 1.4, 0, 1.6); decal(s, .9, -2.2, -.8);
-  const stoveL = new THREE.PointLight(0xff7a2a, 0, 9, 2); stoveL.position.set(0, .7, SZ-.55); s.add(stoveL);
+  // south wall: an open doorway (no door) onto the long south corridor
+  const SX = .7, SL = 9, sz = Z1 + SL/2;
+  plane(s, W - SX, H, wm(W - SX), -(W + SX)/2, H/2, Z1, Math.PI); plane(s, W - SX, H, wm(W - SX), (W + SX)/2, H/2, Z1, Math.PI);
+  plane(s, 2*SX, H - DH, wm(1.4), 0, DH + (H - DH)/2, Z1, Math.PI);
+  { const fm = M(0x2a2c2e, {metalness:.6, roughness:.5}); box(s, .1, DH, .16, fm, -SX, DH/2, Z1); box(s, .1, DH, .16, fm, SX, DH/2, Z1); box(s, 2*SX+.1, .12, .16, fm, 0, DH, Z1); }
+  plane(s, 2*SX, SL, M(0xffffff, {map:rep(TEX.floor, 1, 5.5)}), 0, 0, sz, 0, -Math.PI/2);
+  plane(s, 2*SX, SL, M(0x5a5850), 0, DH+.05, sz, 0, Math.PI/2);
+  plane(s, SL, DH, wm(SL), -SX, DH/2, sz, Math.PI/2); plane(s, SL, DH, wm(SL), SX, DH/2, sz, -Math.PI/2);
+  plane(s, 2*SX, DH, M(0x1a1612), 0, DH/2, Z1 + SL, Math.PI);
+  plane(s, .5, .4, M(0xffffff, {map:drawingTex('ЦЭЦЭГ', true)}), -SX+.01, 1.45, Z1 + 2.4, Math.PI/2);
+  plane(s, .5, .4, M(0xffffff, {map:drawingTex('ТЭМҮҮЖИН', false)}), SX-.01, 1.35, Z1 + 5.2, -Math.PI/2);
+  decal(s, 1.1, 0, Z1 + 3.5);
+  decal(s, 1.4, 1.6, 1.5); decal(s, .9, -2.2, -.8);
+  const stoveL = new THREE.PointLight(0xff7a2a, 0, 9, 2); stoveL.position.set(0, .7, -.55); sg.add(stoveL);
+  // the wall clock above the stove: no digits, you have to look
+  const clockT = ctex(256,256,(g,w,h)=>{ g.fillStyle='#d8d0bc'; g.beginPath(); g.arc(128,128,124,0,7); g.fill();
+    g.strokeStyle='#2a241c'; g.lineWidth=8; g.beginPath(); g.arc(128,128,120,0,7); g.stroke();
+    for(let i=0;i<60;i++){ const a=i/60*Math.PI*2, r0=i%5?106:96; g.lineWidth=i%5?2:5; g.beginPath(); g.moveTo(128+Math.sin(a)*r0,128-Math.cos(a)*r0); g.lineTo(128+Math.sin(a)*114,128-Math.cos(a)*114); g.stroke(); }
+    g.fillStyle='#1a160f'; g.font='bold 30px Georgia,serif'; g.textAlign='center'; g.textBaseline='middle';
+    for(let i=1;i<=12;i++){ const a=i/12*Math.PI*2; g.fillText(String(i), 128+Math.sin(a)*78, 128-Math.cos(a)*78); }
+    grime(g,w,h,24,.35); });
+  const clock = new THREE.Group(); clock.position.set(1.45, 2.0, Z1 - .03); clock.rotation.y = Math.PI; s.add(clock);
+  const cf = new THREE.Mesh(new THREE.CircleGeometry(.26, 40), new THREE.MeshStandardMaterial({map:clockT, roughness:.6, emissive:0xffffff, emissiveMap:clockT, emissiveIntensity:.07})); clock.add(cf);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(.265, .02, 8, 40), M(0x2a2018, {metalness:.4})); clock.add(rim);
+  const handM = new THREE.MeshBasicMaterial({color:0x0a0806});
+  const hH = new THREE.Group(), hM = new THREE.Group(); hH.position.z = .01; hM.position.z = .015; clock.add(hH); clock.add(hM);
+  const hh = new THREE.Mesh(new THREE.BoxGeometry(.022, .13, .004), handM); hh.position.y = .055; hH.add(hh);
+  const mh = new THREE.Mesh(new THREE.BoxGeometry(.012, .2, .004), handM); mh.position.y = .09; hM.add(mh);
+  // the ball, a candy, the Albin lights
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(.1, 18, 14), M(0xffffff, {map:TEX.ball, roughness:.6, emissive:0x301010, emissiveIntensity:.4})); ball.visible = false; s.add(ball);
+  const candy = new THREE.Group(); candy.visible = false; s.add(candy);
+  const cw = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), M(0xe0302a, {emissive:0x501010})); cw.scale.x = 1.6; candy.add(cw);
+  [-1,1].forEach(d => { const tw = new THREE.Mesh(new THREE.ConeGeometry(.025, .04, 6), M(0xf0e060)); tw.rotation.z = d*Math.PI/2; tw.position.x = d*.07; candy.add(tw); });
+  const orbs = [];
+  for(let i=0;i<5;i++){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:TEX.glow, color:i%2?0xa8e0ff:0xd0f0ff, transparent:true, blending:THREE.AdditiveBlending, depthWrite:false})); sp.scale.setScalar(.22); sp.visible = false; s.add(sp); orbs.push(sp); }
+  const orbL = new THREE.PointLight(0x8fd0ff, 0, 7, 1.6); s.add(orbL);
   // you
   const camera = new THREE.PerspectiveCamera(60, 1, .05, 30); camera.position.set(0, 1.45, CZ); camera.rotation.order = 'YXZ'; s.add(camera);
   const matchL = new THREE.PointLight(0xffa040, 0, 14, 1.15); matchL.position.set(.22, -.15, -.4); camera.add(matchL);
@@ -431,14 +735,16 @@ const office = (() => {
   flame.visible = false;
   // where the ghosts stand at each stage (1 = far, 4 = right at you)
   const GP = {
-    dol:st => [-[0, 9.6, 7.6, 5.4, 3.55][st], CZ, Math.PI/2],
-    lha:st => [ [0, 9.6, 7.6, 5.4, 3.55][st], CZ, -Math.PI/2],
-    ovg:st => [0, Z0 - [0, 9.2, 7, 4.6, .55][st], 0],
+    dol:st => [-[0, 9.6, 7.6, 5.6, 3.45][st], CZ, Math.PI/2],
+    lha:st => [ [0, 9.6, 7.6, 5.6, 3.45][st], CZ, -Math.PI/2],
+    ovg:st => [-.35, Z0 - [0, 9.2, 7, 4.6, .55][st], 0],
+    oro:st => [.45, Z0 - [0, 8.6, 6.3, 3.9, .42][st], 0],
     ee:()  => [0, CZ + 1.05, Math.PI],
+    alb:()  => [1.3, 1.45, 0],   // right behind you, between the stove and the west wall
   };
-  return {scene:s, camera, stoveL, glow, sdoor:hinge, matchL, flame, fl, GP, coalLumps, CZ, Z0};
+  const KIDP = [[-4.7, CZ], [4.7, CZ], [0, Z1 + 3.4]];   // children never come in: they wait in the corridors
+  return {scene:s, camera, stoveL, glow, sdoor:hinge, matchL, flame, fl, GP, coalLumps, CZ, Z0, Z1, W, H, doors, nails, thread, threadM, glass, letter, hammer, spool, hH, hM, ball, candy, orbs, orbL, KIDP, moon};
 })();
-const KIDS = [mkKid(true), mkKid(false), mkKid(false)];
 
 /* ================= audio (procedural) ================= */
 let AC = null, master = null;
@@ -457,7 +763,7 @@ function startLoops(){
   loop('wind', g => { const n = AC.createBufferSource(); n.buffer = nbuf(3); n.loop = true; const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 1.4;
     const lfo = AC.createOscillator(); lfo.frequency.value = .09; const lg = AC.createGain(); lg.gain.value = 260; lfo.connect(lg); lg.connect(f.frequency); lfo.start(); n.connect(f); f.connect(g); n.start(); });
   loop('amb', g => { [41, 41.7, 83.1].forEach(f => { const o = AC.createOscillator(); o.frequency.value = f; o.connect(g); o.start(); }); noiseSrc(g, 'bandpass', 180, .5); });
-  loop('fire', g => noiseSrc(g, 'lowpass', 380, .8));
+  loop('fire', g => { const s = AC.createBufferSource(); s.buffer = SYN.fire(); s.loop = true; s.connect(g); s.start(); });
   loop('stat', g => noiseSrc(g, 'highpass', 1200, .5));
   loop('cry', g => { const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 950; f.Q.value = 5; const am = AC.createGain(); am.gain.value = .5; f.connect(am); am.connect(g);
     [311, 466].forEach((fr, i) => { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fr; const v = AC.createOscillator(); v.frequency.value = 5.5 + i; const vg = AC.createGain(); vg.gain.value = 14; v.connect(vg); vg.connect(o.frequency); v.start(); o.connect(f); o.start(); });
@@ -515,49 +821,226 @@ const SFX = {
   musicBox(t0){ const m = [784,659,523,659,784,784,784,0,698,587,494,587,698,698,698,0,659,784,880,784,659,523,587,523]; m.forEach((f,i) => { if(f) tone({f, dur:.6, vol:.13, at:t0+i*.32, p:-.7}); }); return m.length*.32; },
 };
 
+/* ---- sample-level synthesis: match, fire, doors, glass, voices ---- */
+const BUF = {};
+function mkBuf(name, dur, fn){
+  if(BUF[name]) return BUF[name];
+  const sr = AC.sampleRate, n = Math.floor(dur * sr), b = AC.createBuffer(1, n, sr), d = b.getChannelData(0);
+  fn(d, sr, n);
+  let mx = 0; for(let i=0;i<n;i++) mx = Math.max(mx, Math.abs(d[i])); if(mx > 0) for(let i=0;i<n;i++) d[i] /= mx;
+  return BUF[name] = b;
+}
+const rnd = () => Math.random()*2 - 1;
+const lpK = (fc, sr) => 1 - Math.exp(-2*Math.PI*fc/sr);
+function reson(f, r, sr){ const w = 2*Math.PI*f/sr, c = 2*r*Math.cos(w), r2 = r*r; let y1 = 0, y2 = 0; return x => { const y = x + c*y1 - r2*y2; y2 = y1; y1 = y; return y; }; }
+// formant voice: segments of {dur, f0:[a,b], F:[[freq,bw,amp]...], a:[att,rel], br, vib:[hz,depth], jit}
+function voice(d, sr, segs, o={}){
+  let i0 = 0, ph = 0, nz = 0;
+  const lp = lpK(o.breathLP || 3000, sr);
+  segs.forEach(sg => {
+    const n = Math.floor(sg.dur * sr), att = (sg.a ? sg.a[0] : .02) * sr, rel = (sg.a ? sg.a[1] : .06) * sr;
+    let wts = null, jw = 0;
+    for(let k=0;k<n && i0+k<d.length;k++){
+      const t = k/n, tt = (i0+k)/sr;
+      if(sg.gap){ continue; }
+      jw += (Math.random()-.5) * (sg.jit || 0); jw *= .995;
+      const f0 = (sg.f0[0] + (sg.f0[1]-sg.f0[0])*t) * (1 + (sg.vib ? Math.sin(2*Math.PI*sg.vib[0]*tt)*sg.vib[1] : 0) + jw);
+      ph += 2*Math.PI*f0/sr; if(ph > 1e4) ph -= 2*Math.PI*Math.floor(ph/(2*Math.PI));
+      if(k % 48 === 0){
+        wts = []; const H = Math.min(60, Math.floor(5200 / f0));
+        for(let h=1;h<=H;h++){ const hf = h*f0; let a = 0; sg.F.forEach(F => { const q = (hf - F[0]) / F[1]; a += (F[2] ?? 1) * Math.exp(-q*q); }); wts.push(a / Math.pow(h, o.tilt ?? .35)); }
+      }
+      let v = 0; for(let h=0;h<wts.length;h++) v += wts[h] * Math.sin((h+1)*ph);
+      nz += lp * (rnd() - nz);
+      const env = Math.min(1, k/att) * Math.min(1, (n-k)/rel) * (sg.amp ?? 1);
+      d[i0+k] += env * (v * (1 - (sg.br || 0)) + nz * (sg.br || 0) * 6 * (sg.brAmp ?? 1));
+    }
+    i0 += n;
+  });
+}
+const VA = [[800,110,1],[1200,130,.6],[2600,250,.25]], VI = [[330,80,1],[2300,200,.5],[3000,300,.3]], VE = [[500,90,1],[1900,160,.5],[2600,250,.25]],
+      VO = [[460,80,1],[780,90,.6],[2800,300,.15]], VU = [[330,70,1],[700,90,.4],[2500,300,.1]], VM = [[260,60,1],[2300,500,.06]];
+const SYN = {
+  match: () => mkBuf('match', 1.5, (d, sr, n) => {
+    let lo = 0, hi = 0, g = 0, gt = 0, sw = 0, hp = 0;
+    for(let i=0;i<n;i++){ const t = i/sr, x = rnd();
+      lo += lpK(1400, sr)*(x-lo); hi += lpK(6500, sr)*(x-hi);
+      if(t < .16){ if(i % 90 === 0) gt = .25 + Math.random()*.75; g += .02*(gt-g); d[i] = (hi-lo) * g * Math.min(1, t/.03) * 1.3; }
+      if(t >= .13 && t < .145) d[i] += x * (1 - (t-.13)/.015) * 1.4;
+      if(t >= .13){ const u = t - .13, fc = 300 + 2600 * Math.min(1, u/.12); sw += lpK(fc, sr)*(x-sw); d[i] += sw * Math.min(1, u/.006) * Math.exp(-u/.22) * 1.6; }
+      if(t >= .3){ const u = t - .3; hp += lpK(900, sr)*(x-hp); d[i] += (x-hp) * .09 * Math.exp(-u/.9); if(Math.random() < 40/sr) for(let k=0;k<60 && i+k<n;k++) d[i+k] += rnd() * .5 * Math.exp(-k/9) * Math.exp(-u/.8); }
+    } }),
+  fire: () => mkBuf('fire', 4, (d, sr, n) => {
+    let br = 0, lo = 0, bp = 0, mod = 0;
+    for(let i=0;i<n;i++){ const x = rnd(); br = (br + .02*x) * .996; lo += lpK(160, sr)*(br-lo); bp += lpK(700, sr)*(x-bp);
+      mod += .0002*(rnd()-mod*.1); d[i] += lo * 18 + bp * .25 * (.6 + Math.sin(i/sr*2.3)*.3);
+      if(Math.random() < 22/sr){ const a = .2 + Math.random()*.8, rr = reson(1500 + Math.random()*3000, .93, sr); for(let k=0;k<220 && i+k<n;k++) d[i+k] += rr(k < 6 ? rnd() : 0) * a * .3 * Math.exp(-k/40); }
+      if(Math.random() < 1.6/sr){ const rr = reson(900 + Math.random()*1200, .95, sr); for(let k=0;k<900 && i+k<n;k++) d[i+k] += rr(k < 20 ? rnd() : 0) * .5 * Math.exp(-k/150); }
+    } }),
+  bell: () => mkBuf('bell', 3.2, (d, sr, n) => { const P = [[.5,.35,1.6],[1,.9,2.2],[1.19,.45,1.4],[1.5,.4,1.2],[2,.55,1],[2.51,.3,.7],[3.01,.22,.5],[4.1,.15,.35]], f = 784;
+    for(let i=0;i<n;i++){ const t = i/sr; let v = 0; P.forEach(p => v += p[1] * Math.sin(2*Math.PI*f*p[0]*t + p[0]) * Math.exp(-t/p[2])); d[i] = v * Math.min(1, t/.002); if(t < .01) d[i] += rnd()*.4*(1-t/.01); } }),
+  knock: () => mkBuf('knock', .3, (d, sr, n) => { const r1 = reson(150, .985, sr), r2 = reson(420, .96, sr); let lo = 0;
+    for(let i=0;i<n;i++){ const x = i < 30 ? rnd() : 0; lo += lpK(900, sr)*(x-lo); d[i] = r1(lo) * .5 + r2(lo) * .3; } }),
+  scratch: () => mkBuf('scratch', 1.5, (d, sr, n) => { let lo = 0, hi = 0, g = 0, gt = 0;
+    for(let i=0;i<n;i++){ const t = i/sr, x = rnd(); lo += lpK(1800, sr)*(x-lo); hi += lpK(5200, sr)*(x-hi);
+      const stroke = Math.max(0, Math.sin(t * Math.PI * 2.1)); if(i % 140 === 0) gt = Math.random(); g += .01*(gt-g);
+      d[i] = (hi-lo) * stroke * (.4 + g*.8); } }),
+  creak: () => mkBuf('creak', 1.3, (d, sr, n) => { const rr = reson(620, .97, sr), r2 = reson(1250, .95, sr); let next = 0, per = sr/90;
+    for(let i=0;i<n;i++){ const t = i/sr; let x = 0; if(i >= next){ x = 1; per = sr / (70 + 60*Math.sin(t*2.3) + Math.random()*35); next = i + per; }
+      const e = Math.sin(Math.PI * t / 1.3); d[i] = (rr(x) + r2(x)*.5) * e; } }),
+  rattle: () => mkBuf('rattle', .7, (d, sr, n) => { const r1 = reson(2300, .985, sr), r2 = reson(3400, .98, sr), r3 = reson(180, .97, sr);
+    for(let i=0;i<n;i++){ const x = Math.random() < 30/sr ? 1 : 0; d[i] = r1(x)*.5 + r2(x)*.35 + r3(x)*.8; } }),
+  tap: () => mkBuf('tap', .15, (d, sr, n) => { const r1 = reson(2950, .993, sr), r2 = reson(4700, .99, sr), r3 = reson(1800, .99, sr);
+    for(let i=0;i<n;i++){ const x = i < 8 ? rnd() : 0; d[i] = (r1(x) + r2(x)*.6 + r3(x)*.4) * Math.exp(-i/sr/.05); } }),
+  screech: () => mkBuf('screech', 1.4, (d, sr, n) => { let ph = 0, g = 0;
+    for(let i=0;i<n;i++){ const t = i/sr, f = 2150 + Math.sin(t*31)*90 + Math.sin(t*7)*140; ph += 2*Math.PI*f/sr; if(i % 200 === 0) g = .4 + Math.random()*.6;
+      d[i] = (Math.sin(ph) + Math.sin(ph*2.01)*.3) * g * Math.sin(Math.PI*t/1.4) + rnd()*.05; } }),
+  step: () => mkBuf('step', .25, (d, sr, n) => { const r = reson(95, .98, sr); let lo = 0; for(let i=0;i<n;i++){ const x = i < 200 ? rnd()*(1-i/200) : 0; lo += lpK(500, sr)*(x-lo); d[i] = r(lo)*.4 + lo*2; } }),
+  drag: () => mkBuf('drag', .8, (d, sr, n) => { let lo = 0, lo2 = 0; for(let i=0;i<n;i++){ const t = i/sr, x = rnd(); lo += lpK(700, sr)*(x-lo); lo2 += lpK(160, sr)*(x-lo2); d[i] = (lo - lo2*.5) * Math.sin(Math.PI*t/.8) * (.7 + Math.sin(t*40)*.3); } }),
+  scrape: () => mkBuf('scrape', 1.8, (d, sr, n) => { let lo = 0, hi = 0; const rr = reson(1100, .9, sr);
+    for(let i=0;i<n;i++){ const t = i/sr, x = rnd(); lo += lpK(600, sr)*(x-lo); hi += lpK(3000, sr)*(x-hi);
+      const st = Math.max(0, Math.sin(t*Math.PI*3.3 + Math.sin(t*5))); d[i] = (hi - lo) * st * .8 + rr(Math.random() < 60/sr ? 1 : 0) * .3; } }),
+  bones: () => mkBuf('bones', .6, (d, sr, n) => { const rs = [reson(900, .93, sr), reson(1700, .9, sr), reson(350, .95, sr)];
+    for(let i=0;i<n;i++){ const x = Math.random() < 18/sr ? 1 : 0; d[i] = rs[0](x) + rs[1](x)*.6 + rs[2](x)*.5; } }),
+  salt: () => mkBuf('salt', .7, (d, sr, n) => { let lo = 0; for(let i=0;i<n;i++){ const t = i/sr, x = rnd(); lo += lpK(3500, sr)*(x-lo);
+    d[i] = (x - lo) * .15 * Math.exp(-t/.3); if(Math.random() < 900/sr * Math.exp(-t/.25)) for(let k=0;k<25 && i+k<n;k++) d[i+k] += rnd() * .4 * Math.exp(-k/4); } }),
+  hammer: () => mkBuf('hammer', .45, (d, sr, n) => { const r1 = reson(170, .985, sr), r2 = reson(2600, .997, sr), r3 = reson(3900, .995, sr);
+    for(let i=0;i<n;i++){ const x = i < 40 ? rnd() : 0; d[i] = r1(x)*.6 + (r2(x) + r3(x)*.5) * .25; } }),
+  swish: () => mkBuf('swish', .5, (d, sr, n) => { let s = 0; for(let i=0;i<n;i++){ const t = i/sr; s += lpK(800 + 3000*Math.sin(Math.PI*t/.5), sr)*(rnd()-s); d[i] = s * Math.sin(Math.PI*t/.5); } }),
+  whoosh: () => mkBuf('whoosh', .9, (d, sr, n) => { let s = 0; for(let i=0;i<n;i++){ const t = i/sr; s += lpK(200 + 2500*t, sr)*(rnd()-s); d[i] = s * Math.sin(Math.PI*t/.9) * (1 - t*.5); } }),
+  roll: () => mkBuf('roll', 1.8, (d, sr, n) => { let lo = 0; const r = reson(120, .97, sr);
+    for(let i=0;i<n;i++){ const t = i/sr, x = rnd(); lo += lpK(260, sr)*(x-lo); d[i] = lo * 3 * (1 - t/1.8) * (.7 + Math.sin(t*28)*.3);
+      [0, .35, .6, .78].forEach(b => { if(Math.abs(t - b) < 1/sr) for(let k=0;k<2000 && i+k<n;k++) d[i+k] += r(k < 30 ? rnd() : 0) * .3 * (1 - b); }); } }),
+  tick: () => mkBuf('tick', .05, (d, sr, n) => { const r = reson(3200, .97, sr), r2 = reson(1400, .96, sr); for(let i=0;i<n;i++){ const x = i < 5 ? 1 : 0; d[i] = r(x) + r2(x)*.6; } }),
+  kidLaugh: () => mkBuf('kidLaugh', 1.3, (d, sr) => voice(d, sr, [0,1,2,3,4,5].flatMap(i => [{dur:.11, f0:[560 - i*18, 520 - i*22], F:i%2?VI:VE, a:[.008,.05], br:.35, amp:1 - i*.08}, {dur:.06, gap:1}]), {tilt:.5})),
+  kidLaugh2: () => mkBuf('kidLaugh2', 1.1, (d, sr) => voice(d, sr, [0,1,2,3,4].flatMap(i => [{dur:.09, f0:[640 + (i%2)*40, 600], F:VA, a:[.006,.04], br:.4, amp:1 - i*.1}, {dur:.07, gap:1}]), {tilt:.5})),
+  kidCry: () => mkBuf('kidCry', 2.4, (d, sr) => voice(d, sr, [{dur:.25, f0:[300,300], F:VU, br:.9, brAmp:.4, amp:.4}, {dur:.9, f0:[430, 520], F:VA, vib:[6,.03], br:.25, a:[.06,.15]}, {dur:.2, f0:[300,300], F:VU, br:.9, brAmp:.5, amp:.5},
+    {dur:.18, f0:[470,450], F:VA, br:.3, a:[.02,.05]}, {dur:.14, gap:1}, {dur:.6, f0:[500, 430], F:VA, vib:[6.5,.04], br:.3, a:[.04,.2]}], {tilt:.45})),
+  kidScream: () => mkBuf('kidScream', 1, (d, sr) => voice(d, sr, [{dur:.95, f0:[950, 1100], F:[[1150,260,1],[2300,300,.7],[3500,500,.4]], jit:.004, br:.25, a:[.02,.25], vib:[9,.02]}], {tilt:.25})),
+  kidCurse: () => mkBuf('kidCurse', 1, (d, sr) => voice(d, sr, [{dur:.16, f0:[380,360], F:VU, a:[.01,.03], br:.2}, {dur:.05, gap:1}, {dur:.14, f0:[400,370], F:VU, br:.45, a:[.01,.03]}, {dur:.24, f0:[420,330], F:VA, br:.2, a:[.01,.08]}, {dur:.08, gap:1}, {dur:.2, f0:[440,360], F:VE, br:.3, a:[.01,.06]}], {tilt:.4})),
+  hum: () => mkBuf('hum', 6.2, (d, sr) => voice(d, sr, [220,262,294,330,294,262,247,220,196].map((f, i) => ({dur:i===8 ? 1 : .65, f0:[f, f], F:VM, vib:[5,.012], a:[.08,.12], br:.08})), {tilt:.9})),
+  sob: () => mkBuf('sob', 2.6, (d, sr) => voice(d, sr, [{dur:.3, f0:[280,280], F:VU, br:.9, brAmp:.4, amp:.4}, {dur:.6, f0:[340,300], F:VA, vib:[7,.04], br:.3, a:[.03,.2]}, {dur:.25, f0:[260,260], F:VU, br:.9, brAmp:.5, amp:.45}, {dur:.5, f0:[330,290], F:VO, vib:[6,.05], br:.35, a:[.03,.2]}, {dur:.2, gap:1}, {dur:.7, f0:[300,240], F:VA, vib:[5,.05], br:.35, a:[.05,.4]}], {tilt:.5})),
+  mani: () => mkBuf('mani', 3.2, (d, sr) => { voice(d, sr, [[VO,.5],[VM,.18],[VA,.45],[VI,.45],[VA,.5],[VE,.5],[VU,.62]].map(([F, du]) => ({dur:du, f0:[98, 97], F, vib:[4,.005], a:[.06,.08], br:.05})), {tilt:.5});
+    const tmp = new Float32Array(d.length); voice(tmp, sr, [{dur:3.2, f0:[49,49], F:[[250,120,1],[600,200,.3]], a:[.2,.3]}], {tilt:.6}); for(let i=0;i<d.length;i++) d[i] += tmp[i]*.25; }),
+  tiiScream: () => mkBuf('tiiScream', 1.2, (d, sr) => voice(d, sr, [{dur:1.15, f0:[240, 150], F:[[700,220,1],[1250,260,.7],[2700,400,.5]], jit:.02, br:.55, a:[.01,.3]}], {tilt:.2})),
+  oldLaugh: () => mkBuf('oldLaugh', 1.4, (d, sr) => voice(d, sr, [0,1,2].flatMap(i => [{dur:.28, f0:[118 - i*6, 100 - i*6], F:VO, a:[.02,.1], br:.25}, {dur:.15, gap:1}]), {tilt:.4})),
+  mutter: () => mkBuf('mutter', 1.6, (d, sr) => voice(d, sr, [[VU,.2],[VE,.18],[VU,.25],[VA,.3],[VI,.2],[VU,.35]].map(([F, du], i) => ({dur:du, f0:[200 - i*5, 185 - i*5], F, jit:.01, br:.3, a:[.02,.05]})), {tilt:.45})),
+  shriek: () => mkBuf('shriek', 1, (d, sr) => voice(d, sr, [{dur:.95, f0:[620, 380], F:[[900,200,1],[1600,250,.6],[3000,400,.4]], jit:.01, br:.35, a:[.01,.3]}], {tilt:.25})),
+};
+function play(name, {vol=.5, p=0, rate=1, at=0, loop=false}={}){
+  if(!AC) return null;
+  const src = AC.createBufferSource(); src.buffer = SYN[name](); src.playbackRate.value = rate; src.loop = loop;
+  const g = AC.createGain(); g.gain.value = vol; src.connect(g);
+  const pn = pan(p); if(pn){ g.connect(pn); pn.connect(master); } else g.connect(master);
+  src.start(AC.currentTime + at); return {src, g, pn};
+}
+// warm up the heavier buffers right after the first tap so the first scream doesn't stutter
+function warmBuffers(){ const names = Object.keys(SYN); let i = 0; const step = () => { if(i < names.length){ try{ SYN[names[i++]](); }catch(e){} setTimeout(step, 30); } }; step(); }
+Object.assign(SFX, {
+  strike(){ play('match', {vol:.8, rate:.95 + Math.random()*.1}); },
+  fizz(){ play('match', {vol:.5, rate:1.2}); },
+  knockSeq(p, hard){ for(let i=0;i<3;i++) play('knock', {vol:hard ? .9 : .6, p, at:i*.26 + Math.random()*.03, rate:.9 + Math.random()*.15}); },
+  bangSeq(p){ for(let i=0;i<4;i++){ play('knock', {vol:1, p, at:i*.32, rate:.6}); burst({f:120, q:1, dur:.25, vol:.7, at:i*.32, type:'lowpass', p}); } },
+  scratchP(p, v=.5){ play('scratch', {vol:v, p, rate:.9 + Math.random()*.2}); },
+  creak(p, v=.5){ play('creak', {vol:v, p, rate:.85 + Math.random()*.3}); },
+  rattle(p, v=.6){ play('rattle', {vol:v, p}); },
+  taps(p, v=.45){ for(let i=0;i<4;i++) play('tap', {vol:v * (.7 + Math.random()*.3), p, at:i*.17 + (i===3 ? .1 : 0), rate:.9 + Math.random()*.2}); },
+  screech(p, v=.25){ play('screech', {vol:v, p}); },
+  stepsP(p, v=.4, drag=false){ for(let i=0;i<4;i++){ play('step', {vol:v, p, at:i*.55}); if(drag) play('drag', {vol:v*.6, p, at:i*.55 + .12}); } },
+  kidRun(p, v=.3){ for(let i=0;i<9;i++) play('step', {vol:v, p:p*(1 - i/12), at:i*.14, rate:1.8}); },
+  scrape(p, v=.5){ play('scrape', {vol:v, p}); },
+  bones(p, v=.5){ play('bones', {vol:v, p}); },
+  salt(p){ play('salt', {vol:.7, p}); },
+  hammer(){ play('hammer', {vol:.8}); },
+  swish(){ play('swish', {vol:.4}); },
+  whoosh(p=0){ play('whoosh', {vol:.6, p}); },
+  roll(p){ play('roll', {vol:.55, p}); },
+  bell(){ play('bell', {vol:.6}); },
+  mirror(){ tone({f:2093, dur:1.6, vol:.08}); tone({f:2637, dur:1.4, vol:.06, at:.05}); tone({f:3136, dur:1.2, vol:.05, at:.1}); burst({f:6000, q:2, dur:.4, vol:.08}); },
+  kidLaugh(p, v=.35){ play(Math.random() < .5 ? 'kidLaugh' : 'kidLaugh2', {vol:v, p, rate:.92 + Math.random()*.16}); },
+  kidCry(p, v=.3){ play('kidCry', {vol:v, p, rate:.95 + Math.random()*.1}); },
+  kidScream(p, v=.55){ play('kidScream', {vol:v, p}); },
+  kidCurse(p, v=.35){ play('kidCurse', {vol:v, p, rate:.95 + Math.random()*.1}); },
+  hum(p, v=.22){ play('hum', {vol:v, p}); },
+  sob(p, v=.4){ play('sob', {vol:v, p}); },
+  tiiScream(p, v=.7){ play('tiiScream', {vol:v, p}); },
+  oldLaugh(p, v=.45){ play('oldLaugh', {vol:v, p}); },
+  mutter(p, v=.4){ play('mutter', {vol:v, p}); },
+  shriek(p, v=.6){ play('shriek', {vol:v, p}); },
+  tick(v){ play('tick', {vol:v, p:0}); },
+});
+
+
 /* ================= game state ================= */
 const AI = {   // 0-20 aggression per night; +1 each at 2, 3 and 4 AM
-  1:{dol:3, lha:2, ovg:0, ee:0}, 2:{dol:5, lha:4, ovg:2, ee:3}, 3:{dol:6, lha:6, ovg:4, ee:5},
-  4:{dol:8, lha:8, ovg:7, ee:7}, 5:{dol:11, lha:11, ovg:10, ee:10},
+  1:{dol:4, lha:3, ovg:0, ee:0, alb:0, oro:0, tii:0},
+  2:{dol:5, lha:5, ovg:0, ee:3, alb:5, oro:0, tii:0},
+  3:{dol:6, lha:6, ovg:3, ee:4, alb:6, oro:5, tii:0},
+  4:{dol:7, lha:7, ovg:5, ee:6, alb:7, oro:7, tii:6},
+  5:{dol:10, lha:10, ovg:8, ee:8, alb:9, oro:9, tii:9},
 };
 const COLD = {1:1, 2:1.1, 3:1.2, 4:1.3, 5:1.42};
-const COAL = {1:7, 2:7, 3:8, 4:8, 5:9}, MATCH = {1:18, 2:18, 3:20, 4:20, 5:21};
-const DIRS = {F:0, L:Math.PI/2, R:-Math.PI/2, B:Math.PI};
-const FACEN = {F:'ЦОНХ', L:'ЗҮҮН ХОНГИЛ', R:'БАРУУН ХОНГИЛ', B:'ЗУУХ'};
-const SIDE = {dol:'L', lha:'R', ovg:'F', ee:'B'};
-const WHISPER = {dol:'«...эмээ зүүн хонгилд ирж байна...»', lha:'«...захирал баруун талд... мөнгөө хайж байна...»', ovg:'«...цонх... бүү гэрэлтүүл...»', ee:'«...бүү эргэ... ээж ирлээ...»'};
+const COAL = {1:7, 2:7, 3:8, 4:8, 5:9}, MATCH = {1:16, 2:16, 3:18, 4:18, 5:20};
+const SALT = {1:3, 2:4, 3:4, 4:8, 5:9}, CANDY = {1:0, 2:2, 3:3, 4:3, 5:3}, MIRROR = {1:0, 2:0, 3:2, 4:3, 5:3};
+const DIRS = {F:0, L:Math.PI/2, S:Math.PI, R:-Math.PI/2, B:-2.25};   // B: the stove in the south-east corner
+const FACEN = {F:'ЦОНХ', L:'ЗҮҮН ХААЛГА', S:'УРД КОРИДОР', R:'БАРУУН ХААЛГА', B:'ЗУУХ · ЦАГ'};
+const SIDE = {dol:'L', lha:'R', ovg:'F', oro:'F', ee:'B'};
 let G = null;
 const angDiff = (a, b) => { let d = a - b; while(d > Math.PI) d -= 2*Math.PI; while(d < -Math.PI) d += 2*Math.PI; return d; };
 function facing(dir, tol=.62){ return !!G && Math.abs(angDiff(G.yaw, DIRS[dir])) < tol; }
-function facingDir(){ return ['F','L','B','R'].find(d => facing(d, Math.PI/4 + .01)) || 'F'; }
+function facingDir(){ return ['F','L','S','B','R'].reduce((a, k) => Math.abs(angDiff(G.yaw, DIRS[k])) < Math.abs(angDiff(G.yaw, DIRS[a])) ? k : a, 'F'); }
 function panFor(dir){ return G ? -Math.sin(angDiff(DIRS[dir], G.yaw)) * .9 : 0; }
+function panAt(x, z){ const cam = office.camera.position; return G ? -Math.sin(angDiff(Math.atan2(-(x - cam.x), -(z - cam.z)), G.yaw)) * .9 : 0; }
+function yawTo(x, z){ const cam = office.camera.position; return Math.atan2(-(x - cam.x), -(z - cam.z)); }
+function inView(x, z, tol=.55){ return !!G && Math.abs(angDiff(G.yaw, yawTo(x, z))) < tol; }
+function dirVec(dir){ const y = DIRS[dir]; return new THREE.Vector3(-Math.sin(y), 0, -Math.cos(y)); }
 
-function place(name, where){ const m = CH[name]; if(m.parent) m.parent.remove(m); }
-function setGhost(k){
-  const m = CH[k]; if(m.parent) m.parent.remove(m);
-  const st = k === 'ee' ? (G.ee.on ? 1 : 0) : G[k].stage; if(!st) return;
-  const p = office.GP[k](st); office.scene.add(m); m.position.set(p[0], 0, p[1]); m.rotation.set(0, p[2], 0); m.userData.look = 0;
+// ghosts: snap into place, walk toward / away from you, vanish, or back away and fade
+function hideMesh(m){ if(m.parent) m.parent.remove(m); m.userData.tgt = null; m.userData.after = null; setFade(m, 1); }
+function setFade(m, a){ m.userData.alpha = a; m.traverse(o => { if(o.material && o.material.transparent){ if(o.material.userData.base === undefined) o.material.userData.base = o.material.opacity; o.material.opacity = o.material.userData.base * a; } }); }
+function setGhost(k, mode='snap'){
+  const m = CH[k], u = m.userData;
+  const st = k === 'ee' ? (G.ee.on ? 1 : 0) : G[k].stage;
+  if(mode === 'vanish' || (!st && mode === 'snap')){ hideMesh(m); return; }
+  const p = office.GP[k](Math.max(1, st));
+  if(!m.parent){ office.scene.add(m); m.position.set(p[0], 0, p[1]); setFade(m, 1); u.look = 0; }
+  m.rotation.set(0, p[2], 0); u.after = null;
+  if(mode === 'snap'){ m.position.set(p[0], 0, p[1]); u.tgt = null; }
+  else if(mode === 'walk'){ u.tgt = new THREE.Vector3(p[0], 0, p[1]); u.spd = 1.15; }
+  else if(mode === 'back'){ u.tgt = new THREE.Vector3(p[0], 0, p[1]); u.spd = .5; }
+  else if(mode === 'retreat'){ const q = office.GP[k](1); u.tgt = new THREE.Vector3(q[0], 0, q[1]); u.spd = .45; u.after = 'fade'; }
 }
 
 function startNight(n){
   const ai = AI[n];
-  scare = null; flash = null; const sEl = document.getElementById('scare'); sEl.classList.add('hidden'); sEl.style.opacity = '';
+  scare = null; flash = null; const sEl = $('scare'); sEl.classList.add('hidden'); sEl.style.opacity = ''; $('redf').style.opacity = 0;
+  stopChant();
   G = {
-    n, time:0, state:'intro', introT:2.2, yaw:0, yawT:null,
-    warm:100, fire:.6, coal:COAL[n], matches:MATCH[n], match:0, feed:0, crT:0, hbT:0, fxT:0,
-    dol:{stage:0, ai:ai.dol, t:0, iv:4.9, rep:0, saw:false}, lha:{stage:0, ai:ai.lha, t:0, iv:5.1, rep:0, saw:false},
-    ovg:{stage:0, ai:ai.ovg, t:0, dark:0, saw:false}, ee:{on:false, ai:ai.ee, t:0, left:0, look:0, age:0},
-    kidT:0, hallu:0, told:{}, call:{i:-1, t:2.5, muted:!CALLS[n]}, bumps:{},
+    n, time:0, state:'intro', introT:2.2, yaw:0, yawT:null, pitch:-.15,
+    warm:100, fire:n === 1 ? 0 : .6, coal:COAL[n], matches:MATCH[n], match:0, feed:0, crT:0, hbT:0, fxT:0, tickT:0,
+    key:'L', door:{L:false, R:false}, salt:{L:false, R:false}, saltEver:{L:false, R:false}, items:{salt:SALT[n], candy:CANDY[n], mirror:MIRROR[n]}, bellCD:0,
+    nails:n === 1 ? 0 : 8, thread:n === 1 ? 0 : (n === 3 ? .35 : .7), busy:null, letterRead:false, coalIn:0, chantT:0,
+    breath:100, chant:false, help:0,
+    dol:{stage:0, ai:ai.dol, t:0, at:0, burn:0, saw:false, snd:0, inDoor:false}, lha:{stage:0, ai:ai.lha, t:0, at:0, burn:0, saw:false, snd:0, inDoor:false},
+    ovg:{stage:0, ai:ai.ovg, t:0, dark:0, saw:false}, oro:{stage:0, ai:ai.oro, t:0, brk:0, tapT:0, humT:6, saw:false},
+    ee:{on:false, ai:ai.ee, t:0, left:0, look:0, age:0},
+    tii:{phase:null, ai:ai.tii, t:0, dir:'F', d:0, sndT:0},
+    alb:{on:false, ai:ai.alb, t:0, life:0, dir:'L', pos:[], gone:0},
+    spirit:{on:false, path:'F', t:0, nextT:14 + Math.random()*10},
+    ball:{on:false, side:'L', x:0, t:0, state:null, nextT:n === 1 ? 45 : 30 + Math.random()*15},
+    kid:{on:false, i:0, t:0, nextT:28 + Math.random()*10, take:0, k:null},
+    ambT:12, hallu:0, told:{}, call:{i:-1, t:2.5, muted:!CALLS[n]}, bumps:{}, done:{},
   };
-  ['dol','lha','ovg','ee'].forEach(k => place(k, 'hide')); KIDS.forEach(k => { if(k.parent) k.parent.remove(k); });
-  $('call').classList.add('hidden'); $('screen').classList.add('hidden');
+  ['dol','lha','ovg','ee','oro','tii','alb'].forEach(k => hideMesh(CH[k])); KIDS.forEach(hideMesh); hideMesh(SPIRIT);
+  office.ball.visible = false; office.candy.visible = false; office.orbs.forEach(o => o.visible = false); office.orbL.intensity = 0;
+  $('call').classList.add('hidden'); $('screen').classList.add('hidden'); $('letter').classList.add('hidden');
   $('bT').textContent = '00:00'; $('bN').textContent = 'Шөнө ' + n; $('roll').classList.add('hidden');
   $('bT').classList.remove('hidden'); $('bN').classList.remove('hidden');
   $('black').classList.remove('fade');
   $('nightLbl').textContent = 'Шөнө ' + n;
   setLoop('stat', 0); setLoop('cry', 0);
   if(AC){ setLoop('wind', .09); setLoop('amb', .06); }
-  hud();
+  renderTasks(); hud();
 }
 
 /* ================= helpers ================= */
@@ -565,68 +1048,168 @@ let subT = 0;
 function subtitle(t, sec=3){ $('sub').textContent = t; $('sub').classList.add('show'); subT = sec; }
 const roll = ai => ai > 0 && (1 + Math.floor(Math.random()*20)) <= ai;
 function opp(c, iv, s){ c.t += s; if(c.t >= iv){ c.t -= iv; return roll(c.ai); } return false; }
+function task(id){ if(!G || G.done[id] || !TASKS[G.n].some(t => t[0] === id)) return; G.done[id] = true; SFX.blip(); renderTasks(); }
+function renderTasks(){
+  const L = $('taskList'); L.innerHTML = '';
+  TASKS[G.n].forEach(([id, t]) => { const d = document.createElement('div'); d.textContent = t; if(G.done[id]) d.className = 'ok'; L.appendChild(d); });
+}
+function warn(k){   // a child you were kind to screams a warning; otherwise you only get the sound
+  if(!G.help) return;
+  G.help--; const p = k === 'tii' ? panFor(G.tii.dir) : k === 'alb' ? panFor(G.alb.dir) : panFor(SIDE[k] || 'F');
+  setTimeout(() => { if(G && G.state === 'play'){ SFX.kidScream(-p * .5, .45); subtitle(KIDWARN[k], 3); } }, 500);
+}
 function cue(k){   // the sound a ghost makes when it comes closer
-  const st = G[k].stage, p = panFor(SIDE[k]), v = .08 + st * .07;
-  if(k === 'dol'){ SFX.keys(p); for(let i=0;i<3;i++) burst({f:160, q:1.5, dur:.1, vol:v, at:.3 + i*.5, type:'lowpass', p}); }
-  if(k === 'lha'){ SFX.coins(p, v*.9); if(st >= 3) SFX.cough(p, v); }
-  if(k === 'ovg'){ SFX.laugh(p); }
-  if(st === 3 && !G.told[k]){ G.told[k] = 1; setTimeout(() => { if(G && G.state === 'play'){ SFX.whisper(-p); subtitle(WHISPER[k], 3.5); } }, 900); }
+  const c = G[k], st = c.stage, p = panFor(SIDE[k]), v = .12 + st * .08;
+  if(k === 'dol'){ SFX.keys(p); SFX.stepsP(p, v, true); }
+  if(k === 'lha'){ SFX.coins(p, v*.8); SFX.stepsP(p, v*1.2); if(st >= 3) SFX.cough(p, v); }
+  if(k === 'ovg'){ SFX.oldLaugh(p, .3 + st*.08); }
+  if(k === 'oro'){ if(st >= 2) SFX.hum(p, .1 + st*.05); }
+  if(st === 3) warn(k);
 }
 
 /* ================= controls ================= */
-function firstGesture(){ if(audio()){ AC.resume && AC.resume(); startLoops(); } }
+function firstGesture(){ if(audio()){ AC.resume && AC.resume(); if(!loops.wind){ startLoops(); warmBuffers(); } } }
 addEventListener('pointerdown', firstGesture, {passive:true});
-function canAct(){ return G && G.state === 'play'; }
+function canAct(){ return G && G.state === 'play' && !G.chant; }
 function strike(){
   if(!canAct() || G.match > 0 || G.matches <= 0) return;
   G.matches--;
   if(G.matches > 0 && Math.random() < .14){ SFX.fizz(); subtitle('...асахгүй байна', 1.2); hud(); return; }
   SFX.strike(); G.match = 7; hud();
 }
-function addCoal(){
-  if(!canAct() || G.coal <= 0 || G.feed > 0 || !facing('B')) return;
-  G.coal--; G.feed = 1.6; SFX.stoveOpen(); hud();
+function busy(t, fn, lbl){ G.busy = {t, fn, lbl}; }
+function ctx(){   // the one big action button, depending on what you face
+  if(!G || G.state !== 'play') return null;
+  const b = G.ball;
+  if(b.on && b.state === 'rest' && facing(b.side, .75)) return {lbl:'БӨМБӨГ БУЦААХ', fn:returnBall};
+  const d = facingDir();
+  if(!facing(d, .7)) return null;
+  if(d === 'F'){
+    if(G.nails < 8) return {lbl:'ХАДААС ХАДАХ ' + G.nails + '/8', fn:() => busy(.45, () => { G.nails += 2; if(G.nails >= 8) task('nails'); }, 'ХАДАЖ БАЙНА'), pre:() => { SFX.hammer(); setTimeout(() => SFX.hammer(), 220); }};
+    if(G.thread < .97) return {lbl:G.thread > 0 ? 'УТАС ШИНЭЧЛЭХ' : 'УЛААН УТАС ОРООХ', fn:() => busy(1.6, () => { G.thread = 1; task('thread'); }, 'ОРООЖ БАЙНА...'), pre:() => { SFX.swish(); setTimeout(() => SFX.swish(), 500); setTimeout(() => SFX.swish(), 1000); }};
+    return null;
+  }
+  if(d === 'B'){
+    if(G.fire <= .02) return {lbl:'ГАЛ ТҮЛЭХ', off:G.matches <= 0, fn:() => { if(G.matches <= 0) return; G.matches--; SFX.strike(); busy(1.3, () => { G.fire = .4; SFX.stoveClose(); task('fire'); subtitle('Гал авалцлаа.', 1.5); }, 'ТҮЛЖ БАЙНА...'); }};
+    return {lbl:'НҮҮРС ХИЙХ', off:G.coal <= 0 || G.feed > 0, fn:addCoal};
+  }
+  if(d === 'S') return null;
+  if(G.door[d]){ const busyGhost = G[d === 'L' ? 'dol' : 'lha'].inDoor;
+    return {lbl:'ХААЛГА ХААХ', off:busyGhost, fn:() => { SFX.creak(panFor(d), .5); busy(.7, () => { G.door[d] = false; play('knock', {vol:.7, rate:.7}); }, 'ХААЖ БАЙНА...'); }}; }
+  if(G.key === d) return {lbl:'ЦООЖТОЙ ✓', off:true, fn:() => {}};
+  return {lbl:'ЦООЖЛОХ', fn:() => { SFX.keys(0); busy(.9, () => { G.key = d; play('rattle', {vol:.5}); subtitle((d === 'L' ? 'Зүүн' : 'Баруун') + ' хаалга цоожтой. Нөгөөх нь цоожгүй.', 2); }, 'ЦООЖИЛЖ БАЙНА...'); }};
 }
-function turn(d){ if(!canAct()) return; const base = Math.round(G.yaw / (Math.PI/2)) * (Math.PI/2); G.yawT = base + d * Math.PI/2; SFX.click(); }
-$('matchBtn').onclick = strike; $('coalBtn').onclick = addCoal;
+function doCtx(){ if(!canAct() || G.busy) return; const c = ctx(); if(!c || c.off) return; if(c.pre) c.pre(); c.fn(); hud(); }
+function addCoal(){
+  if(!canAct() || G.coal <= 0 || G.feed > 0 || !facing('B') || G.fire <= .02) return;
+  G.coal--; G.feed = 1.6; G.coalIn++; if(G.coalIn >= 3) task('coal3'); SFX.stoveOpen(); hud();
+}
+function useSalt(){
+  if(!canAct() || G.busy || G.items.salt <= 0) return;
+  const t = G.tii;
+  if(t.phase === 'crawl' && facing(t.dir, .95)){ G.items.salt--; SFX.salt(panFor(t.dir)); t.phase = 'flee'; t.t = 1.2; SFX.tiiScream(panFor(t.dir)); task('tii'); hud(); return; }
+  const d = facingDir();
+  if((d === 'L' || d === 'R') && facing(d, .7)){
+    if(G.salt[d]){ subtitle('Энэ босгон дээр давс байна.', 1.5); return; }
+    G.items.salt--; G.salt[d] = true; G.saltEver[d] = true; SFX.salt(panFor(d)); if(G.saltEver.L && G.saltEver.R) task('salt2'); hud(); return;
+  }
+  subtitle('Хаалганы босго руу, эсвэл тийрэн рүү хар.', 2);
+}
+function useBell(){
+  if(!canAct() || G.bellCD > 0 || G.n < 2) return;
+  G.bellCD = 3; SFX.bell();
+  const a = G.alb; if(a.on){ a.on = false; a.gone = 1.2; SFX.kidLaugh(panFor(a.dir), .3); setTimeout(() => SFX.kidLaugh(0, .15), 400); task('bell'); }
+  hud();
+}
+function useMirror(){
+  if(!canAct() || G.busy || G.items.mirror <= 0) return;
+  const o = G.oro;
+  if(facing('F', .7) && o.stage >= 1){ G.items.mirror--; SFX.mirror(); setTimeout(() => SFX.sob(panFor('F'), .45), 300); o.stage = 0; o.brk = 0; setGhost('oro', 'retreat'); task('mirror'); subtitle('Номин толинд өөрийгөө харлаа...', 2.5); hud(); return; }
+  subtitle('Толинд зөвхөн өөрийн чинь царай...', 1.6);
+}
+function useCandy(){
+  if(!canAct() || G.busy || G.items.candy <= 0) return;
+  const k = G.kid;
+  if(k.on && !k.take){ const p = office.KIDP[k.i]; if(inView(p[0], p[1], .6)){ G.items.candy--; k.take = 1.6; office.candy.visible = true; office.candy.position.copy(office.camera.position).add(new THREE.Vector3(0, -.3, 0)); SFX.swish(); hud(); return; } }
+  subtitle('Хүүхэд харагдахгүй байна.', 1.4);
+}
+let chantSrc = null;
+function startChant(){
+  if(!G || G.state !== 'play' || G.n < 5 || G.breath < 10 || G.chant) return;
+  G.chant = true; if(AC){ chantSrc = play('mani', {vol:.5, loop:true}); } subtitle('«Ом мани бадмэ хум...»', 2.5);
+}
+function stopChant(){ if(G) G.chant = false; if(chantSrc){ try{ chantSrc.src.stop(); }catch(e){} chantSrc = null; } }
+function returnBall(){
+  const b = G.ball; if(!b.on || b.state !== 'rest') return;
+  b.state = 'out'; b.t = 0; SFX.roll(panFor(b.side)); G.help = Math.min(3, G.help + 1); task('ball');
+  setTimeout(() => { if(G && G.state === 'play'){ SFX.kidLaugh(panFor(b.side) * .8, .32); SFX.kidRun(panFor(b.side), .22); } }, 900);
+}
+function openLetter(){
+  if(!G || G.state !== 'play' || G.letterRead) return;
+  const L = LETTERS[G.n]; $('paperH').textContent = L.h; $('paperTxt').textContent = L.doc; $('paperAfter').textContent = L.after || '';
+  $('letter').classList.remove('hidden'); G.state = 'read'; SFX.flip(); stopChant();
+}
+$('paperX').onclick = () => { $('letter').classList.add('hidden'); if(G && G.state === 'read'){ G.state = 'play'; G.letterRead = true; task('letter'); } };
+const ORDER = ['F','L','S','B','R'];
+function turn(d){ if(!canAct()) return; const cur = ORDER.reduce((a, k) => Math.abs(angDiff(G.yaw, DIRS[k])) < Math.abs(angDiff(G.yaw, DIRS[a])) ? k : a, 'F');
+  const nx = ORDER[(ORDER.indexOf(cur) + (d > 0 ? 1 : 4)) % 5]; G.yawT = G.yaw + angDiff(DIRS[nx], G.yaw); SFX.click(); }
+$('matchBtn').onclick = strike; $('ctxBtn').onclick = doCtx; $('letterBtn').onclick = openLetter;
+$('iSalt').onclick = useSalt; $('iBell').onclick = useBell; $('iMirror').onclick = useMirror; $('iCandy').onclick = useCandy;
+$('iMani').addEventListener('pointerdown', e => { e.preventDefault(); startChant(); });
+['pointerup','pointercancel','pointerleave'].forEach(ev => $('iMani').addEventListener(ev, stopChant));
 $('turnL').onclick = () => turn(1); $('turnR').onclick = () => turn(-1);
 $('callX').onclick = () => { G.call.muted = true; $('call').classList.add('hidden'); };
 addEventListener('keydown', e => {
-  const k = e.key.toLowerCase();
+  const k = e.key.toLowerCase(); if(e.repeat && k !== 'm') return;
   if(k === 'a' || k === 'arrowleft') turn(1); else if(k === 'd' || k === 'arrowright') turn(-1);
-  else if(k === ' ' || k === 'f') strike(); else if(k === 'c' || k === 'e') addCoal();
+  else if(k === ' ' || k === 'f') strike(); else if(k === 'e') doCtx(); else if(k === '1') useSalt(); else if(k === '2') useBell();
+  else if(k === '3') useMirror(); else if(k === '4') useCandy(); else if(k === 'm') startChant(); else if(k === 'r') openLetter();
 });
+addEventListener('keyup', e => { if(e.key.toLowerCase() === 'm') stopChant(); });
 let drag = null;
-$('gl').addEventListener('pointerdown', e => { drag = {x:e.clientX, id:e.pointerId}; });
-addEventListener('pointermove', e => { if(drag && e.pointerId === drag.id && canAct()){ G.yaw += (e.clientX - drag.x) * 0.0065; G.yawT = null; drag.x = e.clientX; } });
+$('gl').addEventListener('pointerdown', e => { drag = {x:e.clientX, y:e.clientY, id:e.pointerId}; });
+addEventListener('pointermove', e => { if(drag && e.pointerId === drag.id && canAct()){ G.yaw += (e.clientX - drag.x) * 0.0065; G.pitch = Math.max(-.3, Math.min(.75, G.pitch + (e.clientY - drag.y) * 0.005)); G.yawT = null; drag.x = e.clientX; drag.y = e.clientY; } });
 addEventListener('pointerup', () => drag = null); addEventListener('pointercancel', () => drag = null);
 
 /* ================= HUD ================= */
+const txt = (el, t) => { if(el.textContent !== t) el.textContent = t; };
+const tog = (el, c, on) => { if(el.classList.contains(c) !== !!on) el.classList.toggle(c, !!on); };
 function hud(){
   if(!G) return;
-  const h = Math.min(5, Math.floor(G.time / HOUR)), m = Math.floor((G.time % HOUR) / HOUR * 6) * 10;
-  $('clock').textContent = '0' + h + ':' + String(m).padStart(2,'0');
-  $('warmBar').firstChild.style.width = Math.max(0, G.warm) + '%'; $('warmBar').classList.toggle('cold', G.warm < 35);
-  $('mN').textContent = G.matches; $('cN').textContent = G.coal;
+  $('warmBar').firstChild.style.width = Math.max(0, G.warm) + '%'; tog($('warmBar'), 'cold', G.warm < 35);
+  txt($('mN'), String(G.matches)); txt($('cN'), String(G.coal));
   const play = G.state === 'play';
-  ['stats','acts','turnL','turnR','face'].forEach(id => $(id).classList.toggle('hidden', !play));
-  $('matchBtn').classList.toggle('lit', G.match > 0); $('matchBtn').classList.toggle('off', G.matches <= 0 && G.match <= 0);
-  $('coalBtn').classList.toggle('hidden', !play || !facing('B', .7)); $('coalBtn').classList.toggle('off', G.coal <= 0 || G.feed > 0);
-  $('face').textContent = FACEN[facingDir()];
-  $('clockBox').classList.toggle('hidden', G.state === 'dead' || G.state === 'static');
+  ['stats','acts','turnL','turnR','face','items','tasks'].forEach(id => tog($(id), 'hidden', !play));
+  tog($('matchBtn'), 'lit', G.match > 0); tog($('matchBtn'), 'off', G.matches <= 0 && G.match <= 0);
+  const c = play ? ctx() : null, cb = $('ctxBtn');
+  if(G.busy){ tog(cb, 'hidden', false); txt(cb, G.busy.lbl); tog(cb, 'off', true); }
+  else { tog(cb, 'hidden', !c); if(c){ txt(cb, c.lbl); tog(cb, 'off', !!c.off); } }
+  tog($('letterBtn'), 'hidden', !(play && !G.letterRead && facing('F', .7)));
+  txt($('face'), FACEN[facingDir()]);
+  txt($('iSalt').lastChild, String(G.items.salt)); tog($('iSalt'), 'off', G.items.salt <= 0);
+  tog($('iBell'), 'hidden', G.n < 2); txt($('iBell').lastChild, G.bellCD > 0 ? '...' : '·');
+  tog($('iMirror'), 'hidden', G.n < 3); txt($('iMirror').lastChild, String(G.items.mirror)); tog($('iMirror'), 'off', G.items.mirror <= 0);
+  tog($('iCandy'), 'hidden', G.n < 2); txt($('iCandy').lastChild, String(G.items.candy)); tog($('iCandy'), 'off', G.items.candy <= 0);
+  tog($('iMani'), 'hidden', G.n < 5); tog($('iMani'), 'on', G.chant);
+  tog($('breathRow'), 'hidden', G.n < 5); $('breathBar').firstChild.style.width = G.breath + '%';
 }
 
 /* ================= update ================= */
 function update(dt){
   if(subT > 0){ subT -= dt; if(subT <= 0) $('sub').classList.remove('show'); }
   if(!G) return;
-  if(G.state === 'intro'){ G.introT -= dt; if(G.introT <= 0){ G.state = 'play'; $('black').classList.add('fade'); hud(); } return; }
+  if(G.state === 'intro'){ G.introT -= dt; if(G.introT <= 0){ G.state = 'play'; $('black').classList.add('fade'); if(G.n === 1) subtitle('Зуух унтарчихсан байна. Ард чинь...', 3); hud(); } return; }
   if(G.state !== 'play') return;
-  const s = dt * SPEED;
+  const s = dt * SPEED, cf = G.chant ? .15 : 1, gs = s * cf;   // chanting slows every ghost
   G.time += s;
   if(G.time >= HOUR*6){ win(); return; }
-  const hour = Math.floor(G.time / HOUR);
-  [2,3,4].forEach(h => { if(hour >= h && !G.bumps[h]){ G.bumps[h] = 1; ['dol','lha','ovg','ee'].forEach(k => { if(G[k].ai > 0) G[k].ai += 1; }); } });
+  const hour = Math.floor(G.time / HOUR), live = G.time > 30;
+  [2,3,4].forEach(h => { if(hour >= h && !G.bumps[h]){ G.bumps[h] = 1; ['dol','lha','ovg','ee','oro','alb','tii'].forEach(k => { if(G[k].ai > 0) G[k].ai += 1; }); } });
+  if(G.busy){ G.busy.t -= s; if(G.busy.t <= 0){ const f = G.busy.fn; G.busy = null; f(); } }
+  G.bellCD = Math.max(0, G.bellCD - s);
+  // chanting costs breath
+  if(G.chant){ G.breath -= 13 * s; G.chantT += s; if(G.chantT > 3) task('mani'); if(G.breath <= 0){ G.breath = 0; stopChant(); SFX.cough(0, .4); } }
+  else G.breath = Math.min(100, G.breath + 7 * s);
 
   // radio
   const lines = CALLS[G.n];
@@ -635,98 +1218,196 @@ function update(dt){
     if(G.call.t <= 0){
       G.call.i++;
       if(G.call.i === 0) burst({f:1500, q:.4, dur:.8, vol:.12});
-      if(G.call.i < lines.length){ $('call').classList.remove('hidden'); $('callTxt').textContent = lines[G.call.i]; G.call.t = 6; SFX.babble(); if(G.n === 4 && G.call.i === 2){ SFX.bang(); SFX.laugh(0); } }
+      if(G.call.i < lines.length){ $('call').classList.remove('hidden'); $('callTxt').textContent = lines[G.call.i]; G.call.t = 6; SFX.babble(); if(G.n === 4 && G.call.i === 4){ SFX.bangSeq(0); SFX.oldLaugh(0, .5); } }
       else { G.call.muted = true; $('call').classList.add('hidden'); }
     }
-  } else if(G.n === 5 && G.time < 1){ subtitle('...Радио чимээгүй. Утас нь тасарчихсан байна.', 5); }
+  } else if(G.n === 5 && !G.told.r5 && G.time > .5){ G.told.r5 = 1; subtitle('Радио чимээгүй. Ширээн дээр эрх байна. МАНИ товчийг дарж байгаад унш.', 6); }
+
+  // the clock ticks behind you
+  G.tickT -= s; if(G.tickT <= 0){ G.tickT += 1; SFX.tick(facing('B', 1) ? .1 : .035); }
 
   // warmth and fire
+  const draft = (G.thread <= .01 && G.nails < 8 ? 1.25 : G.thread <= .01 ? 1.12 : 1) + (G.door.L ? .15 : 0) + (G.door.R ? .15 : 0);   // open doors let the cold in
   if(G.feed > 0){ G.feed -= s; if(G.feed <= 0){ G.feed = 0; G.fire = Math.min(1, G.fire + .5); SFX.coalIn(); SFX.stoveClose(); } }
-  G.fire = Math.max(0, G.fire - s / 90 * (G.ee.on ? 3 : 1));
-  G.warm = Math.min(100, G.warm + (-.55 * COLD[G.n] + 2 * G.fire) * s);
+  G.fire = Math.max(0, G.fire - s / 90 * (G.ee.on ? 3 : 1) - (G.alb.on && G.alb.life > 3 ? s / 14 : 0));
+  G.warm = Math.min(100, G.warm + (-.55 * COLD[G.n] * draft + 2 * G.fire) * s);
   if(G.warm <= 0){ G.warm = 0; kill('cold'); return; }
-  setLoop('fire', .02 + G.fire * .1 + (G.feed > 0 ? .12 : 0));
-  G.crT -= s; if(G.crT <= 0){ G.crT = .06 + Math.random() * .5 / (.15 + G.fire); if(G.fire > .05) SFX.crack(.04 + G.fire * .14); }
+  setLoop('fire', G.fire > .02 ? .05 + G.fire * .3 + (G.feed > 0 ? .25 : 0) : 0);
+  G.crT -= s; if(G.crT <= 0){ G.crT = .1 + Math.random() * .7 / (.15 + G.fire); if(G.fire > .05) SFX.crack(.03 + G.fire * .1); }
   if(G.warm < 25){ G.hbT -= s; if(G.hbT <= 0){ G.hbT = .55 + G.warm / 40; SFX.heart(); } }
 
   // the match in your hand
   if(G.match > 0){ G.match -= s; if(G.match <= 0){ G.match = 0; SFX.blow(); } }
   const lit = G.match > 0, glare = lit || G.feed > 0 || G.fire > .9;
 
-  // Dolgin (left) and the Director (right): come closer in the dark, flee from a flame held on them
+  // Dolgin (west door) and the Director (east door)
   for(const k of ['dol','lha']){
-    const c = G[k], dir = SIDE[k], burning = lit && facing(dir);
-    if(burning && c.stage > 0){
-      if(!c.saw){ c.saw = true; SFX.sting(); }
-      c.rep += s;
-      if(c.rep >= 1.25){ c.rep = 0; c.saw = false; c.stage = Math.max(0, c.stage - 2); SFX.hiss(panFor(dir)); setGhost(k); }
-    } else c.rep = Math.max(0, c.rep - s * .5);
-    if(opp(c, c.iv, s)){
-      if(c.stage >= 4){ if(!burning){ kill(k); return; } }
-      else { c.stage++; setGhost(k); cue(k); }
+    const c = G[k], side = SIDE[k], p = panFor(side), dr = office.doors[side];
+    const burning = lit && facing(side, .7) && c.stage >= 2;
+    if(burning){ if(!c.saw){ c.saw = true; SFX.sting(); } c.burn += s; if(c.burn >= (c.inDoor ? 1.2 : 2)){ c.burn = 0; c.saw = false; c.inDoor = false; c.stage = Math.max(1, c.stage - 1); c.at = 0; SFX.hiss(p); setGhost(k, 'back'); } }
+    else c.burn = Math.max(0, c.burn - s * .5);
+    if(c.stage < 4){
+      if(live && opp(c, 5, gs)){ c.stage++; setGhost(k, 'walk'); cue(k); if(c.stage === 4){ c.at = 0; c.snd = 0; } }
+    } else {
+      c.at += gs; c.snd -= gs;
+      if(c.snd <= 0){ c.snd = 1.15;
+        if(k === 'dol'){ if(c.at < 1.2) SFX.knockSeq(p); else if(c.at < 2.4){ SFX.rattle(p, .7); SFX.keys(p); } else { SFX.creak(p, .6); SFX.knockSeq(p, true); } }
+        else { if(c.at < 1.2) SFX.scratchP(p, .55); else if(c.at < 2.4){ SFX.bangSeq(p); SFX.coins(p, .3); } else { SFX.creak(p, .6); SFX.cough(p, .4); } }
+        if(Math.random() < .25) setTimeout(() => { if(G && G.state === 'play') SFX.kidCurse(-p * .6, .18); }, 300);
+      }
+      dr.hinge.position.x = dr.sd * office.W + (Math.random() - .5) * .012;
+      if(G.door[side] && !c.inDoor) c.at = Math.max(c.at, 3.6);   // the door is already open: no knocking
+      if(c.at >= 3.6 && !c.inDoor){
+        dr.hinge.position.x = dr.sd * office.W;
+        if(G.key === side){ SFX.rattle(p, .9); if(k === 'dol'){ SFX.mutter(p, .5); c.stage = 1; } else { SFX.bangSeq(p); c.stage = 2; } c.at = 0; setGhost(k, 'back'); }
+        else {   // unlocked: they pull the door open and leave it open
+          if(!G.door[side]){ G.door[side] = true; SFX.creak(p, .9); SFX.door(); }
+          c.inDoor = true; c.at = 0; const m = CH[k]; if(!m.parent) setGhost(k); m.userData.tgt = new THREE.Vector3(dr.sd * 2.7, 0, office.CZ); m.userData.spd = 1.3; SFX.sting();
+        }
+      }
+      if(c.inDoor){
+        if(!burning) c.at += gs;
+        if(G.salt[side]){ G.salt[side] = false; c.inDoor = false; SFX.salt(p); SFX.shriek(p, .7); c.stage = 0; c.at = 0; setGhost(k, 'vanish'); subtitle('Давс шаржигнаж, хашгирах дуу намжив. Хаалга онгорхой үлдлээ.', 2.5); }
+        else if(c.at >= 3.2){ kill(k); return; }
+      }
     }
   }
   // the empty Grandpa Winter costume (window): drawn to light, drifts away in darkness
   const o = G.ovg;
-  if(o.ai > 0){
-    if(glare){ o.dark = 0; if(opp(o, 4.3, s)){ if(o.stage >= 4){ kill('ovg'); return; } o.stage++; setGhost('ovg'); cue('ovg'); } }
-    else if(o.stage > 0){ o.dark += s; if(o.dark > 6){ o.dark = 0; o.stage--; setGhost('ovg'); } }
+  {
+    if(glare){ o.dark = 0; if(live && opp(o, 4.3, gs)){ if(o.stage >= 4){ kill('ovg'); return; } o.stage++; setGhost('ovg', 'walk'); cue('ovg'); } }
+    else if(o.stage > 0){ o.dark += s; if(o.dark > 6){ o.dark = 0; o.stage--; setGhost('ovg', o.stage ? 'back' : 'retreat'); if(!o.stage) SFX.oldLaugh(panFor('F'), .15); } }
     if(lit && facing('F') && o.stage > 0 && !o.saw){ o.saw = true; SFX.sting(); }
     if(!lit) o.saw = false;
+  }
+  // Ороолон (Номин) at the window: moves only while you look away, picks the thread apart at the glass
+  const r = G.oro;
+  {
+    const watched = facing('F', .75);
+    if(!watched && r.stage < 4 && live && opp(r, 4.5, gs)){ r.stage++; setGhost('oro', 'walk'); cue('oro'); }
+    if(watched && r.stage >= 2 && !r.saw){ r.saw = true; SFX.sting(); } if(!watched) r.saw = false;
+    r.humT -= s; if(r.stage >= 1 && r.humT <= 0){ r.humT = 14 + Math.random()*6; SFX.hum(panFor('F'), .08 + r.stage * .04); }
+    if(r.stage >= 4){
+      r.tapT -= gs; if(r.tapT <= 0){ r.tapT = 1.3; SFX.taps(panFor('F'), .5); if(Math.random() < .3) SFX.screech(panFor('F'), .2); }
+      if(G.thread > 0){ G.thread = Math.max(0, G.thread - gs * .1); if(G.thread === 0) subtitle('Улаан утас тасарлаа!', 2); }
+      else { r.brk += gs; if(r.brk > 3){ kill('oro'); return; } }
+    }
   }
   // the mother: comes up behind you. Do not turn around until she stops crying.
   const e = G.ee;
   if(e.on){
     e.left -= s; e.age += s;
-    if(e.age > 1.1 && facing('B', 1.05)){ e.look += s; if(e.look > .25){ kill('ee'); return; } } else e.look = 0;
-    if(e.left <= 0){ e.on = false; setLoop('cry', 0, .4); setGhost('ee'); SFX.sigh(); }
-  } else if(G.time > 25 && opp(e, 7, s)){
+    if(e.age > 1.1 && Math.abs(angDiff(G.yaw, Math.PI)) < .75){   // looking back (the clock counts, the stove corner doesn't)
+      e.look += s; if(e.look > .25){ kill('ee'); return; } } else e.look = 0;
+    if(e.left <= 0){ e.on = false; setLoop('cry', 0, .4); setGhost('ee', 'vanish'); SFX.sigh(); }
+  } else if(G.time > 40 && opp(e, 7, gs)){
     e.on = true; e.left = 9 + Math.random()*3; e.age = 0; e.look = 0; setGhost('ee');
     SFX.gasp(); setLoop('cry', .2, .3);
-    if(!G.told.ee){ G.told.ee = 1; SFX.whisper(0); subtitle(WHISPER.ee, 3.5); }
+    if(!G.told.ee){ G.told.ee = 1; SFX.whisper(0); subtitle('«...бүү эргэ... ээж ирлээ...»', 3.5); }
   }
-  // harmless children sometimes stand at the end of a corridor
-  G.kidT += s;
-  if(G.kidT > 16){ G.kidT = 0; KIDS.forEach(k => { if(k.parent) k.parent.remove(k); });
-    if(Math.random() < .45){ const sd = Math.random() < .5 ? -1 : 1, k = KIDS[Math.floor(Math.random()*3)];
-      if(G[sd < 0 ? 'dol' : 'lha'].stage < 2){ office.scene.add(k); k.position.set(sd * (7 + Math.random()*2), 0, office.CZ + (Math.random()-.5)*.6); k.rotation.y = -sd * Math.PI/2; } } }
-  // nights 2+: a face sometimes flashes in an empty corridor you light up
+  // Тийрэн: scraping in the ceiling, then crawls out over the wall you face
+  const t = G.tii;
+  {
+    if(!t.phase){ if(live && opp(t, 15, gs)){ t.phase = 'hear'; t.t = 3.5; t.dir = ['L','R','F'][Math.floor(Math.random()*3)]; t.sndT = 0; warn('tii'); } }
+    else if(t.phase === 'hear'){ t.t -= gs; t.sndT -= gs; if(t.sndT <= 0){ t.sndT = 1.2; SFX.scrape(panFor(t.dir), .35); SFX.bones(panFor(t.dir), .25); }
+      if(t.t <= 0){ t.phase = 'crawl'; t.d = 2.5; office.scene.add(CH.tii); setFade(CH.tii, 1); SFX.bones(panFor(t.dir), .6); } }
+    else if(t.phase === 'crawl'){ t.d -= (lit && facing(t.dir, .8) ? 0 : gs * .2);   // a flame held on him stops him, only salt drives him off
+      t.sndT -= gs; if(t.sndT <= 0){ t.sndT = 1.6; SFX.scrape(panFor(t.dir), .5); }
+      if(facing(t.dir, .8) && !t.saw){ t.saw = true; SFX.sting(); }
+      if(t.d < .8){ kill('tii'); return; } }
+    else if(t.phase === 'flee'){ t.t -= s; t.d += s * 2.2; if(t.t <= 0){ t.phase = null; t.saw = false; hideMesh(CH.tii); } }
+  }
+  // Албин: the Christmas lights, drift in and drink the fire
+  const a = G.alb;
+  {
+    if(a.on){ a.life += s; if(Math.random() < s * .25) SFX.kidLaugh(panFor(a.dir), .12); if(G.fire <= 0 && a.life > 4){ a.on = false; a.gone = 1.2; SFX.kidLaugh(0, .3); } }
+    else if(a.gone <= 0 && G.time > 35 && opp(a, 8, gs)){ a.on = true; a.life = 0; a.dir = ['L','R','F','S'][Math.floor(Math.random()*4)]; SFX.mirror(); { const v0 = dirVec(a.dir), m = CH.alb; office.scene.add(m); setFade(m, 1); m.position.set(v0.x * 4.2, .25, office.CZ + v0.z * 4.2); m.userData.tgt = new THREE.Vector3(1.3, .25, 1.45); m.userData.spd = .7; } SFX.kidLaugh(panFor(a.dir), .2); warn('alb');
+      const v = dirVec(a.dir); a.pos = office.orbs.map((_, i) => ({x:v.x * 3.6 + (Math.random()-.5), y:1.2 + Math.random()*.8, z:office.CZ + v.z * 3 + (Math.random()-.5), ph:Math.random()*9})); }
+    a.gone = Math.max(0, a.gone - s);
+  }
+  // ordinary lost spirits drift toward the window or along a corridor
+  const sp = G.spirit;
+  if(!sp.on){ sp.nextT -= s; if(sp.nextT <= 0){ sp.nextT = 22 + Math.random()*18; if(live){ sp.on = true; sp.t = 0; sp.path = ['F','L','R','S'][Math.floor(Math.random()*4)]; office.scene.add(SPIRIT); setFade(SPIRIT, 1); } } }
+  else {
+    sp.t += gs; const f = Math.min(1, sp.t / 14), Z0 = office.Z0;
+    if(sp.path === 'F') SPIRIT.position.set(-.1, 0, Z0 - 7 + f * 6.3); else if(sp.path === 'S') SPIRIT.position.set(0, 0, office.Z1 + 8.5 - f * 6.4); else { const sd = sp.path === 'L' ? -1 : 1; SPIRIT.position.set(sd * (10 - f * 6.3), 0, office.CZ); }
+    SPIRIT.rotation.y = yawTo(SPIRIT.position.x, SPIRIT.position.z) + Math.PI;
+    if(lit && facing(sp.path, .7) && sp.t > 1){ sp.on = false; SFX.whoosh(panFor(sp.path)); hideMesh(SPIRIT); }
+    else if(f >= 1){ sp.on = false; hideMesh(SPIRIT);
+      if(sp.path === 'F'){ if(G.thread > .2){ SFX.sigh(); } else { SFX.taps(panFor('F'), .4); G.warm = Math.max(1, G.warm - 12); G.fire = Math.max(0, G.fire - .12); subtitle('Цонх чихрэн, хүйтэн салхи орж ирлээ...', 2); } }
+      else if(sp.path === 'S') SFX.sigh();
+      else if(G.key !== sp.path && !G.door[sp.path]){ G.door[sp.path] = true; SFX.creak(panFor(sp.path), .7); subtitle((sp.path === 'L' ? 'Зүүн' : 'Баруун') + ' хаалга өөрөө онгойчихлоо...', 2.2); }
+      else SFX.knockSeq(panFor(sp.path), false); }
+  }
+  // children: the ball, a child in the corner, sounds in the corridors
+  const b = G.ball;
+  if(!b.on){ b.nextT -= s; if(b.nextT <= 0){ b.nextT = 32 + Math.random()*14; const side = Math.random() < .5 ? 'L' : 'R', gk = side === 'L' ? 'dol' : 'lha';
+    if(G[gk].stage < 3){ b.on = true; b.side = side; b.state = 'in'; b.t = 0; office.ball.visible = true; SFX.roll(panFor(side)); SFX.kidLaugh(panFor(side), .2); } } }
+  else { b.t += s; const sd = b.side === 'L' ? -1 : 1, B = office.ball;
+    if(b.state === 'in'){ const f = Math.min(1, b.t / 1.6); b.x = sd * (3.3 - Math.min(1, f * 2) * .5); B.position.set(b.x, .1 + Math.abs(Math.sin(f * 9)) * .12 * (1 - f), office.CZ + .1 - Math.max(0, f * 2 - 1) * 1.15); B.rotation.z += sd * s * 9 * (1 - f); if(f >= 1){ b.state = 'rest'; b.t = 0; } }
+    else if(b.state === 'rest'){ if(b.t > 20){ b.state = 'out'; b.t = 0; SFX.kidCry(panFor(b.side), .25); } }
+    else { const f = Math.min(1, b.t / 1.4); B.position.x = sd * (2.8 + f * .9); B.position.z = office.CZ + .1 - (1 - f) * 1.15; B.rotation.z -= sd * s * 8; if(f >= 1){ b.on = false; B.visible = false; } } }
+  const kd = G.kid;
+  if(G.n >= 2){
+    if(!kd.on){ kd.nextT -= s; if(kd.nextT <= 0){ kd.nextT = 30 + Math.random()*16; kd.on = true; kd.t = 0; kd.take = 0; kd.i = Math.floor(Math.random()*3); if(kd.i < 2 && G[kd.i ? 'lha' : 'dol'].stage >= 2) kd.i = 2; kd.k = KIDS[Math.floor(Math.random()*3)]; const p = office.KIDP[kd.i]; office.scene.add(kd.k); setFade(kd.k, 1); kd.k.position.set(p[0], 0, p[1]); kd.k.userData.tgt = null; SFX.kidLaugh(panAt(p[0], p[1]), .12); } }
+    else { kd.t += s; const p = office.KIDP[kd.i];
+      if(kd.take > 0){ kd.take -= s; const C = office.candy, f = 1 - kd.take / 1.6;
+        const sd = Math.sign(p[0]), gate = sd ? new THREE.Vector3(sd * 2.85, .05, office.CZ + .3) : new THREE.Vector3(0, .05, office.Z1 + .2), away = sd ? new THREE.Vector3(sd * 7, 0, office.CZ) : new THREE.Vector3(0, 0, office.Z1 + 7);
+        if(f < .45){ C.position.lerp(gate, Math.min(1, s * 6)); }   // tossed along the floor, under the door
+        else { C.position.lerp(new THREE.Vector3(p[0], .05, p[1]), Math.min(1, s * 4)); if(f > .7){ C.visible = false; kd.k.position.lerp(away, Math.min(1, s * 1.5)); setFade(kd.k, Math.max(0, 1 - (f - .7) / .3)); } }
+        if(kd.take <= 0){ office.candy.visible = false; kd.on = false; hideMesh(kd.k); SFX.kidLaugh(panAt(p[0], p[1]), .3); SFX.kidRun(panAt(p[0], p[1]), .18); G.help = Math.min(3, G.help + 1); task('candy'); } }
+      else if(kd.t > 12){ kd.on = false; SFX.kidCry(panAt(p[0], p[1]), .22); hideMesh(kd.k); } }
+  }
+  G.ambT -= s; if(G.ambT <= 0){ G.ambT = 14 + Math.random()*14; const p = (Math.random()-.5)*1.6, r2 = Math.random();
+    if(r2 < .3) SFX.kidLaugh(p, .1); else if(r2 < .5) SFX.kidRun(p, .12); else if(r2 < .65) SFX.whisper(p); else if(r2 < .78) SFX.kidCry(p, .08);
+    else if(G.dol.stage >= 2 || G.lha.stage >= 2) SFX.kidCurse(p, .12); }
+  // nights 2+: a face sometimes flashes in a corridor you light up
   if(G.n >= 2 && G.hallu < 2 && lit && !flash && G.time > 40 && (facing('L') && !G.dol.stage || facing('R') && !G.lha.stage) && Math.random() < dt * .02){ G.hallu++; hallucinate(); }
   hud();
 }
 
+
 /* ================= jumpscare / end states ================= */
 let scare = null;
+const PHOTO = {dol:1, lha:1, ee:1, ovg:1};
 function kill(who){
   if(G.state !== 'play') return;
-  G.state = 'dead'; G.match = 0; $('call').classList.add('hidden'); setLoop('cry', 0); hud();
+  stopChant();
+  G.state = 'dead'; G.killer = who; G.match = 0; G.busy = null; $('call').classList.add('hidden'); setLoop('cry', 0); hud();
   const score = (G.n-1)*1000 + Math.floor(G.time/(HOUR*6)*900), tok = G;
   if(who === 'cold'){
     SFX.freeze(); setLoop('fire', 0); setLoop('wind', .2, .5);
     setTimeout(() => { if(G !== tok) return; showScreen({h:'Хөлдлөө', body:DEATH.cold, btn:'Дахин оролдох', on:() => startNight(G.n)}); endWithBoard(score); }, 2800);
     return;
   }
-  const m = CH[who]; if(m.parent) m.parent.remove(m); office.scene.add(m); m.rotation.set(0,0,0);
-  scare = {who, m, t:0}; $('scareImg').src = 'assets/' + who + '_face.jpg';
-  SFX.scream(); setLoop('stat', 0); if(navigator.vibrate) try{ navigator.vibrate([220,60,320]); }catch(e){}
-  setTimeout(() => { if(G !== tok) return; G.state = 'static'; setLoop('stat', .35); $('scare').classList.add('hidden'); }, 1500);
-  setTimeout(() => { if(G !== tok) return; setLoop('stat', 0); scare = null; place(who, 'hide');
+  const m = CH[who]; if(m.parent) m.parent.remove(m); office.scene.add(m); m.rotation.set(0,0,0); setFade(m, 1); m.userData.tgt = null;
+  if(who === 'dol' || who === 'lha'){ const dr = office.doors[SIDE[who]]; dr.open = 1; SFX.door(); }
+  if(who === 'oro'){ burst({f:5000, q:.4, dur:.7, vol:.8}); for(let i=0;i<12;i++) play('tap', {vol:.6, at:i*.03, rate:.6 + Math.random()}); }
+  if(who === 'tii') SFX.bones(0, .9);
+  const ph = !!PHOTO[who];
+  scare = {who, m, t:0, ph}; if(ph) $('scareImg').src = 'assets/' + who + '_face.jpg';
+  SFX.scream(); if(who === 'tii') SFX.tiiScream(0, 1); if(who === 'oro') SFX.shriek(0, .8);
+  setLoop('stat', 0); if(navigator.vibrate) try{ navigator.vibrate([220,60,320]); }catch(e){}
+  setTimeout(() => { if(G !== tok) return; G.state = 'static'; setLoop('stat', .35); $('scare').classList.add('hidden'); $('redf').style.opacity = 0; }, 1500);
+  setTimeout(() => { if(G !== tok) return; setLoop('stat', 0); scare = null; hideMesh(m); Object.values(office.doors).forEach(d => d.open = 0);
     showScreen({h:'Баригдлаа', body:DEATH[who], btn:'Дахин оролдох', on:() => startNight(G.n)}); endWithBoard(score); }, 3200);
 }
 function win(){
-  G.state = 'won'; G.match = 0; $('call').classList.add('hidden'); hud();
+  stopChant();
+  G.state = 'won'; G.match = 0; G.busy = null; $('call').classList.add('hidden'); hud();
   setLoop('cry', 0); setLoop('stat', 0); setLoop('fire', .03, .5);
-  const n = G.n, score = n*1000 + Math.floor(G.warm);
+  const n = G.n, nt = TASKS[n].filter(t => G.done[t[0]]).length, all = nt === TASKS[n].length;
+  const score = n*1000 + Math.min(999, Math.floor(G.warm * 3) + nt * 100 + (all ? 150 : 0));
   save.best = Math.max(save.best||0, n); save.night = n < 5 ? n+1 : 1; writeSave();
   $('bT').classList.add('hidden'); $('bN').classList.add('hidden'); $('roll').classList.remove('hidden');
   const r = $('roll').firstElementChild; r.style.transition = 'none'; r.style.transform = 'translateY(0)';
   $('black').classList.remove('fade');
   requestAnimationFrame(() => requestAnimationFrame(() => { r.style.transition = ''; r.style.transform = 'translateY(-64px)'; }));
   SFX.chime();
-  const tok = G;
+  const tok = G, tline = '\n\nДаалгавар: ' + nt + '/' + TASKS[n].length + (all ? ' — бүгдийг биелүүллээ!' : '');
   setTimeout(() => { if(G !== tok) return;
-    if(n < 5){ const c = CLUES[n]; showScreen({h:c.h, body:c.body, doc:c.doc, after:c.after, btn:'Шөнө ' + (n+1) + ' →', on:() => startNight(n+1)}); }
-    else showScreen({h:ENDING.h, doc:ENDING.doc, body:ENDING.body, docFirst:true, btn:'Дахин эхлэх', on:() => startNight(1)});
+    if(n < 5){ const c = CLUES[n]; showScreen({h:c.h, body:c.body, doc:c.doc, after:(c.after || '') + tline, btn:'Шөнө ' + (n+1) + ' →', on:() => startNight(n+1)}); }
+    else showScreen({h:ENDING.h, doc:ENDING.doc, body:ENDING.body + tline, docFirst:true, btn:'Дахин эхлэх', on:() => startNight(1)});
     endWithBoard(score);
   }, 3600);
 }
@@ -798,7 +1479,13 @@ function hallucinate(){   // a face flashes for a few frames
   el.style.transform = 'scale(1.1)'; el.style.filter = 'grayscale(1) contrast(1.8)'; el.style.opacity = '.8';
   el.classList.remove('hidden'); flash = {t:.1}; SFX.sting(); G.fxT = .45;
 }
-const fwd = new THREE.Vector3();
+const fwd = new THREE.Vector3(), tmpV = new THREE.Vector3();
+function moveStep(m, dt){   // walk toward the target; facing you, so walking away looks like backing off
+  const u = m.userData; if(!u.tgt) return false;
+  tmpV.copy(u.tgt).sub(m.position); const d = tmpV.length(), st = u.spd * dt;
+  if(d <= st){ m.position.copy(u.tgt); u.tgt = null; if(u.after === 'fade'){ u.after = null; u.fading = 1; } return false; }
+  m.position.addScaledVector(tmpV, st / d); return true;
+}
 let last = performance.now();
 function frame(now){
   const dt = Math.min(.1, (now - last) / 1000); last = now;
@@ -809,56 +1496,122 @@ function frame(now){
     G.yaw = angDiff(G.yaw, 0); if(G.yawT !== null && G.yawT !== undefined) G.yawT = G.yaw + angDiff(G.yawT, G.yaw);
     G.fxT = Math.max(0, (G.fxT || 0) - dt);
   }
-  // characters: turn to stare when your flame finds them, breathe, twitch
-  const lit = G && G.match > 0;
-  Object.values(CH).forEach((m, i) => { if(!m.parent) return; const u = m.userData;
+  const lit = G && G.match > 0, frozen = G && G.state !== 'play' && G.state !== 'dead';
+  // the photo-relief ghosts: walk, stare when your flame finds them, breathe, twitch
+  ['dol','lha','ee','ovg'].forEach((k, i) => { const m = CH[k]; if(!m.parent) return; const u = m.userData;
     if(u.mat) u.mat.emissiveIntensity = .025 + .2 * u.look;
     if(scare && scare.m === m) return;
+    const moving = !frozen && moveStep(m, dt);
+    if(u.fading){ u.fading -= dt * .8; setFade(m, Math.max(0, u.fading)); if(u.fading <= 0){ u.fading = 0; hideMesh(m); return; } }
     const face = Math.atan2(cam.position.x - m.position.x, cam.position.z - m.position.z) - m.rotation.y;
-    const toYaw = Math.atan2(-(m.position.x - cam.position.x), -(m.position.z - cam.position.z));
-    const seen = (lit || (G && G.fire > .3 && u.name === 'ee')) && G && Math.abs(angDiff(G.yaw, toYaw)) < .7;
+    const seen = (lit || (G && G.fire > .3 && k === 'ee')) && G && inView(m.position.x, m.position.z, .7);
     u.look += ((seen ? 1 : 0) - u.look) * Math.min(1, dt * (seen ? .8 : 3));
     u.body.rotation.y = face + u.off;
     u.head.rotation.y = -u.off * u.look + Math.sin(t * .6 + i) * .04;
     if(Math.random() < dt * .35) u.jerk = (Math.random() - .5) * .9;
     u.jerk *= Math.pow(.02, dt);
-    u.head.rotation.z = SPR[u.name].tilt * (i % 2 ? -1 : 1) + u.jerk + Math.sin(t * 2.3 + i) * .015;
+    u.head.rotation.z = SPR[k].tilt * (i % 2 ? -1 : 1) + u.jerk + Math.sin(t * 2.3 + i) * .015;
     u.head.rotation.x = .08 * u.look;
+    if(moving){ u.wp = (u.wp || 0) + dt * 7; u.body.position.y = Math.abs(Math.sin(u.wp)) * .045; u.spine.rotation.z = Math.sin(u.wp) * .06; }
+    else { u.body.position.y = k === 'ee' ? .06 + Math.sin(t * .9) * .035 : 0; u.spine.rotation.z = Math.sin(t * .5 + i * 2) * .02; }
     u.spine.rotation.x = Math.sin(t * 1.4 + i) * .018 + .04 * u.look;
-    u.spine.rotation.z = Math.sin(t * .5 + i * 2) * .02;
-    if(u.name === 'ee') u.body.position.y = .06 + Math.sin(t * .9) * .035;
   });
+  // Ороолон: frozen while you watch, a stiff glide while you don't, hair swaying
+  { const m = CH.oro, u = m.userData;
+    if(m.parent && !(scare && scare.m === m)){
+      const watched = G && facing('F', .75) && u.after !== 'fade' && !u.fading;
+      const moving = !frozen && !watched && moveStep(m, dt);
+      if(u.fading){ u.fading -= dt * .6; setFade(m, Math.max(0, u.fading)); if(u.fading <= 0){ u.fading = 0; hideMesh(m); } }
+      m.rotation.y = Math.atan2(cam.position.x - m.position.x, cam.position.z - m.position.z);
+      poseStand(u, t, .5); if(moving){ u.ph2 = (u.ph2 || 0) + dt * 3.5; poseWalk(u, u.ph2, .35); }
+      u.J.neck.rotation.set(.3, 0, .35 + Math.sin(t * .4) * .05); u.J.head.rotation.set(.1, 0, watched ? .05 : .25);
+      const atGlass = G && G.oro.stage >= 4 && !u.fading && u.after !== 'fade';
+      if(atGlass){ [-1,1].forEach(d => { u.J['sh'+d].rotation.set(-2.5 + Math.sin(t * 3 + d) * .06, 0, d * .35); u.J['el'+d].rotation.set(-.35, 0, 0); u.J['hn'+d].rotation.set(-.4 + Math.sin(t * 9 + d) * .25, 0, 0); }); }
+      else { u.J.sh1.rotation.x = u.J['sh-1'].rotation.x = -.08; u.J.el1.rotation.x = u.J['el-1'].rotation.x = -.05; }
+      u.hair.forEach((h, j) => h.rotation.z = Math.sin(t * .7 + j) * .04);
+      if(Math.random() < dt * .3) u.jerk = (Math.random() - .5) * .7; u.jerk *= Math.pow(.03, dt); u.J.head.rotation.z += u.jerk;
+    } }
+  // Тийрэн on the ceiling
+  if(G && CH.tii.parent && !(scare && scare.m === CH.tii)){ const m = CH.tii, u = m.userData, tt = G.tii, v = dirVec(tt.dir);
+    m.position.set(cam.position.x + v.x * tt.d, office.H, cam.position.z + v.z * tt.d);
+    m.rotation.set(0, Math.atan2(-v.x, -v.z), Math.PI, 'YXZ');
+    u.ph2 = (u.ph2 || 0) + dt * (tt.phase === 'flee' ? 16 : frozen ? 0 : G.chant ? 1 : 5);
+    poseCrawl(u, u.ph2, tt.phase === 'flee' ? 1.4 : 1);
+    u.J.head.rotation.set(0, Math.PI + Math.sin(t * 1.7) * .3, Math.sin(t * 5) * .15 + (Math.random() < .05 ? (Math.random()-.5) * .8 : 0));
+    u.mats[0].emissiveIntensity = .05 + (lit ? .1 : 0);
+    if(tt.phase === 'flee') setFade(m, Math.max(0, tt.t / 1.2)); }
+  // Албин: a little figure of burnt fairy lights, floating, bulbs flickering
+  { const m = CH.alb, u = m.userData;
+    if(m.parent && G){ const a = G.alb;
+      if(!frozen) moveStep(m, dt);
+      m.rotation.y = Math.atan2(cam.position.x - m.position.x, cam.position.z - m.position.z);
+      poseStand(u, t * 1.6, 1.5); u.J.hips.position.y = .9 * u.s + Math.sin(t * 1.8) * .06;
+      u.J.head.rotation.set(.15, Math.sin(t * .9) * .5, Math.sin(t * 1.3) * .3);
+      [-1,1].forEach(d => { u.J['sh'+d].rotation.set(-.3 + Math.sin(t * 2 + d) * .3, 0, d * (.4 + Math.sin(t * 1.5) * .15)); u.J['kn'+d].rotation.x = .5; });
+      const fa = a.on ? 1 : Math.max(0, a.gone / 1.2);
+      u.bulbs.forEach((b, i) => { b.material.opacity = fa * (Math.random() < .05 ? .15 : .75 + Math.sin(t * 7 + i) * .25); b.scale.setScalar(.07 + (a.on ? 0 : (1 - fa) * .12)); });
+      if(!a.on && a.gone <= 0) hideMesh(m);
+    } }
+  // spirit, children
+  if(SPIRIT.parent){ const u = SPIRIT.userData; u.ph2 = (u.ph2 || 0) + dt * 2.6; poseStand(u, t); poseWalk(u, u.ph2, .5); setFade(SPIRIT, .7 + Math.sin(t * 9) * .15); }
+  KIDS.forEach((k, i) => { if(!k.parent) return; const u = k.userData; poseStand(u, t * 1.5); u.J.head.rotation.set(.1, Math.sin(t * .8 + i) * .4, .25 * (i % 2 ? 1 : -1));
+    k.rotation.y = Math.atan2(cam.position.x - k.position.x, cam.position.z - k.position.z); u.J.hips.position.y = .9 * u.s + Math.abs(Math.sin(t * 3 + i)) * .01; });
   if(flash){ flash.t -= dt; if(flash.t <= 0){ if(!scare){ $('scare').classList.add('hidden'); $('scare').style.opacity = ''; } flash = null; } }
+  // room props: doors, keys, salt, nails, thread, letter, clock
+  if(G){
+    Object.entries(office.doors).forEach(([side, dr]) => { dr.key.visible = G.key === side; dr.salt.visible = G.salt[side];
+      const tgt = dr.open ? -dr.sd * 1.35 : G.door[side] ? -dr.sd * 1.15 : 0; dr.hinge.rotation.y += (tgt - dr.hinge.rotation.y) * Math.min(1, dt * (dr.open ? 14 : 4)); });
+    office.nails.forEach((n, i) => n.visible = i < G.nails);
+    office.thread.forEach(th => th.visible = G.thread > .01); office.threadM.opacity = .35 + .65 * G.thread;
+    office.letter.visible = !G.letterRead;
+    const mins = Math.min(360, G.time / HOUR * 60);
+    office.hM.rotation.z = -(mins % 60) / 60 * Math.PI * 2; office.hH.rotation.z = -(mins / 60) / 12 * Math.PI * 2;
+    // Albin lights
+    const a = G.alb, on = a.on || a.gone > 0;
+    office.orbs.forEach((o, i) => { o.visible = on; if(!on) return; const p = a.pos[i]; if(!p) return;
+      const tx = Math.sin(t * .7 + p.ph) * .9, tz = 1.4 + Math.cos(t * .5 + p.ph) * .5, ty = 1.1 + Math.sin(t * 1.3 + p.ph) * .35;
+      const k = a.on ? Math.min(1, dt * .5) : 0; p.x += (tx - p.x) * k; p.z += (tz - p.z) * k; p.y += ((a.on ? ty : p.y + .4) - p.y) * Math.min(1, dt * 2);
+      o.position.set(p.x, p.y, p.z); const sc = (.16 + Math.sin(t * 6 + i) * .04) * (a.on ? 1 : a.gone / 1.2); o.scale.setScalar(Math.max(.001, sc)); });
+    office.orbL.intensity = on ? (a.on ? 2.6 : 2.6 * a.gone / 1.2) * (.8 + Math.random() * .3) : 0;
+    if(on && a.pos[0]) office.orbL.position.set(a.pos[0].x, a.pos[0].y, a.pos[0].z);
+  }
   // lights: the match, the stove
   const fire = G ? G.fire : .5, open = G && G.feed > 0, mt = G ? G.match : 0;
   office.matchL.intensity = mt > 0 ? (4.2 + Math.random() * 1.2) * Math.min(1, mt / .8) : 0;
   office.flame.visible = mt > 0; office.fl.scale.set(1, .85 + Math.random() * .35, 1);
   office.stoveL.intensity = (fire * 3.2 * (.82 + Math.random() * .3)) + (open ? 14 + Math.random() * 3 : 0);
-  office.glow.material.color.setRGB(1, .38 + .25 * fire, .12).multiplyScalar(.15 + fire * .9 + (open ? .6 : 0));
+  office.glow.material.color.setRGB(1, .38 + .25 * fire, .12).multiplyScalar(.05 + fire * .9 + (open ? .6 : 0));
   office.sdoor.rotation.y += ((open ? -1.7 : 0) - office.sdoor.rotation.y) * Math.min(1, dt * 9);
   if(G) office.coalLumps.forEach((c, i) => c.visible = i < G.coal);
   $('frost').style.opacity = G ? Math.max(0, Math.min(1, (55 - G.warm) / 55)) : 0;
-  cam.rotation.set(0, G ? G.yaw : 0, 0);
+  cam.rotation.set(G ? G.pitch : 0, G ? G.yaw : 0, 0);
   cam.position.set(0, 1.45, office.CZ);
   if(G && G.state === 'play' && G.warm < 30){ cam.position.x += (Math.random() - .5) * .006 * (1 - G.warm / 30); cam.position.y += (Math.random() - .5) * .006 * (1 - G.warm / 30); }
+  if(G && G.chant) cam.position.y -= .03;
   let fxA = G && G.fxT > 0 ? .6 : .045;
   if(scare){
     scare.t += dt; const el = $('scare'), m = scare.m, u = m.userData;
-    cam.getWorldDirection(fwd);
-    if(scare.t < .32){
-      const q = Math.min(1, scare.t / .26), dist = 2.4 - q * q * 1.95;
-      m.position.copy(cam.position).addScaledVector(fwd, dist); m.position.y = cam.position.y - u.faceY + .05;
-      m.rotation.set(0, 0, (Math.random() - .5) * .25);
-      u.body.rotation.y = Math.atan2(cam.position.x - m.position.x, cam.position.z - m.position.z); u.body.position.y = 0;
-      u.head.rotation.set((Math.random() - .5) * .5, (Math.random() - .5) * .7, (Math.random() - .5) * .8); u.spine.rotation.x = .25;
+    cam.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+    const lungeT = scare.ph ? .32 : 1.1;
+    if(scare.t < lungeT){
+      const q = Math.min(1, scare.t / (lungeT * .8)), dist = 2.4 - q * q * (scare.ph ? 1.95 : 2.05);
+      m.position.copy(cam.position).addScaledVector(fwd, dist);
+      if(u.body === true){ m.position.y = cam.position.y - 1.62 * u.s + .1; m.rotation.set(0, Math.atan2(-fwd.x, -fwd.z), (Math.random() - .5) * .2); poseLunge(u, t); }
+      else { m.position.y = cam.position.y - u.faceY + .05; m.rotation.set(0, 0, (Math.random() - .5) * .25);
+        u.body.rotation.y = Math.atan2(cam.position.x - m.position.x, cam.position.z - m.position.z); u.body.position.y = 0;
+        u.head.rotation.set((Math.random() - .5) * .5, (Math.random() - .5) * .7, (Math.random() - .5) * .8); u.spine.rotation.x = .25; }
       office.matchL.intensity = 6; office.flame.visible = false;
-    } else if(el.classList.contains('hidden')){ el.classList.remove('hidden'); scare.t0 = scare.t; }
-    const k = Math.min(1, (scare.t - (scare.t0 || 99)) / .14);
-    const sc = .5 + k * .78 + Math.sin(scare.t * 70) * .025;
-    el.style.opacity = scare.t0 ? Math.min(1, (scare.t - scare.t0) / .04) : 0;
-    el.style.transform = 'translate(' + ((Math.random()-.5)*46) + 'px,' + ((Math.random()-.5)*34) + 'px) scale(' + sc + ') rotate(' + ((Math.random()-.5)*3) + 'deg)';
-    const r = Math.random();
-    el.style.filter = r < .14 ? 'invert(1) contrast(2.2)' : r < .3 ? 'sepia(1) saturate(6) hue-rotate(-45deg) contrast(1.7) brightness(1.3)' : r < .38 ? 'brightness(3) contrast(2)' : 'contrast(1.4) brightness(1.05)';
+      if(!scare.ph){ $('redf').style.opacity = Math.random() < .3 ? .9 : .2; fxA = .3; cam.position.x += (Math.random() - .5) * .08; cam.position.y += (Math.random() - .5) * .08; }
+    } else if(scare.ph && el.classList.contains('hidden')){ el.classList.remove('hidden'); scare.t0 = scare.t; }
+    else if(!scare.ph){ fxA = .8; $('redf').style.opacity = .6; }
+    if(scare.ph){
+      const k = Math.min(1, (scare.t - (scare.t0 || 99)) / .14);
+      const sc = .5 + k * .78 + Math.sin(scare.t * 70) * .025;
+      el.style.opacity = scare.t0 ? Math.min(1, (scare.t - scare.t0) / .04) : 0;
+      el.style.transform = 'translate(' + ((Math.random()-.5)*46) + 'px,' + ((Math.random()-.5)*34) + 'px) scale(' + sc + ') rotate(' + ((Math.random()-.5)*3) + 'deg)';
+      const r = Math.random();
+      el.style.filter = r < .14 ? 'invert(1) contrast(2.2)' : r < .3 ? 'sepia(1) saturate(6) hue-rotate(-45deg) contrast(1.7) brightness(1.3)' : r < .38 ? 'brightness(3) contrast(2)' : 'contrast(1.4) brightness(1.05)';
+    }
     cam.position.x += (Math.random() - .5) * .06; cam.position.y += (Math.random() - .5) * .06;
   }
   if(G && G.state === 'static') fxA = 1;
@@ -867,7 +1620,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 
-window.__narlag = { get G(){ return G; }, startNight, kill, win, CH, strike, addCoal, turn, setGhost, facing };
+window.__manaach = { get G(){ return G; }, startNight, kill, win, CH, KIDS, SPIRIT, office, strike, addCoal, turn, setGhost, facing, doCtx, ctx, useSalt, useBell, useMirror, useCandy, startChant, stopChant, returnBall, openLetter };
 startNight(save.night || 1);
 sdkInit();
 requestAnimationFrame(frame);
