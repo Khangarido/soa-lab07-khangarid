@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Эрийн үг — дүрүүд</title>
+<meta name="claude:search" content="Монгол хэл дээрх хүүхэлдэйн маягийн гудамжны драма тоглоомын дүрийн ном. 1993 оны өвлийн зохиомол хотын гол дүрүүд, бүлэглэлүүд, 8 бүлэгтэй түүх, 5 төгсгөлийг зурагтай танилцуулна. Character bible, story bible, game design concept.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1d2127;--band:#262b33;--ink:#f3f1ec;--mute:#b9bec7;--red:#e2412f;--ice:#9fd3e6;--card:#2e343e;--line:#3c434f}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Russo One",Rubik,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(40px,7vw,64px)}
+h2{font-size:clamp(28px,4vw,40px);margin-bottom:18px}
+h3{font-size:22px}
+p{margin:0 0 10px;max-width:68ch}
+.band{padding-block:clamp(28px,4vw,64px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.alt{background:var(--band)}
+nav.scroll{display:flex;gap:6px;padding:10px max(5vw,16px);background:#15181d;position:sticky;top:0;z-index:5}
+nav a{color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:22px;white-space:nowrap;font-weight:600}
+nav a:hover,nav a:focus-visible{background:var(--red);outline:none}
+.scroll{overflow-x:auto}.scroll a{flex:none}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:28px;align-items:center}
+.tag{color:var(--ice);font-weight:600;margin-bottom:12px}
+.lead{font-size:19px;color:var(--mute);margin-top:16px}
+.note{font-size:14px;color:var(--mute)}
+.scene{width:100%;height:auto;display:block;border-radius:18px}
+.loop{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px;padding:0;list-style:none}
+.loop li{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 12px;font-weight:600}
+.loop li:after{content:" →";color:var(--red)}.loop li:last-child:after{content:""}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:20px}
+.mode{background:var(--card);border-radius:16px;padding:20px}
+.mode b{color:var(--ice)}
+.cast{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:18px}
+.ch{background:var(--card);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.ch .pic{background:linear-gradient(#3a4552,#2a313b);display:flex;justify-content:center;padding-top:10px}
+.ch .pic svg{width:150px;height:200px}
+.ch .tx{padding:16px 18px 20px}
+.ch .nick{color:var(--red);font-weight:800}
+.ch .meta{color:var(--mute);font-size:14px;margin:4px 0 10px}
+.ch dl{margin:10px 0 0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:15px}
+.ch dt{color:var(--ice);font-weight:600}.ch dd{margin:0}
+.gangs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+.gang{border-radius:16px;padding:20px;color:#15181d}
+.gang h3{margin-bottom:8px}
+.steps{display:grid;gap:12px;counter-reset:c}
+.step{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;background:var(--card);border-radius:14px;padding:14px 16px}
+.step .n{font-family:"Russo One",sans-serif;font-size:30px;color:var(--red);line-height:1}
+.step h3{font-size:20px;margin-bottom:4px}
+.step p{color:var(--mute);margin:0}
+.arc{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 22px}
+.arc span{padding:6px 10px;border-radius:8px;font-weight:600;font-size:15px}
+.ends{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.end{background:var(--card);border-radius:14px;padding:16px;border-top:6px solid var(--c)}
+.end b{display:block;font-size:19px;margin-bottom:6px}
+.end p{color:var(--mute);margin:0;font-size:15px}
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+.map div{background:var(--card);border-radius:12px;padding:12px 14px}
+.map b{display:block;color:var(--ice)}
+footer{padding:24px max(5vw,16px);color:var(--mute);font-size:14px;background:#15181d}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<nav class="scroll" aria-label="Хэсгүүд">
+  <a href="#togloom">Тоглоом</a><a href="#durs">Дүрүүд</a><a href="#bulguud">Бүлэглэлүүд</a><a href="#hot">Хот</a><a href="#tuuh">Түүх</a><a href="#togsgol">Төгсгөлүүд</a>
+</nav>
+
+<header class="band">
+  <div class="in hero">
+    <div>
+      <div class="tag">Ажлын нэр · Төмөрхот, 1993 оны өвөл</div>
+      <h1>Эрийн үг</h1>
+      <p class="lead">Айхаа болихын тулд бүлэгт орсон залуу. Хамгаалалт, найз нөхөд, нэр хүндийг олж авна. Тэгээд үнэнч байдал гэж юу болохыг ойлгох хэрэгтэй болно.</p>
+      <p class="note">Бүх дүр, нэр, үйл явдал зохиомол. Дүрүүд бүгд 18-аас дээш насны, гол дүрийн дүү Түвшинээс бусад. Түвшин зодоонд хэзээ ч оролцохгүй.</p>
+    </div>
+    <svg class="scene" id="scene" viewBox="0 0 640 400" role="img" aria-label="Цастай хорооллын байрны өмнө зогсож буй Ананд, Баагий, Ганзаа ах, Сарнай"></svg>
+  </div>
+</header>
+
+<section class="band alt" id="togloom">
+  <div class="in">
+    <h2>Ямар тоглоом бэ?</h2>
+    <p>Утсан дээр Usions дотор тоглох, дээрээс харагдах (top-down) 2D гудамжны амьдралын тоглоом. Хүүхэлдэйн киноны тод зурагтай ч түүх нь ноцтой. Гэмт хэргийн замыг гоё болгож харуулахгүй, үнэ цэнийг нь харуулна.</p>
+    <ul class="loop">
+      <li>Хорооллоо тойрох</li><li>Ажил, даалгавар</li><li>Мөнгө, нэр хүнд</li><li>Бүлэг, найзууд</li><li>Нутаг дэвсгэр</li><li>Сонголт, үр дагавар</li>
+    </ul>
+    <div class="modes">
+      <div class="mode"><h3>Онлайн: «Нэг шөнө хотод»</h3><p>4–12 тоглогч нэг хотод 15 минут тоглоно. Ажил хийж мөнгө олно, бодит тоглогчидтой бүлэг байгуулна, бизнес авна, хорооллыг эзэлнэ. Цагдаагийн <b>халуун</b> өсвөл баригдана. Тойргийн төгсгөлд хамгийн их нутагтай бүлэг ялна.</p></div>
+      <div class="mode"><h3>Ганцаараа: «Түүх»</h3><p>Анандын түүх 8 бүлэгт. Яриа, сонголт, харилцааны оноо (итгэл, хүндлэл, айдас, гомдол) таны төгсгөлийг шийднэ. Эхний хувилбарт 1–2-р бүлэг орно.</p></div>
+      <div class="mode"><h3>Үргэлжлэх ахиц</h3><p>Түвшин, зэрэглэл (Халаасны хулгайчаас Хотын эзэн хүртэл 6 шат), хувцас, дүр өөрчлөлт, өдрийн шагнал, даалгавар, эрэмбэ. Бодит мөнгө огт байхгүй.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="durs">
+  <div class="in">
+    <h2>Гол дүрүүд</h2>
+    <div class="cast" id="cast"></div>
+  </div>
+</section>
+
+<section class="band alt" id="bulguud">
+  <div class="in">
+    <h2>Бүлэглэлүүд</h2>
+    <div class="gangs" id="gangs"></div>
+  </div>
+</section>
+
+<section class="band" id="hot">
+  <div class="in">
+    <h2>Төмөрхотын хороонууд</h2>
+    <div class="map" id="map"></div>
+  </div>
+</section>
+
+<section class="band alt" id="tuuh">
+  <div class="in">
+    <h2>Түүх: 8 бүлэг</h2>
+    <p>Сэтгэл хөдлөлийн зам:</p>
+    <div class="arc" id="arc"></div>
+    <div class="steps" id="steps"></div>
+  </div>
+</section>
+
+<section class="band" id="togsgol">
+  <div class="in">
+    <h2>5 төгсгөл</h2>
+    <p>Төгсгөл нь сүүлийн нэг сонголтоос биш, бүх түүхийн турш хийсэн сонголт, харилцаанаас хамаарна.</p>
+    <div class="ends" id="ends"></div>
+  </div>
+</section>
+
+<footer>«Эрийн үг» бол ажлын нэр. Дүрийн зураг нь эхний ноорог, тоглоомын дотор ийм хэв маягаар хийгдэнэ. Нэр, түүхийг засаж болно.</footer>
+
+<script>
+{
+const OL='#16181c';
+const HAIR={
+  short:(c)=>`<path d="M26 50 Q28 18 60 16 Q92 18 94 50 Q86 34 70 32 Q60 40 44 34 Q32 38 26 50Z" fill="${c}" stroke="${OL}" stroke-width="4" stroke-linejoin="round"/>`,
+  messy:(c)=>`<path d="M24 54 Q20 26 40 18 L46 8 L54 16 L62 6 L70 16 L80 10 L84 22 Q100 30 96 54 Q88 36 74 36 L66 30 L58 38 L48 32 Q34 38 24 54Z" fill="${c}" stroke="${OL}" stroke-width="4" stroke-linejoin="round"/>`,
+  buzz:(c)=>`<path d="M28 46 Q30 20 60 18 Q90 20 92 46 Q80 32 60 32 Q40 32 28 46Z" fill="${c}" stroke="${OL}" stroke-width="4" stroke-linejoin="round"/>`,
+  long:(c)=>`<path d="M22 96 Q14 40 32 24 Q60 4 88 24 Q106 40 98 96 L86 96 Q90 60 82 42 Q60 36 38 42 Q30 60 34 96Z" fill="${c}" stroke="${OL}" stroke-width="4" stroke-linejoin="round"/>`,
+  bun:(c)=>`<circle cx="60" cy="12" r="12" fill="${c}" stroke="${OL}" stroke-width="4"/><path d="M26 54 Q26 20 60 18 Q94 20 94 54 Q84 34 60 34 Q36 34 26 54Z" fill="${c}" stroke="${OL}" stroke-width="4" stroke-linejoin="round"/>`,
+  ushanka:(c)=>`<path d="M20 74 Q14 40 26 30 Q40 10 60 12 Q80 10 94 30 Q106 40 100 74 L88 74 L88 46 L32 46 L32 74Z" fill="${c}" stroke="${OL}" stroke-width="4" stroke-linejoin="round"/><path d="M26 44 Q60 30 94 44 L94 34 Q60 20 26 34Z" fill="#8a6f55" stroke="${OL}" stroke-width="4" stroke-linejoin="round"/>`,
+  beanie:(c)=>`<path d="M24 48 Q24 12 60 12 Q96 12 96 48Z" fill="${c}" stroke="${OL}" stroke-width="4" stroke-linejoin="round"/><rect x="22" y="40" width="76" height="12" rx="6" fill="${c}" stroke="${OL}" stroke-width="4"/><circle cx="60" cy="9" r="7" fill="#f3f1ec" stroke="${OL}" stroke-width="4"/>`,
+  cap:(c)=>`<path d="M26 46 Q26 14 60 14 Q94 14 94 46Z" fill="${c}" stroke="${OL}" stroke-width="4" stroke-linejoin="round"/><path d="M60 44 L108 46 Q108 52 94 52 L60 50Z" fill="${c}" stroke="${OL}" stroke-width="4" stroke-linejoin="round"/>`
+};
+const BROW={
+  calm:'M38 46 L52 46 M68 46 L82 46',
+  worried:'M38 48 L52 43 M68 43 L82 48',
+  hard:'M38 42 L52 48 M68 48 L82 42',
+  up:'M38 44 Q45 40 52 44 M68 44 Q75 40 82 44'
+};
+const MOUTH={
+  flat:'M52 76 L68 76', smile:'M50 73 Q60 82 70 73', smirk:'M52 76 Q62 78 70 71', sad:'M52 78 Q60 72 68 78', grin:'M48 72 Q60 86 72 72 Z'
+};
+function draw(c){
+  const sk=c.skin, j=c.jacket;
+  const extra={
+    scarf:`<path d="M40 104 Q60 114 80 104 L82 114 Q60 124 38 114Z" fill="${c.ex2||'#e2412f'}" stroke="${OL}" stroke-width="4" stroke-linejoin="round"/><path d="M68 112 L74 136 L64 136 L62 116Z" fill="${c.ex2||'#e2412f'}" stroke="${OL}" stroke-width="4" stroke-linejoin="round"/>`,
+    scar:`<path d="M76 56 L84 66 M78 62 L82 58" stroke="#b5574a" stroke-width="3" stroke-linecap="round"/>`,
+    bandage:`<rect x="72" y="58" width="16" height="8" rx="2" fill="#f3e6cf" stroke="${OL}" stroke-width="3" transform="rotate(-20 80 62)"/>`,
+    guitar:`<g transform="rotate(-30 98 130)"><rect x="96" y="80" width="6" height="40" fill="#6b4a2e" stroke="${OL}" stroke-width="3"/><ellipse cx="99" cy="128" rx="13" ry="16" fill="#c0793a" stroke="${OL}" stroke-width="4"/><circle cx="99" cy="128" r="4" fill="${OL}"/></g>`,
+    tracksuit:`<path d="M44 108 L44 150 M76 108 L76 150" stroke="#f3f1ec" stroke-width="4"/>`,
+    beret:'', bag:`<path d="M30 108 L86 150" stroke="#6b4a2e" stroke-width="5"/><rect x="78" y="138" width="20" height="16" rx="3" fill="#a5643a" stroke="${OL}" stroke-width="4"/>`,
+    apron:`<path d="M44 112 L76 112 L78 152 L42 152Z" fill="#cfe3ea" stroke="${OL}" stroke-width="4" stroke-linejoin="round"/>`
+  };
+  const tall=c.kid?0.88:1;
+  return `<svg viewBox="0 0 120 165" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <ellipse cx="60" cy="160" rx="34" ry="5" fill="#000" opacity=".28"/>
+  <g transform="translate(60 160) scale(${tall}) translate(-60 -160)">
+  <rect x="44" y="140" width="13" height="18" rx="4" fill="${c.pants||'#2b2f3a'}" stroke="${OL}" stroke-width="4"/>
+  <rect x="63" y="140" width="13" height="18" rx="4" fill="${c.pants||'#2b2f3a'}" stroke="${OL}" stroke-width="4"/>
+  <path d="M30 150 Q28 112 44 104 L76 104 Q92 112 90 150Z" fill="${j}" stroke="${OL}" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M60 106 L60 150" stroke="${OL}" stroke-width="3" opacity=".5"/>
+  <path d="M34 112 Q22 128 26 146" fill="none" stroke="${OL}" stroke-width="14" stroke-linecap="round"/>
+  <path d="M34 112 Q22 128 26 146" fill="none" stroke="${j}" stroke-width="7" stroke-linecap="round"/>
+  <path d="M86 112 Q98 128 94 146" fill="none" stroke="${OL}" stroke-width="14" stroke-linecap="round"/>
+  <path d="M86 112 Q98 128 94 146" fill="none" stroke="${j}" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="26" cy="148" r="6" fill="${sk}" stroke="${OL}" stroke-width="3.5"/><circle cx="94" cy="148" r="6" fill="${sk}" stroke="${OL}" stroke-width="3.5"/>
+  ${(c.ex||[]).filter(e=>['tracksuit','apron','bag'].includes(e)).map(e=>extra[e]).join('')}
+  ${c.hair==='long'?HAIR.long(c.hc):''}
+  <circle cx="26" cy="64" r="7" fill="${sk}" stroke="${OL}" stroke-width="4"/><circle cx="94" cy="64" r="7" fill="${sk}" stroke="${OL}" stroke-width="4"/>
+  <ellipse cx="60" cy="60" rx="35" ry="38" fill="${sk}" stroke="${OL}" stroke-width="4"/>
+  <ellipse cx="44" cy="70" rx="6" ry="3.5" fill="#e88a7a" opacity=".45"/><ellipse cx="76" cy="70" rx="6" ry="3.5" fill="#e88a7a" opacity=".45"/>
+  <ellipse cx="46" cy="58" rx="6" ry="7" fill="#fff" stroke="${OL}" stroke-width="3"/><ellipse cx="74" cy="58" rx="6" ry="7" fill="#fff" stroke="${OL}" stroke-width="3"/>
+  <circle cx="${46+(c.look||0)}" cy="59" r="3.2" fill="${OL}"/><circle cx="${74+(c.look||0)}" cy="59" r="3.2" fill="${OL}"/>
+  <path d="${BROW[c.brow||'calm']}" stroke="${OL}" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <path d="${MOUTH[c.mouth||'flat']}" stroke="${OL}" stroke-width="3.5" stroke-linecap="round" fill="${c.mouth==='grin'?'#7a2a2a':'none'}"/>
+  ${c.hair==='long'?`<path d="M30 44 Q44 26 60 30 Q76 26 90 44 Q80 34 60 36 Q40 34 30 44Z" fill="${c.hc}" stroke="${OL}" stroke-width="4" stroke-linejoin="round"/>`:HAIR[c.hair](c.hc)}
+  ${(c.ex||[]).filter(e=>!['tracksuit','apron','bag'].includes(e)).map(e=>extra[e]).join('')}
+  </g></svg>`;
+}
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const cast=[
+ {id:'anand',name:'Ананд',nick:'«Чимээгүй»',age:18,role:'Гол дүр',skin:'#e9b88f',hair:'messy',hc:'#2a1d17',jacket:'#4f6f8f',brow:'worried',mouth:'flat',ex:['scarf','guitar'],ex2:'#c9a227',
+  about:'Ээж, дүүтэйгээ хоёр өрөө байранд амьдардаг. Гитар тоглодог, гэртээ тусалдаг, асуудлаас зугтдаг. Автобусанд доромжлогдсоны дараа Хуучин хорооллынхонтой нийлнэ.',
+  want:'Айхаа болих', need:'Хамгаалалт, хамт олон', arc:'Айдсаар хүндлүүлэх нь хүнээр хүндлүүлэхтэй адил биш гэдгийг ойлгоно. Тоглогч түүнийг ахлагч, үнэнч найз, эсвэл гарах замтай болгоно.'},
+ {id:'baagii',name:'Батболд',nick:'«Баагий»',age:18,role:'Анхны найз',skin:'#d9a275',hair:'cap',hc:'#c33b2a',jacket:'#2f2f37',pants:'#3a5a8c',brow:'up',mouth:'grin',look:2,ex:['tracksuit'],
+  about:'Хөгжилтэй, яаруу, гудамжийг сайн мэднэ. Ананд руу бүлгийн дүрмийг заана, өөртөө итгэлтэй болгоно.',
+  want:'Хатуу залуу гэж харагдах', need:'Хаягдахгүй байх', arc:'Түүхийн сэтгэлийн гол. Ананд-ыг хамгаалж, атаархаж, эсвэл буцааж болохгүй урвалтад холбогдоно.'},
+ {id:'ganzaa',name:'Ганзориг',nick:'«Ганзаа ах»',age:22,role:'Бүлгийн ахлагч',skin:'#c98f62',hair:'buzz',hc:'#1a1412',jacket:'#5a3b2e',brow:'calm',mouth:'flat',ex:['scarf'],ex2:'#2f2f37',
+  about:'Тайван, хүндлэлтэй. Бараг хашгирдаггүй. Хороолол өөрийнхнийгөө хамгаалах ёстой гэж итгэдэг.',
+  want:'Хорооллоо нэгдмэл байлгах', need:'Хяналтаа алдахгүй байх', arc:'Залуус хяналтаас гарч, ахууд улам аюултай хэрэг рүү түлхэхэд түүний удирдлага сорилтод орно.'},
+ {id:'tsereg',name:'Мөнх-Эрдэнэ',nick:'«Цэрэг»',age:25,role:'Ах үеийнхэн',skin:'#d39a6a',hair:'ushanka',hc:'#3d4a36',jacket:'#3d4a36',brow:'hard',mouth:'smirk',ex:['scar'],
+  about:'Цэргээс саяхан ирсэн. Сахилга баттай, айдас төрүүлдэг. Захын ахуудтай холбоотой.',
+  want:'Залуусыг зохион байгуулалттай хүч болгох', need:'Мөнгө, нөлөө', arc:'Хүүхдийн маргааныг жинхэнэ гэмт хэрэг болгон өсгөдөг. Түүнийг дагах уу, эсэргүүцэх үү гэдэг гол сонголт.'},
+ {id:'tulga',name:'Тулга',nick:'«Хойд»',age:19,role:'Өрсөлдөгч',skin:'#e0ad83',hair:'beanie',hc:'#2c6a7a',jacket:'#7a2f3a',brow:'hard',mouth:'flat',look:-2,ex:['bandage'],
+  about:'Үйлдвэрийн хөвгүүдийн гишүүн. Муу хүн биш: найз нөхөд, өвчтэй эгчтэй, өөрийн айдастай.',
+  want:'Хорооллоо хамгаалах', need:'Гэр бүлээ тэжээх', arc:'Дайсан, түр холбоотон, эсвэл дэндүү оройтож ойлгосон хүн болно. «Гаднынхан бүгд дайсан» гэсэн итгэлийг эвддэг.'},
+ {id:'sarnai',name:'Сарнай',nick:'',age:18,role:'Анхны хайр',skin:'#f0c39c',hair:'long',hc:'#3b2518',jacket:'#c9a227',brow:'up',mouth:'smile',ex:['bag'],
+  about:'Бие даасан, хурц ухаантай, гудамжны нэр хүндэд огт хамаагүй. Ананд-ыг хэрхэн өөрчлөгдөж байгааг хамгийн түрүүнд анзаарна.',
+  want:'Коллежоо төгсөж хотоос гарах', need:'Үнэнч хүн', arc:'Худал, биелээгүй амлалт, хардалтаар харилцаа нь өөрчлөгдөнө. Тэр шагнал биш: өөрийн зорилго, хил хязгаартай.'},
+ {id:'doljin',name:'Должин',nick:'',age:44,role:'Ананд-ын ээж',skin:'#d9a57a',hair:'bun',hc:'#3a2c26',jacket:'#6b5a8c',brow:'worried',mouth:'sad',ex:['apron'],
+  about:'Нэхмэлийн үйлдвэрт ээлжээр ажилладаг, цалин нь саатдаг. Хүү нь нууцлаг, ширүүн болж байгааг хардаг ч аюулыг бүрэн ойлгодоггүй.',
+  want:'Хүүхдүүдээ хүмүүжүүлэх', need:'Хүүгээ итгэх', arc:'Түүний итгэлийг хадгалж, гэмтээж, эсвэл алдаж болно. Гэрийн үзэгдлүүд гудамжны амьдралын үнийг харуулна.'},
+ {id:'tuvshin',name:'Түвшин',nick:'',age:13,role:'Ананд-ын дүү',kid:true,skin:'#ecbc92',hair:'short',hc:'#2a1d17',jacket:'#3f8f7a',brow:'up',mouth:'smile',look:1,ex:['scarf'],ex2:'#4f6f8f',
+  about:'Ахаа шүтдэг. Бүлэгт орвол аюулгүй, хүндлэлтэй болно гэж боддог. Зодоонд хэзээ ч оролцохгүй.',
+  want:'Ах шигээ болох', need:'Хамгаалалт', arc:'Мөчлөг давтагдаж буйг харуулна. Ананд түүнийг энэ амьдралаас хол байлгах уу, эсвэл өөр рүүгээ татах уу?'}
+];
+document.getElementById('cast').innerHTML=cast.map(c=>`<article class="ch"><div class="pic">${draw(c)}</div><div class="tx">
+<h3>${esc(c.name)} ${c.nick?`<span class="nick">${esc(c.nick)}</span>`:''}</h3>
+<div class="meta">${esc(c.role)} · ${c.age} настай</div>
+<p>${esc(c.about)}</p>
+<dl><dt>Хүсэл</dt><dd>${esc(c.want)}</dd><dt>Хэрэгцээ</dt><dd>${esc(c.need)}</dd><dt>Зам</dt><dd>${esc(c.arc)}</dd></dl></div></article>`).join('');
+
+const by=id=>cast.find(c=>c.id===id);
+const sc=document.getElementById('scene');
+const blocks=[[0,70,200,250,'#8c95a3'],[180,40,220,280,'#a3aab5'],[380,90,260,230,'#7f8896']];
+let s=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3a55"/><stop offset="1" stop-color="#6a7f9c"/></linearGradient><radialGradient id="lamp" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe7a8" stop-opacity=".55"/><stop offset="1" stop-color="#ffe7a8" stop-opacity="0"/></radialGradient></defs>
+<rect width="640" height="400" fill="url(#sky)"/>
+<path d="M0 150 L60 130 L120 140 L160 110 L220 135 L300 120 L360 138 L430 112 L500 130 L560 118 L640 132 L640 260 L0 260Z" fill="#53627a" opacity=".6"/>
+<rect x="520" y="60" width="16" height="120" fill="#4a5568"/><path d="M516 60 L540 60 L536 50 L520 50Z" fill="#4a5568"/><path d="M528 46 Q540 30 532 14 Q548 30 540 44" fill="#c8d2de" opacity=".5"/>`;
+blocks.forEach(([x,y,w,h,col])=>{
+  s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${col}" stroke="${OL}" stroke-width="4"/><rect x="${x}" y="${y}" width="${w}" height="8" fill="#f3f6f9"/>`;
+  for(let r=y+22;r<y+h-40;r+=34)for(let cx=x+14;cx<x+w-24;cx+=30){const lit=((cx*7+r*3)%5)<2;s+=`<rect x="${cx}" y="${r}" width="16" height="20" rx="2" fill="${lit?'#ffd977':'#3a4252'}" stroke="${OL}" stroke-width="2"/>`;}
+});
+s+=`<rect x="0" y="300" width="640" height="100" fill="#e9eef2"/><path d="M0 300 Q160 290 320 302 Q480 312 640 298 L640 310 L0 310Z" fill="#fff"/>
+<rect x="590" y="150" width="8" height="160" fill="#2b2f3a"/><path d="M594 150 Q594 136 574 136" fill="none" stroke="#2b2f3a" stroke-width="6"/><ellipse cx="570" cy="140" rx="10" ry="5" fill="#ffe7a8"/><circle cx="570" cy="190" r="90" fill="url(#lamp)"/>
+<rect x="60" y="282" width="70" height="8" rx="3" fill="#6b4a2e" stroke="${OL}" stroke-width="3"/><rect x="66" y="290" width="6" height="16" fill="#2b2f3a"/><rect x="118" y="290" width="6" height="16" fill="#2b2f3a"/>`;
+const flakes=Array.from({length:60},(_,i)=>`<circle cx="${(i*97)%640}" cy="${(i*53)%300}" r="${1.5+(i%3)}" fill="#fff" opacity=".8"/>`).join('');
+const pos=[['ganzaa',150,148],['baagii',260,160],['anand',360,156],['sarnai',460,160]];
+pos.forEach(([id,x,y])=>{const g=draw(by(id)).replace('<svg ',`<svg x="${x-60}" y="${y}" width="120" height="165" `);s+=g;});
+sc.innerHTML=s+flakes;
+
+const gangs=[
+ {n:'Хуучин хорооллынхон',c:'#9fd3e6',t:'Ананд-ын бүлэг. Ихэнх нь 18–22 насны залуус, хашааны сандал дээр цуглана. Ахлагч нь Ганзаа ах.',r:'Дүрэм: олны өмнө найзаа хаяхгүй · хорооллоо доромжлохгүй · бүлэгтээ худал хэлэхгүй · өрсөлдөгчийн өмнө айдсаа харуулахгүй.'},
+ {n:'Үйлдвэрийн хөвгүүд',c:'#e2412f',t:'Хойд хорооллын өрсөлдөгч бүлэг. Үйлдвэрийн ажилчдын хүүхдүүд. Тулга энд.',r:'Нутаг: Үйлдвэрийн бүс, Хойд хороолол. Заримдаа эвлэрэл санал болгоно.'},
+ {n:'Захын ахууд',c:'#c9a227',t:'Жинхэнэ насанд хүрэгчдийн гэмт бүлэг. Мөнгө, холбоо, аюултай. Цэрэг тэдэнтэй холбоотой.',r:'Тэдэнтэй ойртох тусам мөнгө ихсэх ч эрсдэл, хариуцлага улам хүндэрнэ.'}
+];
+document.getElementById('gangs').innerHTML=gangs.map(g=>`<div class="gang" style="background:${g.c}"><h3>${g.n}</h3><p>${g.t}</p><p><b>${g.r}</b></p></div>`).join('');
+
+const map=[['Хуучин хороолол','Ананд-ын гэр, хашаа, эхлэл'],['Зах','Лангуу, автобусны буудал, цуу яриа'],['Сургуулийн хороо','Коллеж, спорт заал, давхар амьдрал'],['Голын эрэг','Диско, видео салон, кафе, хайр дурлал'],['Үйлдвэрийн бүс','Агуулах, ахууд, аюултай даалгавар'],['Хойд хороолол','Өрсөлдөгчдийн нутаг'],['Хотын төв','Том дэлгүүр, төгсгөлийн түүх']];
+document.getElementById('map').innerHTML=map.map(m=>`<div><b>${m[0]}</b>${m[1]}</div>`).join('');
+
+const arc=['Айдас','Хамт олон','Бахархал','Үнэнч байдал','Дарамт','Хүчирхийлэл','Урвалт','Үр дагавар','Сонголт'];
+document.getElementById('arc').innerHTML=arc.map((a,i)=>`<span style="background:hsl(${200-i*22} 55% ${62-i*3}%);color:#15181d">${a}</span>`).join('');
+
+const ch=[
+ ['Гадна','Ананд-ын энгийн амьдрал. Автобусанд нэг оюутныг дээрэмдэхэд хөндлөнгөөс оролцох гээд доромжлогдоно. Баагий түүнийг гэрт нь хүргэж өгөөд хашаанд урина. Анх удаа хамгаалагдсан мэдрэмж төрнө.'],
+ ['Манайх','Бүлгийн дүрэм, хөл бөмбөг, видео салон. Баагий түүний гадаад төрх, итгэлийг өөрчилнө. Хичээл тасалж эхэлнэ. Өрсөлдөгч өдөөхөд найзаа хаяхгүй гэдгээ батлах ёстой болно. Сарнай өөрчлөлтийг анзаарна.'],
+ ['Үг','Гишүүн дүрэм зөрчиж, олны өмнө шийтгэгдэнэ. Ээж нь коллежийн худлыг мэднэ. Тулга эвлэрэх санал тавина. Хашаанд амлалт өгнө, тэр амлалт урхи болно.'],
+ ['Ахууд','Цэрэг ирж, мөнгө, нөлөөний тухай ярина. Ганзаа хяналтаа барих гэж оролдоно. Ананд-д хор хөнөөлгүй мэт даалгавар өгөгдөнө. Баагий атаархаж эхэлнэ.'],
+ ['Буцах замгүй','Нэг гишүүн гэмтэх эсвэл баригдана. Хэн буруутай вэ гэж маргана. Сарнай сонголт тавина. Түвшин бүлэгт орохыг хүснэ. Хуучин хорооллынхон хуваагдана.'],
+ ['Урвалт','Хэн нэгэн цагдаа эсвэл өрсөлдөгчид мэдээлсэн гэсэн цуу. Баагий ноцтой алдаагаа нуудаг. Ганзаа хатуу шийдвэр гаргана. Ананд найзаа хамгаалах, үнэнийг хэлэх, эсвэл чимээгүй байхыг сонгоно.'],
+ ['Өвөл','Бүлэг хуваагдсан. Ананд харилцаагаа засах гэж оролдоно, гэхдээ бүгдийг нь биш. Түвшин ойлгохгүй маргаанд оролцчихно. Цэрэг сүүлчийн аюултай мөргөлдөөн рүү түлхэнэ. Бүх юм буруу болно.'],
+ ['Асфальт','Ананд бүх юм эхэлсэн хашаа руу эргэж харна. Гэр бүл, Сарнай, Ганзаагийн хувь заяа шийдэгдэнэ. Эцсийн сонголт: мөчлөгийг үргэлжлүүлэх, өөр хүнийг хамгаалах, эсвэл гарах.']
+];
+document.getElementById('steps').innerHTML=ch.map((c,i)=>`<div class="step"><div class="n">${i+1}</div><div><h3>${c[0]}</h3><p>${c[1]}</p></div></div>`).join('');
+
+const ends=[
+ ['Ахлагч','#c9a227','Үлдээд бүлгийн шинэ ахлагч болно. Хүндлэл олох ч гэр бүл, гэнэн цайлгаа алдана. Сүүлийн үзэгдэлд нэг бяцхан хүү түүн рүү бахдан харж байна.'],
+ ['Амлалт','#9fd3e6','Сүүлийн мөргөлдөөнд хамгийн дотны найзаа хамгаална. Нөхөрлөл үлдэх ч бүлэг задарч, Ананд хүнд үр дагавартай нүүр тулна.'],
+ ['Гарсан нь','#7fc79a','Мөргөлдөөний өмнө бүлгээс гарч, туслах хүнд үнэнээ хэлнэ. Амьд үлдэх ч зарим нь түүнийг урвагч гэнэ. Найдвартай ч өвдөлттэй.'],
+ ['Хэний ч найз биш','#e2412f','Байр суурь, өөрийгөө хамгаалахыг бүх хүнээс дээгүүр тавина. Амьд үлдэх ч итгэл, гэр бүл, нөхөрлөлөө алдана. Хайрлагдах биш айгдана.'],
+ ['Мөчлөг','#f3f1ec','Түвшинг хамгаалж, бүлэгт орохоос нь сэргийлнэ. Гудамжны ертөнц хэвээр ч нэг хүүхдийн хувьд мөчлөг тасарна. Хамгийн найдвартай төгсгөл.']
+];
+document.getElementById('ends').innerHTML=ends.map(e=>`<div class="end" style="--c:${e[1]}"><b>${e[0]}</b><p>${e[2]}</p></div>`).join('');
+}
+</script>
+</body>
+</html>
