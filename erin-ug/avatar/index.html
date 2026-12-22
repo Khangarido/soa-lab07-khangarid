@@ -38,6 +38,13 @@ button[aria-pressed=true]{background:var(--red);border-color:var(--red)}
 .sw button{width:44px;height:44px;padding:0;border-radius:50%;border:3px solid #0003;background:var(--c)}
 .sw button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--red)}
 .sw button.orig{background:conic-gradient(#e9c4a0,#7a4a8c,#3d6aa8,#e9c4a0);font-size:12px}
+.pre{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pre button{display:flex;flex-direction:column;align-items:flex-start;text-align:start;padding:12px 14px;min-height:64px}
+.pre small{font-weight:400;color:var(--mute);font-size:14px}
+.pre button[aria-pressed=true] small{color:#fff}
+.hint{color:var(--mute);font-size:14px;margin:0}
+.val{color:var(--ink);float:right}
+input[type=range]{width:100%;height:44px;accent-color:var(--red)}
 .foot{padding:10px 16px;border-top:2px solid var(--edge);color:var(--mute);font-size:13px;flex:none}
 .toast{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
@@ -65,7 +72,7 @@ button[aria-pressed=true]{background:var(--red);border-color:var(--red)}
   <aside class="side">
     <nav class="tabs" id="tabs" aria-label="Ангилал"></nav>
     <div class="body" id="panel"></div>
-    <div class="foot">Туршилт v0.1 · Загвар: VRoid AvatarSample A, B, C (VRoid Project, чөлөөт лиценз) · three.js, three-vrm (MIT)</div>
+    <div class="foot">Туршилт v0.2 · Загвар: VRoid AvatarSample A, B, C (VRoid Project, чөлөөт лиценз) · three.js, three-vrm (MIT)</div>
   </aside>
 </div>
 <script type="module" src="app.js"></script>
