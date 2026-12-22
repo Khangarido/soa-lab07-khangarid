@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Эрийн үг — дүр бүтээх</title>
+<meta name="claude:search" content="Аниме маягийн 3D дүр бүтээх, өөрчлөх туршилтын хуудас. Биеийн хэлбэр, үсний загвар, үс, арьс, нүдний өнгө, хувцас, лоовууз зэрэг малгай, нүүрний хувирал, байрлалыг сольж 3D дүрийг эргүүлж харна. Character creator, avatar customization, VRM.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14161c;--panel:#1d2029;--edge:#2f3442;--ink:#f3f1ec;--mute:#a9afba;--red:#e2412f;--ice:#9fd3e6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;height:100%}
+.view{position:relative;min-height:0}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:10px 14px;pointer-events:none}
+.top h1{font:400 20px/1.1 "Russo One",Rubik,sans-serif;margin:0;flex:1;text-shadow:0 2px 0 #000}
+.top button{pointer-events:auto}
+.cam{position:absolute;bottom:12px;left:12px;display:flex;gap:8px}
+.load{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,12,16,.72);font-weight:600}
+.load[hidden]{display:none}
+.load i{width:min(260px,70%);height:10px;background:#2a2e38;border-radius:6px;overflow:hidden}
+.load i b{display:block;height:100%;width:0;background:var(--ice);transition:width .2s}
+button{font:inherit;font-weight:600;color:var(--ink);background:#2a2e38;border:2px solid var(--edge);border-radius:12px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover{background:#343947}
+button:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+button[aria-pressed=true]{background:var(--red);border-color:var(--red)}
+.side{background:var(--panel);display:flex;flex-direction:column;min-height:0;border-left:2px solid var(--edge)}
+.tabs{display:flex;gap:4px;padding:10px;overflow-x:auto;border-bottom:2px solid var(--edge);flex:none}
+.tabs button{flex:none;border-radius:22px;padding:8px 14px}
+.body{overflow-y:auto;padding:14px 16px 24px;flex:1}
+.grp{margin-bottom:20px}
+.grp h2{font-size:15px;color:var(--mute);margin:0 0 8px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.sw{display:flex;flex-wrap:wrap;gap:10px}
+.sw button{width:44px;height:44px;padding:0;border-radius:50%;border:3px solid #0003;background:var(--c)}
+.sw button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--red)}
+.sw button.orig{background:conic-gradient(#e9c4a0,#7a4a8c,#3d6aa8,#e9c4a0);font-size:12px}
+.foot{padding:10px 16px;border-top:2px solid var(--edge);color:var(--mute);font-size:13px;flex:none}
+.toast{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+@media(max-width:860px){
+ body{overflow:auto}
+ .app{grid-template-columns:minmax(0,1fr);grid-template-rows:56vh auto;height:auto;min-height:100%}
+ .side{border-left:0;border-top:2px solid var(--edge)}
+ .body{overflow:visible}
+}
+@media(prefers-reduced-motion:reduce){.load i b,.toast{transition:none}}
+</style>
+<script type="importmap">
+{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/","@pixiv/three-vrm":"./lib/three-vrm.module.min.js"}}
+</script>
+</head>
+<body>
+<div class="app">
+  <section class="view">
+    <canvas id="c" aria-label="3D дүр. Чирж эргүүлнэ, хоёр хуруугаар томруулна."></canvas>
+    <div class="top"><h1>Дүр бүтээх</h1><button id="bRand" type="button">Санамсаргүй</button><button id="bSave" type="button">Хадгалах</button></div>
+    <div class="cam"><button id="camFull" type="button">Бүтэн бие</button><button id="camFace" type="button">Нүүр</button></div>
+    <div class="load" id="load"><span id="loadT">Дүр ачаалж байна...</span><i><b id="loadB"></b></i></div>
+    <div class="toast" id="toast"></div>
+  </section>
+  <aside class="side">
+    <nav class="tabs" id="tabs" aria-label="Ангилал"></nav>
+    <div class="body" id="panel"></div>
+    <div class="foot">Туршилт v0.1 · Загвар: VRoid AvatarSample A, B, C (VRoid Project, чөлөөт лиценз) · three.js, three-vrm (MIT)</div>
+  </aside>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
