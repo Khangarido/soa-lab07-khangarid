@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Эрийн үг — 1-р бүлэг</title>
+<meta name="claude:search" content="Монгол хэл дээрх pixel art түүхэн тоглоомын 1-р бүлгийн прототип. 1993 оны өвөл 10-р ангийн сурагч Ананд сургууль дээрээ болон гэр рүүгээ харих замдаа зодуулж, хорооллын залуустай танилцана. Яриа, сонголт, харилцааны оноотой visual novel маягийн тоглоом.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#101216;--box:#1c1f26;--edge:#3b404c;--ink:#f1eee8;--mute:#aab0bb;--red:#e2412f;--ice:#9fd3e6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.px{font-family:"Press Start 2P",monospace}
+header{display:flex;align-items:center;gap:8px;padding:8px max(3vw,12px);max-width:1000px;margin:0 auto}
+header h1{font-size:13px;margin:0;flex:1;line-height:1.4}
+button{font:inherit;color:var(--ink);background:#2a2e37;border:3px solid var(--edge);border-radius:0;min-height:44px;padding:8px 14px;cursor:pointer;box-shadow:0 3px 0 #000}
+button:hover{background:#343945}
+button:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #000}
+main{max-width:1000px;margin:0 auto;padding:0 max(3vw,12px) 24px}
+.stage{position:relative;aspect-ratio:16/9;background:#000;border:4px solid #000;box-shadow:0 0 0 3px var(--edge);overflow:hidden}
+.stage canvas.full{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.ports{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-end;gap:2%;pointer-events:none}
+.ports canvas{height:74%;image-rendering:pixelated;transition:filter .2s,transform .2s;filter:drop-shadow(0 4px 0 rgba(0,0,0,.45))}
+.ports canvas.kid{height:62%}
+.ports canvas.dim{filter:brightness(.55) drop-shadow(0 4px 0 rgba(0,0,0,.45))}
+.ports canvas.talk{transform:translateY(-2%)}
+.flash{position:absolute;inset:0;background:#c01818;opacity:0;pointer-events:none}
+.stage.hit{animation:shake .45s steps(6)}
+.stage.hit .flash{animation:fl .45s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translate(-8px,3px)}40%{transform:translate(7px,-4px)}60%{transform:translate(-5px,2px)}80%{transform:translate(4px,-2px)}}
+@keyframes fl{0%{opacity:.55}100%{opacity:0}}
+.card{position:absolute;inset:0;background:rgba(0,0,0,.82);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px;padding:16px}
+.card.on{display:flex}
+.card b{font-size:clamp(14px,3vw,22px);color:var(--mute)}
+.card strong{font-size:clamp(26px,6vw,48px);line-height:1.2}
+.box{margin-top:14px;background:var(--box);border:4px solid var(--edge);box-shadow:0 0 0 4px #000;padding:14px 18px 16px;min-height:150px;cursor:pointer}
+.name[hidden]{display:none}
+.name{display:inline-block;font-size:12px;padding:6px 8px;margin-bottom:10px;background:#000;line-height:1.3}
+.text{margin:0;font-size:18px;min-height:3.1em;white-space:pre-line}
+.text.nar{color:var(--mute);font-style:italic}
+.text.th{color:var(--ice);font-style:italic}
+.more{float:right;color:var(--mute);font-size:12px;animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:0}}
+.choices{display:grid;gap:10px;margin-top:12px}
+.choices button{text-align:start;font-size:17px;background:#232733}
+.choices button:before{content:"▸ ";color:var(--red)}
+.panel{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.panel.on{display:flex}
+.panel .in{background:var(--box);border:4px solid var(--edge);box-shadow:0 0 0 4px #000;padding:18px;width:min(460px,100%);max-height:90vh;overflow:auto}
+.panel h2{font-size:13px;margin:0 0 14px}
+.bars{display:grid;gap:9px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 2em;gap:8px;align-items:center;font-size:15px}
+.bar i{display:block;height:14px;background:#2a2e37;border:2px solid #000;position:relative}
+.bar i:after{content:"";position:absolute;inset:0;width:var(--w);background:var(--c)}
+.log{margin:14px 0 0;padding-left:1.2em;color:var(--mute);font-size:15px}
+.sum{margin-top:6px}
+.sum p{margin:0 0 10px}
+.note{color:var(--mute);font-size:14px;margin:12px 0 0}
+@media(prefers-reduced-motion:reduce){.stage.hit,.stage.hit .flash,.more{animation:none}}
+@media(max-width:560px){.text{font-size:17px}.box{padding:12px 14px}}
+</style>
+</head>
+<body>
+<header>
+  <h1 class="px">Эрийн үг · 1-р бүлэг</h1>
+  <button id="bStats" type="button">Харилцаа</button>
+  <button id="bReset" type="button">Эхнээс</button>
+</header>
+<main>
+  <div class="stage" id="stage">
+    <canvas class="full" id="bg" width="160" height="90"></canvas>
+    <div class="ports" id="ports"></div>
+    <canvas class="full" id="fx" width="160" height="90"></canvas>
+    <div class="flash"></div>
+    <div class="card" id="card"><b class="px" id="cardA"></b><strong class="px" id="cardB"></strong></div>
+  </div>
+  <div class="box" id="box" role="button" tabindex="0" aria-label="Үргэлжлүүлэх">
+    <span class="name px" id="name" hidden></span>
+    <p class="text" id="text">Ачаалж байна...</p>
+    <div class="choices" id="choices"></div>
+  </div>
+  <p class="note">Прототип: зураг, зохиол хоёулаа ноорог. Дэлгэц эсвэл Space товч дарж үргэлжлүүлнэ.</p>
+</main>
+<div class="panel" id="panel"><div class="in"><h2 class="px">Харилцаа</h2><div class="bars" id="bars"></div><ol class="log" id="log"></ol><p></p><button id="bClose" type="button">Хаах</button></div></div>
+
+<script>
+{
+/* ---------- Дүрүүд ---------- */
+const CH={
+ anand:{n:'Ананд',col:'#9fd3e6',skin:'#e7b48a',hair:'messy',hc:'#2a1d17',jk:'#4f6f8f',sc:'#c9a227',brow:'worried',mouth:'flat'},
+ baagii:{n:'Баагий',col:'#ff7a5c',skin:'#d7a072',hair:'cap',hc:'#2a1d17',cap:'#c33b2a',jk:'#2f3140',brow:'up',mouth:'smile',look:1},
+ ganzaa:{n:'Ганзаа ах',col:'#e8c46a',skin:'#c48b5e',hair:'buzz',hc:'#17110f',jk:'#5a3b2e',sc:'#2f3140',brow:'calm',mouth:'flat'},
+ sarnai:{n:'Сарнай',col:'#f2a7c3',skin:'#efc29b',hair:'long',hc:'#3b2518',jk:'#7a4c8c',brow:'up',mouth:'flat',look:-1},
+ doljin:{n:'Ээж',col:'#c9b6f0',skin:'#d6a379',hair:'bun',hc:'#3a2c26',jk:'#6b5a8c',sc:'#b8c9d6',brow:'worried',mouth:'sad'},
+ tuvshin:{n:'Түвшин',col:'#8fe0b0',skin:'#ecbc92',hair:'short',hc:'#2a1d17',jk:'#3f8f7a',sc:'#4f6f8f',brow:'up',mouth:'smile',kid:1,look:1},
+ hurel:{n:'Хүрэлээ',col:'#d0d4dc',skin:'#cf9a6c',hair:'buzz',hc:'#3a2a20',jk:'#26262c',brow:'hard',mouth:'smirk',scar:1,look:-1},
+ str1:{n:'Танихгүй залуу',col:'#d0d4dc',skin:'#d8a47a',hair:'hood',hood:'#3d4552',jk:'#3d4552',mask:'#7a2f3a',brow:'hard',mouth:'flat'},
+ str2:{n:'Танихгүй залуу',col:'#d0d4dc',skin:'#c99668',hair:'beanie',hc:'#2c3e4a',jk:'#5c3a2a',brow:'hard',mouth:'smirk',look:-1}
+};
+const OL='#14111a';
+function shade(h,k){const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;r=Math.max(0,Math.min(255,Math.round(r*k)));g=Math.max(0,Math.min(255,Math.round(g*k)));b=Math.max(0,Math.min(255,Math.round(b*k)));return '#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1)}
+function portrait(c,hurt){
+  const W=32,H=40,G=new Array(W*H).fill(null);
+  const S=(x,y,col)=>{if(x>=0&&y>=0&&x<W&&y<H)G[y*W+x]=col};
+  const R=(x,y,w,h,col)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)S(i,j,col)};
+  const E=(cx,cy,rx,ry,col,p)=>{for(let y=0;y<H;y++)for(let x=0;x<W;x++){const dx=(x+.5-cx)/rx,dy=(y+.5-cy)/ry;if(dx*dx+dy*dy<=1&&(!p||p(x,y)))S(x,y,col)}};
+  const P=(pts,col)=>pts.forEach(([x,y])=>S(x,y,col));
+  const sk=c.skin,sd=shade(sk,.82),hc=c.hc||'#222',hd=shade(hc,.7);
+  // back layers
+  if(c.hair==='long'){E(16,21,12,14,hd,(x,y)=>y<=33);E(15.5,20.5,11,13,hc,(x,y)=>y<=32)}
+  if(c.hair==='hood'){E(16,18,13,13.5,shade(c.hood,.75));E(15.5,17.5,12.2,12.8,c.hood)}
+  // body
+  const jk=c.jk,jd=shade(jk,.72);
+  E(16,42,12.5,12.5,jd,(x,y)=>y>=29);E(15,42,11.5,12,jk,(x,y)=>y>=29);
+  R(16,31,1,9,jd);
+  R(14,26,4,4,sd);
+  if(c.sc){R(10,28,12,2,c.sc);R(10,30,12,1,shade(c.sc,.75));R(19,31,3,5,c.sc)}
+  // ears + head
+  if(c.hair!=='hood'&&c.hair!=='ushanka'){E(7,18,2.2,2.8,sd);E(25,18,2.2,2.8,sd)}
+  E(16,17,9.6,10.6,sd);E(15.3,16.3,8.9,9.9,sk);
+  // hair front
+  const h=c.hair;
+  if(h==='messy'){E(16,11,10.6,7.2,hd,(x,y)=>y<=13);E(15.4,10.4,9.9,6.6,hc,(x,y)=>y<=13);
+    [1,2,1,2,2,1,2,1,2,2,1,2,1,2,1,2,1].forEach((v,i)=>R(8+i,13,1,v,i%3?hc:hd));
+    P([[9,5],[12,3],[13,3],[16,2],[17,3],[20,3],[23,5],[11,4],[19,2]],hc)}
+  if(h==='cap'){E(16,11.5,10.6,7.6,shade(c.cap,.72),(x,y)=>y<=12);E(15.4,11,9.9,7,c.cap,(x,y)=>y<=12);R(15,12,13,2,shade(c.cap,.72));R(7,13,2,3,hc);R(23,13,2,3,hc);P([[15,7],[16,7]],'#f1eee8')}
+  if(h==='buzz'){E(16,13.5,9.8,8.4,hc,(x,y)=>y<=12);R(7,13,2,4,hc);R(23,13,2,4,hc)}
+  if(h==='short'){E(16,11.5,10.2,7,hc,(x,y)=>y<=12);R(9,12,15,2,hc);P([[11,14],[14,14],[18,14]],hc)}
+  if(h==='long'){E(16,11,10.6,7,hc,(x,y)=>y<=13);R(6,12,3,15,hc);R(23,12,3,15,hc);R(16,5,1,6,hd);R(9,12,6,2,hc)}
+  if(h==='bun'){E(16,4.5,4.2,3.6,hd);E(15.6,4.2,3.6,3,hc);E(16,11.5,10,6.6,hc,(x,y)=>y<=12);R(15,8,1,4,hd)}
+  if(h==='beanie'){E(16,11,10.8,8.2,hd,(x,y)=>y<=11);E(15.4,10.4,10.1,7.6,hc,(x,y)=>y<=11);R(5,10,22,3,hd);E(16,2.6,2.6,2.6,'#e9e4da')}
+  if(h==='hood'){R(9,9,14,3,shade(c.hood,.75));}
+  // face
+  const look=c.look||0,dk='#1d1620';
+  const nar=c.brow==='hard';
+  R(11,nar?18:17,2,nar?2:3,'#fff');R(19,nar?18:17,2,nar?2:3,'#fff');
+  R(look>=0?12:11,18,1,2,dk);R(look>=0?20:19,18,1,2,dk);
+  const bc=h==='hood'?dk:hd;
+  const B={calm:[[10,15],[11,15],[12,15],[13,15],[18,15],[19,15],[20,15],[21,15]],
+    hard:[[10,14],[11,14],[12,15],[13,16],[18,16],[19,15],[20,14],[21,14]],
+    worried:[[10,16],[11,15],[12,15],[13,14],[18,14],[19,15],[20,15],[21,16]],
+    up:[[10,14],[11,14],[12,14],[13,14],[18,14],[19,14],[20,14],[21,14]]};
+  P(B[c.brow||'calm'],bc);
+  P([[15,20],[16,21]],sd);
+  if(c.mask){R(8,21,16,6,c.mask);R(8,21,16,1,shade(c.mask,.7))}
+  else{
+    const mc='#5a2630';
+    const M={flat:[[14,23],[15,23],[16,23],[17,23]],smile:[[13,22],[14,23],[15,23],[16,23],[17,23],[18,22]],
+      sad:[[13,24],[14,23],[15,23],[16,23],[17,23],[18,24]],smirk:[[14,23],[15,23],[16,23],[17,22],[18,21]]};
+    P(M[hurt?'flat':(c.mouth||'flat')],mc);
+    P([[10,20],[11,20],[20,20],[21,20]],shade(sk,.9));
+  }
+  if(c.scar)P([[21,14],[22,15],[22,16],[23,17]],'#9a4a42');
+  if(hurt){R(9,19,3,2,'#7d4f8f');P([[10,16],[9,17],[13,20]],'#7d4f8f');R(19,21,4,2,'#f1ddbf');P([[20,21],[21,22]],'#d9bfa0');P([[17,23]],'#b0283a');P([[12,15],[13,15]],'#7d4f8f')}
+  // outline
+  const O=G.slice();
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(G[y*W+x])continue;
+    const n=[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>{const X=x+a,Y=y+b;return X>=0&&Y>=0&&X<W&&Y<H&&G[Y*W+X]});
+    if(n)O[y*W+x]=OL}
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  O.forEach((col,i)=>{if(col){g.fillStyle=col;g.fillRect(i%W,(i/W)|0,1,1)}});
+  return cv;
+}
+
+/* ---------- Арын зураг (160x90) ---------- */
+const bgc=document.getElementById('bg').getContext('2d');
+const R=(x,y,w,h,col)=>{bgc.fillStyle=col;bgc.fillRect(x,y,w,h)};
+function glow(cx,cy,rs,col){bgc.fillStyle=col;rs.forEach(r=>{for(let y=Math.floor(cy-r);y<=cy+r;y++)for(let x=Math.floor(cx-r);x<=cx+r;x++){if((x-cx)**2+(y-cy)**2<=r*r)bgc.fillRect(x,y,1,1)}})}
+function lit(x,y,w,h,step,seed,on,off){for(let j=y;j<y+h-3;j+=step)for(let i=x;i<x+w-3;i+=step){R(i,j,3,3,((i*7+j*13+seed)%9)<3?on:off)}}
+const BG={
+ home(night){
+  R(0,0,160,90,'#7a604c');for(let x=0;x<160;x+=8)R(x,0,1,68,'#6e5543');for(let y=4;y<68;y+=8)for(let x=4;x<160;x+=8)R(x,y,1,1,'#8c705a');
+  R(8,8,54,40,'#6c1f2a');R(10,10,50,36,'#9a2f3a');
+  for(let x=10;x<60;x+=4){R(x,10,2,2,'#d8a83a');R(x,44,2,2,'#d8a83a')}for(let y=10;y<46;y+=4){R(10,y,2,2,'#d8a83a');R(58,y,2,2,'#d8a83a')}
+  for(let k=0;k<10;k++){R(35-k,18+k,2*k+1,1,'#d8a83a');R(35-k,37-k,2*k+1,1,'#d8a83a')}for(let k=0;k<6;k++){R(35-k,22+k,2*k+1,1,'#6c1f2a');R(35-k,33-k,2*k+1,1,'#6c1f2a')}
+  const gl=night?'#141b33':'#3d5a80';
+  R(96,10,48,40,'#d6cfc2');R(99,13,20,34,gl);R(122,13,19,34,gl);R(101,30,9,17,shade(gl,.7));R(124,26,12,21,shade(gl,.7));lit(101,30,9,17,4,1,'#ffd977',shade(gl,.6));lit(124,26,12,21,4,5,'#ffd977',shade(gl,.6));
+  R(99,44,20,3,'#e9eef2');R(122,44,19,3,'#e9eef2');R(94,50,52,3,'#e8e2d6');
+  R(104,56,34,10,'#c9c2b4');for(let x=106;x<138;x+=4)R(x,56,1,10,'#a59e90');
+  R(0,68,160,22,'#4a372c');for(let x=0;x<160;x+=12)R(x,68,1,22,'#3d2d24');R(0,68,160,1,'#2c2019');
+  R(18,60,64,4,'#a5643a');R(18,64,64,2,'#7d4a2a');R(22,66,3,18,'#7d4a2a');R(75,66,3,18,'#7d4a2a');
+  R(30,52,10,8,'#c0c6cc');R(31,51,8,1,'#9aa0a8');R(40,54,3,2,'#c0c6cc');R(32,49,6,1,'#2b2f3a');R(39,52,1,8,'#8d939b');
+  R(50,56,4,4,'#e8e2d6');R(58,56,4,4,'#d05a4a');R(46,58,1,1,'#e8e2d6');
+  R(66,52,3,8,'#efe6cf');R(67,50,1,2,'#ffcc55');
+  if(night){bgc.fillStyle='rgba(8,12,30,.45)';bgc.fillRect(0,0,160,90)}
+  glow(67.5,50,[8,14,22],'rgba(255,200,110,.07)');
+ },
+ school(){
+  R(0,0,160,90,'#d9d2bc');R(0,44,160,30,'#3f7a5e');R(0,43,160,2,'#2e5c46');
+  R(0,74,160,16,'#9a744e');for(let y=74;y<90;y+=4)for(let x=((y/4)%2)*6;x<160;x+=12)R(x,y,1,4,'#7d5c3c');R(0,74,160,1,'#6a4c30');
+  [8,56,104].forEach(wx=>{R(wx,6,34,32,'#ece6d4');R(wx+2,8,14,28,'#8fb3cf');R(wx+18,8,14,28,'#8fb3cf');R(wx+2,8,14,6,'#a9c6dc');R(wx+18,8,14,6,'#a9c6dc');R(wx+2,30,14,6,'#e4ebf1');R(wx+18,30,14,6,'#e4ebf1');R(wx+5,24,3,6,'#6f8a9c');R(wx+24,22,4,8,'#6f8a9c')});
+  R(12,48,26,9,'#d8d2c4');for(let x=14;x<38;x+=3)R(x,48,1,9,'#b5ae9f');R(108,48,26,9,'#d8d2c4');for(let x=110;x<134;x+=3)R(x,48,1,9,'#b5ae9f');
+  R(60,47,28,19,'#b58a5a');R(61,48,26,17,'#c99c6a');R(63,50,8,6,'#f1eee8');R(73,50,9,8,'#f1eee8');R(64,58,7,5,'#f3e7a0');R(75,60,9,4,'#f1eee8');
+  R(45,10,8,12,'#b8322a');R(48,13,2,2,'#f0c840');R(47,14,4,1,'#f0c840');
+  R(144,26,14,48,'#5e4028');R(145,27,12,46,'#6b4a2e');R(146,49,2,2,'#e8c46a');R(147,30,8,8,'#8fb3cf');
+ },
+ street(){
+  ['#1e2540','#283058','#3a3a66','#57466e','#7a5572','#9a6470'].forEach((c,i)=>R(0,i*8,160,8,c));R(0,48,160,10,'#9a6470');
+  R(136,6,4,4,'#f1eee8');R(137,6,3,3,'#283058');
+  R(0,18,34,40,'#2c3150');R(30,26,40,32,'#343a5c');R(86,14,44,44,'#2c3150');R(126,24,34,34,'#343a5c');
+  lit(2,22,30,34,5,2,'#ffd977','#232842');lit(32,30,36,26,5,7,'#ffcf6a','#2a2f4c');lit(88,18,40,38,5,3,'#ffd977','#232842');lit(128,28,30,28,5,4,'#ffcf6a','#2a2f4c');
+  R(0,18,34,2,'#e9eef2');R(86,14,44,2,'#e9eef2');R(30,26,40,2,'#e9eef2');R(126,24,34,2,'#e9eef2');
+  const gc=['#5b6470','#6d5a4c','#4f5f55','#6a5f74'];
+  for(let gx=0,k=0;gx<160;gx+=23,k++){const c=gc[k%4];R(gx,52,21,22,c);R(gx+1,54,19,20,shade(c,.85));R(gx+10,54,1,20,shade(c,.6));R(gx-1,50,23,3,'#e9eef2');R(gx+3,62,3,1,shade(c,.6))}
+  R(48,58,10,5,'#c0392b');R(50,60,6,1,'#f1eee8');
+  R(0,74,160,16,'#dfe6ec');for(let x=4;x<160;x+=9)R(x,79+(x%3),4,1,'#c3ccd5');R(0,74,160,1,'#b7c1cb');
+  R(124,28,2,46,'#23262e');R(116,28,10,2,'#23262e');R(115,30,6,2,'#ffe7a8');
+  glow(118,36,[10,18,28],'rgba(255,230,160,.07)');
+ },
+ yard(){
+  R(0,0,160,90,'#2e2a28');for(let y=4;y<76;y+=6)R(0,y,160,1,'#262220');for(let y=0;y<76;y+=12)for(let x=(y%24?6:0);x<160;x+=12){R(x,y,1,6,'#262220');R(x+6,y+6,1,6,'#262220')}
+  R(6,18,44,60,'#1b1816');R(8,20,40,56,'#141b30');R(12,30,14,30,'#1b2440');lit(13,32,12,26,4,3,'#ffd977','#1b2440');R(30,36,16,24,'#1b2440');lit(31,38,14,20,4,6,'#ffd977','#1b2440');R(8,64,40,12,'#c9d3dd');
+  for(let i=0;i<14;i++)R(10+(i*11)%36,22+(i*17)%40,1,1,'#f1eee8');
+  R(0,76,160,14,'#3c3734');R(0,76,160,1,'#4a4440');
+  R(128,18,16,20,'#c9a227');R(130,20,12,8,'#2e2a28');R(130,30,12,2,'#2e2a28');R(130,34,8,2,'#2e2a28');
+  R(118,64,26,5,'#1d1d1f');R(120,59,22,5,'#252527');R(118,54,26,5,'#1d1d1f');R(124,55,14,3,'#333');R(124,65,14,3,'#333');
+  R(94,68,24,3,'#6b4a2e');R(96,71,2,7,'#4a3220');R(114,71,2,7,'#4a3220');
+  R(72,58,16,20,'#5a4a3a');R(72,62,16,2,'#3a3028');R(72,72,16,2,'#3a3028');R(71,58,18,2,'#3a3028');
+  R(74,52,12,6,'#c8341f');R(76,48,8,6,'#f07a2c');R(78,44,4,6,'#ffc54a');R(79,42,2,3,'#fff0a0');
+  R(100,0,1,10,'#111');R(99,10,3,3,'#ffd977');
+  glow(80,52,[14,24,38],'rgba(255,130,50,.08)');glow(100.5,11,[6,12],'rgba(255,220,130,.06)');
+ },
+ room(){
+  R(0,0,160,90,'#1b2036');for(let x=0;x<160;x+=10)R(x,0,1,78,'#181c30');
+  R(38,8,84,48,'#2f354d');R(41,11,38,42,'#0d1226');R(81,11,38,42,'#0d1226');
+  R(44,26,16,27,'#151b33');lit(45,28,14,24,4,2,'#ffd977','#151b33');R(96,22,20,31,'#151b33');lit(97,24,18,28,4,8,'#ffd977','#151b33');
+  R(64,44,30,9,'#1b2238');R(78,46,2,2,'#ff8a3a');R(41,48,78,5,'#c9d3dd');R(36,56,88,3,'#3a4058');
+  for(let i=0;i<10;i++)R(43+(i*13)%74,13+(i*7)%30,1,1,'#c9d3dd');
+  R(0,62,62,28,'#2a3352');R(0,66,62,24,'#3d4f7a');R(4,60,20,8,'#c9cfdc');R(0,66,62,2,'#33446a');
+  R(0,78,160,12,'#12172a');R(60,78,44,12,'rgba(160,190,230,.10)');
+  R(133,34,3,26,'#5a3a20');R(132,32,5,4,'#3a2414');R(127,58,14,8,'#a0602e');R(126,64,16,10,'#a0602e');R(128,60,12,3,'#b8743a');R(132,66,4,4,'#2b1a10');R(134,40,1,30,'#d8d2c4');
+  glow(79,47,[5,10],'rgba(255,140,60,.10)');
+ },
+ black(){R(0,0,160,90,'#000')}
+};
+
+/* ---------- Цас ---------- */
+const fx=document.getElementById('fx').getContext('2d');
+const flakes=Array.from({length:70},(_,i)=>({x:(i*37)%160,y:(i*23)%90,v:.15+(i%5)*.06,d:(i%3)-1}));
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let snowOn=false;
+function snow(){fx.clearRect(0,0,160,90);if(snowOn){fx.fillStyle='#fff';flakes.forEach(f=>{if(!calm){f.y+=f.v;f.x+=f.d*.05;if(f.y>90){f.y=-1;f.x=(f.x+53)%160}}fx.fillRect(Math.round(f.x),Math.round(f.y),1,1)})}if(!calm)requestAnimationFrame(snow)}
+
+/* ---------- Зохиол ---------- */
+const S={
+start:[
+ ['title','1-р бүлэг','Гадна'],
+ ['bg','home'],['show'],
+ ['n','1993 оны өвөл. Төмөрхот. Гадаа хасах гучин хэм.'],
+ ['n','Цахилгаан дахиад тасарчээ. Ээж лааны гэрэлд цай чанаж байна.'],
+ ['show','doljin'],
+ ['doljin','Ананд аа, бос. Сургуульдаа хоцорлоо шүү.'],
+ ['doljin','Энэ сарын цалин дахиад саатлаа. Хичээлээ тараад талхны дараалалд зогсоод өгөөч. Миний ээлж оройтно.'],
+ ['n','Ээж ширээн дээр хэдэн үрчгэр дэвсгэрт тавив. Энэ долоо хоногийн талхны мөнгө.'],
+ ['show','doljin','tuvshin'],
+ ['tuvshin','Ах аа, өнөөдөр надтай хоккей тоглох уу? Чи өчигдөр амласан шүү дээ!'],
+ ['ch',[
+   ['Ээж ээ, санаа зоволтгүй. Талх авчирна.','mom+1','h_a'],
+   ['Түвшин рүү: «Орой заавал тоглоно. Амлая.»','tuv+1 !promise','h_b'],
+   ['Яаран хувцаслаад үг дуугүй гарах.','mom-1','h_c']]]
+],
+h_a:[['doljin','Миний хүү. Малгайгаа сайн өмсөөрэй, чихээ хөлдөөнө.'],['go','school']],
+h_b:[['tuvshin','Тэгвэл би гадаа хаалганы дэргэд хүлээж байна шүү!'],['doljin','Талхаа бас бүү мартаарай.'],['go','school']],
+h_c:[['doljin','...Ананд? Талх!'],['th','Хаалга араас минь хаагдав. Ээжийн дуу шатан дээр цуурайтав.'],['go','school']],
+
+school:[
+ ['bg','school'],['show'],
+ ['n','Гуравдугаар сургууль. Ананд 10б ангид сурдаг. Ангидаа хамгийн чимээгүй нь.'],
+ ['n','Завсарлагаанаар коридорт Хүрэлээ, түүний хоёр нөхөр замыг нь хаав.'],
+ ['show','hurel'],
+ ['hurel','Хөөе, Гитарчин. Өнөөдрийн татвараа өгөх үү?'],
+ ['show','anand','hurel'],
+ ['anand','...Надад мөнгө алга.'],
+ ['hurel','Алга гэнэ ээ. За, халаасаа эргүүл.'],
+ ['th','Халаасанд ээжийн өгсөн талхны мөнгө байгаа.'],
+ ['ch',[
+   ['Мөнгөө өгөх.','fear+1 !noBread','s_give'],
+   ['«Үгүй. Энэ ээжийн мөнгө.»','rep+1 fear-1','s_no'],
+   ['Багшийн өрөө рүү гүйх.','!snitch','s_teach']]]
+],
+s_give:[
+ ['hurel','Сайн хүү. Маргааш бас ийм хэмжээтэй шүү.'],
+ ['n','Явахдаа нэг нь Анандын шилэн хүзүү рүү алгадав. Коридор бүхэлдээ инээлдэв.'],
+ ['th','Хэн ч юм хэлсэнгүй. Хэн ч.'],
+ ['go','after']],
+s_no:[
+ ['hurel','Юу гэнээ?'],
+ ['hit'],['set','hurt'],
+ ['n','Цохилт гэдсэнд нь ирэв. Дараа нь дахиад. Ананд хүйтэн шалан дээр унав.'],
+ ['n','Мөнгийг нь халааснаас нь сугалж авав.'],['set','noBread'],
+ ['hurel','Дараа удаа өөрөө өгөх байх.'],
+ ['go','after']],
+s_teach:[
+ ['n','Багш Хүрэлээгийнхнийг загнаж, ангид нь оруулав. Ананд мөнгөө аварчээ.'],
+ ['n','Гэвч хичээл тарахад тэд сургуулийн арын хашаанд хүлээж байлаа.'],
+ ['hurel','Хов зөөгч. Манай сургуульд хов зөөгчийг юу хийдгийг мэдэх үү?'],
+ ['hit'],['set','hurt'],
+ ['n','Тэд мөнгийг нь аваагүй. Зөвхөн зодсон.'],
+ ['go','after']],
+after:[
+ ['bg','school'],['show','sarnai'],
+ ['n','Хичээл тарахад Сарнай хувцасны өлгүүрийн дэргэд зогсож байв.'],
+ ['sarnai','Ананд... Чи зүгээр үү? Би бүгдийг харсан.'],
+ ['show','anand','sarnai'],
+ ['ch',[
+   ['«Зүгээр. Миний л асуудал.»','sar-1','a_1'],
+   ['«Зүгээр биш ээ. Гэхдээ яахав дээ.»','sar+1','a_2'],
+   ['«Хэнд ч битгий хэлээрэй. Гуйя.»','!secret','a_3']]]
+],
+a_1:[['sarnai','За... Чи өөрөө мэд.'],['n','Тэр эргэж харсаар гарч явав.'],['go','street']],
+a_2:[['sarnai','Маргааш хамт ирье. Би Хүрэлээгээс айдаггүй.'],['th','Тэр айдаггүй. Би л айдаг.'],['go','street']],
+a_3:[['sarnai','Хэлэхгүй ээ. Гэхдээ энэ чинь ингээд дуусахгүй шүү, Ананд.'],['go','street']],
+
+street:[
+ ['bg','street'],['show'],
+ ['n','Нар эрт жаргадаг. Дөрвөн цагт л бүрэнхий болчихно.'],
+ ['ifn','noBread','st_a'],
+ ['th','Талхны мөнгөгүй гэртээ харих гэж... Ээжид юу гэж хэлэх вэ?'],['go','st_b']],
+st_a:[['th','Талхны дэлгүүр хаахаас өмнө амжих хэрэгтэй. Гарааш хоорондуур товчилъё.'],['go','st_b']],
+st_b:[
+ ['n','Гараашуудын дундуур явж байтал хэн нэгэн исгэрэв.'],
+ ['show','str1','str2'],
+ ['str2','Хөөе, жаал аа. Наашаа ир дээ.'],
+ ['str1','Чи аль хорооных вэ?'],
+ ['show','str1','anand','str2'],
+ ['ch',[
+   ['«Хуучин хорооллынх.»','rep+1','st_1'],
+   ['«Би... хаанахын ч биш.»','fear+1','st_2'],
+   ['Эргээд зугтах.','fear+1','st_3']]]
+],
+st_1:[['str2','Хуучин хороолол гэнэ ээ! Манай гудамжаар явахдаа зөвшөөрөл авсан юм уу?'],['go','beat']],
+st_2:[['str1','Хаанахын ч биш гэнэ. Тэгвэл чамайг хэн ч хамгаалахгүй нь ээ.'],['go','beat']],
+st_3:[['str1','Барь!'],['n','Ананд мөсөн дээр хальтирч унав.'],['go','beat']],
+beat:[
+ ['n','Нэг нь малгайг нь аваад цас руу шидэв. Нөгөө нь түлхэв.'],
+ ['hit'],['set','hurt'],
+ ['n','Тэгээд цохилтууд...'],
+ ['if','noBread','beat2'],
+ ['n','Талхны мөнгө ч алга болов.'],['set','noBread'],['set','robbed2'],
+ ['go','beat2']],
+beat2:[
+ ['n','Гэнэт гудамжны нөгөө үзүүрээс хашгирах дуу гарав.'],
+ ['show','str1','baagii','str2'],
+ ['baagii','Хөөе! Хойдынхон оо! Манай хороонд юу хийж явна?'],
+ ['show','str1','ganzaa','str2'],
+ ['n','Баагийн ард нэг өндөр залуу удаан алхсаар ирэв. Яарах ч үгүй, хашгирах ч үгүй.'],
+ ['str1','...Явцгаая.'],
+ ['show','baagii','ganzaa'],
+ ['n','Тэд түүнийг хараад л харанхуй руу алга болов.'],
+ ['show','anand','baagii','ganzaa'],
+ ['baagii','Ананд? Чи манай байрны Ананд биз дээ? Дөрөвдүгээр орцны?'],
+ ['baagii','Яасан ганцаараа ийм замаар явдаг юм бэ, тэнэг минь.'],
+ ['ganzaa','Босож чадах уу?'],
+ ['ch',[
+   ['Түүний сунгасан гарыг барих.','gan+1'],
+   ['«Өөрөө босно.»','rep+1']]],
+ ['ganzaa','Хойдынхон манай хүүхдүүдийг ганцаараа байхад нь л барьдаг. Хамтдаа байхад ойртож ч зүрхлэхгүй.'],
+ ['ganzaa','Явцгаая. Дулаацаж ав.'],
+ ['go','yard']],
+
+yard:[
+ ['bg','yard'],['show'],
+ ['n','Баагий түүнийг хашааны гарааш руу дагуулав. Төмөр торхонд гал асаж, гурав дөрвөн залуу дулаацаж байлаа.'],
+ ['show','ganzaa','anand'],
+ ['ganzaa','Хэдэн настай вэ?'],
+ ['anand','Арван зургаа.'],
+ ['ganzaa','Баагийтай чацуу юм байна.'],
+ ['show','baagii','ganzaa','anand'],
+ ['baagii','Тэр гитар тоглодог юм аа, ах. Үнэхээр сайн тоглодог.'],
+ ['ganzaa','Сургууль дээр чинь хэн нэгэн дээрэлхдэг үү? Нүүр чинь зөвхөн өнөөдрийнх биш юм шиг байна.'],
+ ['ch',[
+   ['Хүрэлээгийн тухай үнэнээ хэлэх.','gan+1 !toldHurel','y_1'],
+   ['«Үгүй ээ, зүгээр.»','gan-1','y_2']]]
+],
+y_1:[['ganzaa','Хүрэлээ... Захынхны дүү биз дээ. За. Мэдлээ.'],['th','Ганзаа ахын царай юу ч илэрхийлсэнгүй. Гэхдээ Баагий нэг л сонин инээмсэглэв.'],['go','y_3']],
+y_2:[['ganzaa','Чиний хэрэг. Гэхдээ худлаа хэлэхдээ нүд рүү харж хэл.'],['go','y_3']],
+y_3:[
+ ['ganzaa','Манайхан нэг дүрэмтэй. Өөрийнхөө хүнийг гудамжинд ганцааранг нь орхидоггүй.'],
+ ['ganzaa','Гэхдээ манайх болбол хариуцлага бас бий. Дуудвал ирнэ. Хэлсэн үгэндээ хүрнэ. Эрийн үг гэж байдаг юм.'],
+ ['ganzaa','Маргааш долоон цагт энд ир. Бодоод үз.'],
+ ['show','baagii','anand'],
+ ['baagii','Ах чамд таалагдсан бололтой. Ах хүнийг өөрөө дуудах нь ховор шүү.'],
+ ['ifn','noBread','home2'],
+ ['baagii','Хүлээ... Талхны мөнгөө алдчихсан уу? Ма, ав.'],
+ ['n','Баагий халааснаасаа хэдэн үрчгэр дэвсгэрт гаргаж сунгав.'],
+ ['ch',[
+   ['Авах. «Баярлалаа. Буцааж өгнө.»','bag+1 !owes !bread'],
+   ['«Хэрэггүй ээ. Зүгээр.»','bag-1']]],
+ ['go','home2']],
+
+home2:[
+ ['bg','home',1],['show'],
+ ['n','Ананд гэртээ ирэхэд ээж нь аль хэдийн ирчихсэн байв.'],
+ ['if','noBread','hm_x'],
+ ['n','Тэр ширээн дээр талх тавив.'],['go','hm_y']],
+hm_x:[['if','bread','hm_b'],['th','Гар хоосон.'],['go','hm_y']],
+hm_b:[['n','Тэр Баагийн мөнгөөр авсан талхаа ширээн дээр тавив.'],['go','hm_y']],
+hm_y:[
+ ['show','doljin'],
+ ['doljin','Ананд... Нүүр чинь яасан бэ?!'],
+ ['show','anand','doljin'],
+ ['ch',[
+   ['Үнэнээ хэлэх.','mom+1','m_1'],
+   ['«Мөсөн дээр хальтирсан.»','mom-1 !lie','m_2'],
+   ['Дуугүй өрөө рүүгээ орох.','mom-2','m_3']]]
+],
+m_1:[['doljin','Маргааш сургуулийн захирал дээр очно. Бурхан минь, энэ хотод юу болоод байна аа...'],['th','Захирал юу ч хийхгүй. Хүн бүхэн мэднэ.'],['go','tuv']],
+m_2:[['doljin','...Хальтирсан гэнэ ээ. За за.'],['n','Ээж итгээгүйгээ нуусангүй. Гэхдээ дахиж асуусангүй.'],['go','tuv']],
+m_3:[['doljin','Ананд! Ананд аа...'],['n','Хаалга хаагдав. Гал тогоонд аяга таваг шажигнах дуу удтал сонсогдов.'],['go','tuv']],
+tuv:[
+ ['show','tuvshin','anand'],
+ ['if','promise','tv_p'],['go','tv_q']],
+tv_p:[['tuvshin','Ах аа... Би хаалганы дэргэд хоёр цаг хүлээсэн.'],['go','tv_q']],
+tv_q:[
+ ['tuvshin','Хэн чамайг зодсон бэ? Би томроод тэднийг бүгдийг нь...'],
+ ['ch',[
+   ['«Чи ийм юм битгий бод. Хэзээ ч.»','tuv+1 !protect'],
+   ['«Тэд үүнийхээ төлөөсийг төлнө.»','rep+1 !tuvAdmire']]],
+ ['go','night']],
+
+night:[
+ ['bg','room'],['show'],
+ ['n','Шөнө. Ананд цонхоор хашаа руу харж суув. Гараашийн дэргэдэх галын гэрэл анивчина.'],
+ ['n','Гитарынхаа утсыг хуруугаараа хөдөлгөв. Хуруу нь өвдөж байлаа.'],
+ ['th','Маргааш долоон цаг.'],
+ ['ch',[
+   ['«Очно.»','!join fear-1','n_1'],
+   ['«Очихгүй. Өөрөө шийднэ.»','!stay','n_2']]]
+],
+n_1:[['th','Дахиж хэзээ ч ганцаараа алхахгүй.'],['go','fin']],
+n_2:[['th','Гэхдээ маргааш дахиад тэр гудамжаар алхах хэрэгтэй...'],['go','fin']],
+fin:[['bg','black'],['show'],['title','1-р бүлэг төгсөв','Гадна'],['end']]
+};
+
+/* ---------- Хөдөлгүүр ---------- */
+const STATS=[['fear','Айдас','#e2412f',6],['rep','Гудамжны нэр','#e8c46a',0],['mom','Ээжийн итгэл','#c9b6f0',6],['bag','Баагий','#ff7a5c',3],['gan','Ганзаа ах','#e8c46a',0],['sar','Сарнай','#f2a7c3',3],['tuv','Түвшин','#8fe0b0',6]];
+const fresh=()=>({sc:'start',i:0,st:Object.fromEntries(STATS.map(s=>[s[0],s[3]])),fl:{},bg:['black'],sh:[],last:null,log:[]});
+let G=fresh();
+const $=id=>document.getElementById(id);
+const stage=$('stage'),ports=$('ports'),nameEl=$('name'),textEl=$('text'),chEl=$('choices');
+const cache={};
+function port(id){const k=id+(id==='anand'&&G.fl.hurt?'h':'');return cache[k]||(cache[k]=portrait(CH[id],id==='anand'&&G.fl.hurt))}
+function drawBg(){const [k,a]=G.bg;BG[k](a);snowOn=k==='street'}
+function drawPorts(sp){ports.innerHTML='';G.sh.forEach(id=>{const src=port(id);const c=document.createElement('canvas');c.width=32;c.height=40;c.getContext('2d').drawImage(src,0,0);if(CH[id].kid)c.classList.add('kid');if(sp&&CH[sp])c.classList.add(sp===id?'talk':'dim');ports.appendChild(c)})}
+let typing=null,full='';
+function type(s){clearInterval(typing);full=s;if(calm){textEl.textContent=s;typing=null;return}let n=0;textEl.textContent='';typing=setInterval(()=>{n+=2;textEl.textContent=s.slice(0,n);if(n>=s.length){clearInterval(typing);typing=null}},22)}
+function say(who,t,instant){
+  chEl.innerHTML='';
+  textEl.className='text'+(who==='n'?' nar':who==='th'?' th':'');
+  if(who==='n'){nameEl.hidden=true}
+  else{nameEl.hidden=false;const c=who==='th'?CH.anand:CH[who];nameEl.textContent=who==='th'?'Ананд (дотроо)':c.n;nameEl.style.color=c.col}
+  drawPorts(who==='th'?'anand':who);
+  instant?(clearInterval(typing),typing=null,textEl.textContent=t):type(t);
+}
+function apply(fx){(fx||'').split(' ').forEach(t=>{if(!t)return;if(t[0]==='!'){G.fl[t.slice(1)]=1;return}const m=t.match(/^(\w+)([+-]\d+)$/);if(m)G.st[m[1]]=Math.max(0,Math.min(10,G.st[m[1]]+ +m[2]))})}
+function save(){window.claude?.hot?.snapshot?.(()=>G)}
+function render(op,instant){
+  const k=op[0];$('card').classList.remove('on');
+  if(k==='title'){$('cardA').textContent=op[1];$('cardB').textContent=op[2];$('card').classList.add('on');chEl.innerHTML='';nameEl.hidden=true;textEl.className='text nar';textEl.textContent='';return}
+  if(k==='ch'){if(G.last)say(G.last[0],G.last[1],true);chEl.innerHTML='';op[1].forEach((o,j)=>{const b=document.createElement('button');b.type='button';b.textContent=o[0];b.addEventListener('click',e=>{e.stopPropagation();choose(j)});chEl.appendChild(b)});return}
+  if(k==='end'){ending();return}
+  G.last=[k,op[1]];say(k,op[1],instant);
+}
+function run(){
+  for(let guard=0;guard<500;guard++){
+    const op=S[G.sc][G.i];
+    if(!op){G.i=0;G.sc='fin';continue}
+    const k=op[0];
+    if(k==='bg'){G.bg=[op[1],op[2]];drawBg();G.i++;continue}
+    if(k==='show'){G.sh=op.slice(1);drawPorts(null);G.i++;continue}
+    if(k==='set'){G.fl[op[1]]=1;G.i++;continue}
+    if(k==='go'){G.sc=op[1];G.i=0;continue}
+    if(k==='if'||k==='ifn'){const t=!!G.fl[op[1]];if(k==='if'?t:!t){G.sc=op[2];G.i=0}else G.i++;continue}
+    if(k==='hit'){stage.classList.remove('hit');void stage.offsetWidth;stage.classList.add('hit');try{navigator.vibrate?.(120)}catch(e){}G.i++;continue}
+    render(op);save();return;
+  }
+}
+function next(){if(typing){clearInterval(typing);typing=null;textEl.textContent=full;return}const op=S[G.sc][G.i];if(!op||op[0]==='ch'||op[0]==='end')return;G.i++;run()}
+function choose(j){const op=S[G.sc][G.i];const o=op[1][j];apply(o[1]);G.log.push(o[0]);if(o[2]){G.sc=o[2];G.i=0}else G.i++;run()}
+function bars(){$('bars').innerHTML=STATS.map(([k,l,c])=>`<div class="bar"><span>${l}</span><i style="--w:${G.st[k]*10}%;--c:${c}"></i><b>${G.st[k]}</b></div>`).join('');const lg=$('log');lg.innerHTML='';G.log.forEach(t=>{const li=document.createElement('li');li.textContent=t;lg.appendChild(li)})}
+function ending(){
+  nameEl.hidden=true;textEl.className='text';textEl.textContent='';chEl.innerHTML='';
+  const f=G.fl,lines=[];
+  lines.push(f.join?'Ананд маргааш хашаанд очихоор шийдэв. Хорооллынхны ертөнц түүнийг хүлээж байна.':'Ананд ганцаараа үлдэхээр шийдэв. Гэхдээ гудамж түүнийг мартаагүй.');
+  if(f.toldHurel)lines.push('Ганзаа ах Хүрэлээгийн тухай мэдсэн. Энэ нь 2-р бүлэгт үр дагавартай.');
+  if(f.lie)lines.push('Ээжид хэлсэн анхны худал.');
+  if(f.protect)lines.push('Түвшинг энэ замаас хол байлгах гэсэн анхны алхам.');
+  if(f.tuvAdmire)lines.push('Түвшин ахаа шүтэж эхлэв. Мөчлөг эхэлж магадгүй.');
+  if(f.owes)lines.push('Баагийд өртэй боллоо.');
+  const d=document.createElement('div');d.className='sum';
+  lines.forEach(t=>{const p=document.createElement('p');p.textContent=t;d.appendChild(p)});
+  const p=document.createElement('p');p.style.color='var(--mute)';p.textContent='2-р бүлэг «Манайх» удахгүй.';d.appendChild(p);
+  const b=document.createElement('button');b.type='button';b.textContent='Харилцаагаа харах';b.addEventListener('click',e=>{e.stopPropagation();bars();$('panel').classList.add('on')});
+  const r=document.createElement('button');r.type='button';r.textContent='Эхнээс нь тоглох';r.addEventListener('click',e=>{e.stopPropagation();reset()});
+  d.append(b,r);chEl.appendChild(d);
+}
+function reset(){G=fresh();drawBg();run()}
+$('box').addEventListener('click',next);
+addEventListener('keydown',e=>{if($('panel').classList.contains('on')){if(e.key==='Escape')$('panel').classList.remove('on');return}if(e.key===' '||e.key==='Enter'){if(e.target.tagName==='BUTTON')return;e.preventDefault();next()}const n=+e.key;const op=S[G.sc][G.i];if(op&&op[0]==='ch'&&n>=1&&n<=op[1].length)choose(n-1)});
+$('bStats').addEventListener('click',()=>{bars();$('panel').classList.add('on')});
+$('bClose').addEventListener('click',()=>$('panel').classList.remove('on'));
+$('panel').addEventListener('click',e=>{if(e.target.id==='panel')$('panel').classList.remove('on')});
+$('bReset').addEventListener('click',reset);
+function start(d){if(d&&d.sc&&S[d.sc]){G=Object.assign(fresh(),d);drawBg();const op=S[G.sc][G.i];if(op&&!['bg','show','set','go','if','ifn','hit'].includes(op[0])){render(op,true)}else run()}else{drawBg();run()}snow()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
