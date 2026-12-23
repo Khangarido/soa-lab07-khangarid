@@ -86,18 +86,18 @@ export function guitarMesh() {
 
 /* ---- байрлал ---- */
 export const POSES = {
-  idle: { leftUpperArm: [0, 0, 1.32], rightUpperArm: [0, 0, -1.32], leftLowerArm: [0, 0.15, 0], rightLowerArm: [0, -0.15, 0] },
-  pocket: { leftUpperArm: [0, -0.3, 1.3], rightUpperArm: [0, 0.3, -1.3], leftLowerArm: [0, 0.7, 0], rightLowerArm: [0, -0.7, 0], spine: [-0.05, 0, 0], head: [-0.05, 0.12, 0] },
-  wave: { leftUpperArm: [0, 0, 1.22], rightUpperArm: [0, 0, 0.35], leftLowerArm: [0, 0.15, 0], rightLowerArm: [0, 0, 1.0], rightHand: [0, 0, 0.2] },
-  fight: { leftUpperArm: [0.2, 0.6, 1.0], rightUpperArm: [0.2, -0.6, -1.0], leftLowerArm: [0, 2.1, 0], rightLowerArm: [0, -2.1, 0], spine: [0.08, 0.25, 0], head: [0.1, -0.2, 0], leftHand: [0, 0, 0.3], rightHand: [0, 0, -0.3] },
-  punch: { leftUpperArm: [0.2, 0.6, 1.0], rightUpperArm: [0, -1.45, -0.15], leftLowerArm: [0, 2.1, 0], rightLowerArm: [0, -0.1, 0], spine: [0.1, -0.35, 0], head: [0.1, 0.1, 0], leftHand: [0, 0, 0.3] },
-  cross: { leftUpperArm: [0, -0.75, 1.15], rightUpperArm: [0, 0.75, -1.15], leftLowerArm: [0, 1.95, 0], rightLowerArm: [0, -1.95, 0], head: [-0.06, 0, 0] },
-  hurt: { leftUpperArm: [0, -0.6, 1.2], rightUpperArm: [0, 0.6, -1.2], leftLowerArm: [0, 1.6, 0], rightLowerArm: [0, -1.6, 0], spine: [0.28, 0, 0], chest: [0.15, 0, 0], head: [0.25, 0, 0] },
+  idle: { leftUpperArm: [0, 0, 1.32], rightUpperArm: [0, 0, -1.32], leftLowerArm: [0, -0.15, 0], rightLowerArm: [0, 0.15, 0] },
+  pocket: { leftUpperArm: [0, -0.3, 1.3], rightUpperArm: [0, 0.3, -1.3], leftLowerArm: [0, -0.7, 0], rightLowerArm: [0, 0.7, 0], spine: [-0.05, 0, 0], head: [-0.05, 0.12, 0] },
+  wave: { leftUpperArm: [0, 0, 1.22], rightUpperArm: [0, 0, 0.35], leftLowerArm: [0, -0.15, 0], rightLowerArm: [0, 0, 1.0], rightHand: [0, 0, 0.2] },
+  fight: { leftUpperArm: [0.2, 0.6, 1.0], rightUpperArm: [0.2, -0.6, -1.0], leftLowerArm: [0, -2.1, 0], rightLowerArm: [0, 2.1, 0], spine: [0.08, 0.25, 0], head: [0.1, -0.2, 0], leftHand: [0, 0, 0.3], rightHand: [0, 0, -0.3] },
+  punch: { leftUpperArm: [0.2, 0.6, 1.0], rightUpperArm: [0, -1.45, -0.15], leftLowerArm: [0, -2.1, 0], rightLowerArm: [0, 0.1, 0], spine: [0.1, -0.35, 0], head: [0.1, 0.1, 0], leftHand: [0, 0, 0.3] },
+  cross: { leftUpperArm: [0, -0.75, 1.15], rightUpperArm: [0, 0.75, -1.15], leftLowerArm: [0, -1.95, 0], rightLowerArm: [0, 1.95, 0], head: [-0.06, 0, 0] },
+  hurt: { leftUpperArm: [0, -0.6, 1.2], rightUpperArm: [0, 0.6, -1.2], leftLowerArm: [0, -1.6, 0], rightLowerArm: [0, 1.6, 0], spine: [0.28, 0, 0], chest: [0.15, 0, 0], head: [0.25, 0, 0] },
   sad: { leftUpperArm: [0, 0, 1.3], rightUpperArm: [0, 0, -1.3], spine: [0.1, 0, 0], head: [0.3, 0, 0] },
-  point: { leftUpperArm: [0, 0, 1.22], rightUpperArm: [0, -1.2, -0.1], rightLowerArm: [0, -0.1, 0], head: [0, 0, 0] },
-  guitar: { leftUpperArm: [0.3, -0.9, 0.95], rightUpperArm: [0, 0.55, -1.0], leftLowerArm: [0, 1.15, 0], rightLowerArm: [0, -1.7, 0], head: [0.2, 0.1, 0] },
-  run: { leftUpperArm: [0, 0, 1.25], rightUpperArm: [0, 0, -1.25], leftLowerArm: [0, 1.2, 0], rightLowerArm: [0, -1.2, 0], spine: [0.2, 0, 0] },
-  phone: { leftUpperArm: [0, 0, 1.22], rightUpperArm: [0, -0.4, -1.0], rightLowerArm: [0, -2.4, 0], head: [0.05, 0.1, 0] }
+  point: { leftUpperArm: [0, 0, 1.22], rightUpperArm: [0, -1.2, -0.1], rightLowerArm: [0, 0.1, 0], head: [0, 0, 0] },
+  guitar: { leftUpperArm: [0.3, -0.9, 0.95], rightUpperArm: [0, 0.55, -1.0], leftLowerArm: [0, -1.15, 0], rightLowerArm: [0, 1.7, 0], head: [0.2, 0.1, 0] },
+  run: { leftUpperArm: [0, 0, 1.25], rightUpperArm: [0, 0, -1.25], leftLowerArm: [0, -1.2, 0], rightLowerArm: [0, 1.2, 0], spine: [0.2, 0, 0] },
+  phone: { leftUpperArm: [0, 0, 1.22], rightUpperArm: [0, -0.4, -1.0], rightLowerArm: [0, 2.4, 0], head: [0.05, 0.1, 0] }
 };
 const BONES = ['leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm', 'leftHand', 'rightHand', 'spine', 'chest', 'head', 'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg'];
 const EXPR = ['happy', 'angry', 'sad', 'surprised', 'relaxed'];
@@ -307,7 +307,7 @@ export class Char {
     if (kind === 'guitar') {
       const g = guitarMesh();
       const chest = this.vrm.humanoid.getRawBoneNode('chest') || this.vrm.humanoid.getRawBoneNode('spine');
-      g.rotation.set(0, Math.PI, -1.05); g.position.set(0.02, -0.02, 0.17);
+      g.rotation.set(0, Math.PI, -1.05); g.position.set(0.02, -0.02, -0.17);
       g.rotation.order = 'YXZ';
       chest.add(g); this.prop = g;
     }

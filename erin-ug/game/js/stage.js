@@ -161,22 +161,29 @@ export function setCam(pos, look, speed = 3) { wantPos.copy(pos); wantLook.copy(
 export async function fightMode(a, b) {
   await show([a, b]);
   mode = 'fight';
-  const ca = charOf(a), cb = charOf(b);
-  ca.root.position.set(-0.55, 0, 0); ca.root.rotation.y = Math.PI / 2 - 0.35;
-  cb.root.position.set(0.55, 0, 0); cb.root.rotation.y = -Math.PI / 2 + 0.35;
+  const ca = charOf(a), cb = charOf(b), p = portrait(), sx = p ? 0.42 : 0.55;
+  ca.root.position.set(-sx, 0, 0); ca.root.rotation.y = Math.PI / 2 - 0.35;
+  cb.root.position.set(sx, 0, 0); cb.root.rotation.y = -Math.PI / 2 + 0.35;
   ca.pose = cb.pose = 'fight';
-  ca.lookTarget.position.set(0.55, 1.4, 0); cb.lookTarget.position.set(-0.55, 1.4, 0);
-  const d = portrait() ? 4.6 : 3.4;
-  wantLook.set(0, portrait() ? 0.85 : 1.0, 0); wantPos.set(0, 1.35, d); camSpeed = 3;
+  ca.lookTarget.position.set(sx, 1.4, 0); cb.lookTarget.position.set(-sx, 1.4, 0);
+  if (p) { wantLook.set(0, 0.8, 0); wantPos.set(0, 1.35, 4.7); }
+  else { wantLook.set(0, 1.0, 0); wantPos.set(0, 1.35, 3.4); }
+  camSpeed = 3;
 }
 export async function concertMode(main, others = [], stage = false) {
   await show([main, ...others]);
   mode = 'concert';
   const c = charOf(main); const z0 = stage ? -1.2 : 0; c.root.position.set(0, stage ? 0.4 : 0, z0); c.root.rotation.y = 0; c.pose = 'guitar'; c.setProp('guitar'); c.expr = 'relaxed';
-  others.forEach((id, i) => { const o = charOf(id); o.root.position.set(i ? 1.6 : -1.6, 0, 0.6); o.root.rotation.y = i ? -2.4 : 2.4; o.lookTarget.position.set(0, 1.8, -1.2); });
+  const pp = portrait();
+  others.forEach((id, i) => {
+    const o = charOf(id);
+    if (pp) { o.root.position.set(i ? 0.5 : -0.5, stage ? 0.4 : 0, z0 + 0.45); o.root.rotation.y = i ? -0.5 : 0.5; }
+    else { o.root.position.set(i ? 1.6 : -1.6, 0, 0.6); o.root.rotation.y = i ? -2.4 : 2.4; }
+    o.lookTarget.position.set(0, 1.8, -1.2);
+  });
   c.lookTarget.position.set(0, 1.4, 3);
-  const d = portrait() ? 3.4 : 3.0, y0 = stage ? 0.4 : 0;
-  wantLook.set(0, (portrait() ? 0.65 : 0.9) + y0, z0); wantPos.set(0.4, 1.1 + y0, z0 + d); camSpeed = 2;
+  const p = portrait(), d = p ? 5.2 : 3.2, y0 = stage ? 0.4 : 0;
+  wantLook.set(p ? 0 : -0.5, (p ? 0.5 : 1.0) + y0, z0); wantPos.set(p ? 0.3 : -0.1, (p ? 1.0 : 1.25) + y0, z0 + d); camSpeed = 2;
 }
 export async function runMode(id) {
   if (loc) { scene.remove(loc.g); disposeGroup(loc.g); loc = null; locKey = ''; }
