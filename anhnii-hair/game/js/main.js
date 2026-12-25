@@ -4,7 +4,7 @@ import * as A from './audio.js';
 import { CAST, ROUTES, TRAITS, STAT_KEYS, STAT_NAME, SEASONS, FREE_CHAPTERS, BLURB } from './story.js';
 import { fetchModel, hasModel } from './chars.js';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 /* ---------- Бүх UI бичвэр нэг дор ---------- */
 const T = {
   menu: 'Цэс', cont: 'Үргэлжлүүлэх', chapters: 'Бүлгүүд', wardrobe: 'Шүүгээ', store: 'Дэлгүүр', gems: 'Алмаз авах', missions: 'Өдрийн бэлэг',
@@ -22,7 +22,7 @@ const T = {
   bought: 'Худалдаж авлаа', speedOpts: ['Удаан', 'Дунд', 'Хурдан', 'Шууд'], gfxOpts: ['Хөнгөн', 'Энгийн'], level: 'бүлэг',
   thought: 'бодол', missionsSub: 'Өдөр бүр шинэчлэгдэнэ', streakT: 'Өдөр бүр орж ирээд бэлгээ аваарай',
   loadErr: 'Загвар ачаалж чадсангүй. Интернэтээ шалгаад дахин оролдоно уу.', name: 'Таны нэр', namePh: 'Нэрээ бичээрэй', nameErr: 'Нэрээ бичээрэй (2–12 үсэг).',
-  season: 'улирал', pass: 'Улирлын тасалбар', passOwned: 'Улирлын тасалбар таных', unlockGem: 'Зөвхөн энэ бүлгийг нээх', payNA: 'Төлбөр энэ орчинд боломжгүй байна.',
+  season: 'улирал', pass: 'Улирлын тасалбар', passOwned: 'Улирлын тасалбар таных', unlockCh: 'Зөвхөн энэ бүлгийг нээх', payNA: 'Төлбөр энэ орчинд боломжгүй байна.',
   payFail: 'Төлбөр амжилтгүй боллоо.', payOk: 'Баярлалаа! Нээгдлээ.', soonT: 'Дараагийн бүлгийг бичиж байна', soonD: 'Шинэ бүлэг гармагц энд нээгдэнэ. Түр хүлээгээрэй!',
   gemChoice: 'Онцгой сонголт', outfitT: 'Хувцасны мөч', outfitGo: 'Энэ хувцсаар явах', phone: 'Мессеж', hidden: '???', hint: 'Товшиж үргэлжлүүл',
   free: 'Үнэгүй', unlocked: 'Нээгдсэн', nextLocked: 'Дараагийн бүлгийг нээх', chapterN: 'бүлэг'
@@ -32,7 +32,7 @@ const HELP = [
   ['Зүрхний хэмжүүр', 'Тэмүүлэн, Билгүүн, Хангай, Ирмүүн, Саруул — хүн бүрийн сэтгэл 0-ээс 100 хүртэл. Цэснээс «Зүрхний хэмжүүр»-ийг нээж хараарай. Өмнөх сонголтууд хожим дахин эргэж ирдэг.'],
   ['💎 Алмаз', 'Алмазтай сонголт онцгой романтик үзэгдэл, нууц мэдээллийг нээнэ. Үндсэн түүх алмазгүйгээр ч үргэлжилнэ. Алмазыг өдрийн бэлэг, бүлэг дуусгах, даалгавраас үнэгүй цуглуулна.'],
   ['Шүүгээ', 'Үс, нүд, арьс, хувцас, нэмэлт чимэглэлээ хүссэнээрээ өөрчил. Түүхийн «Хувцасны мөч»-д шинэ хувцас сонгох боломж гарна.'],
-  ['Бүлгүүд', 'Эхний 3 бүлэг үнэгүй. Цааш үргэлжлүүлэхийн тулд Улирлын тасалбар аваад бүх бүлгийг нээх, эсвэл алмазаар бүлэг тус бүрийг нээж болно. Өмнөх бүлгийг дахин тоглож өөр сонголт хийж болно.'],
+  ['Бүлгүүд', 'Эхний 3 бүлэг үнэгүй. Цааш үргэлжлүүлэхийн тулд Улирлын тасалбараар бүх бүлгийг нэг дор нээх, эсвэл бүлэг бүрийг тусад нь 2470₮-өөр нээж болно. Өмнөх бүлгийг дахин тоглож өөр сонголт хийж болно.'],
   ['Төлбөр', 'Төлбөрийг Юсионс түрийвчээр баталгаажуулна. Худалдан авалт таны бүртгэлд хадгалагдаж, өөр утаснаас ч нээгдэнэ.']
 ];
 const ACH = [
@@ -56,8 +56,8 @@ const PACKS = [
   { id: 'g150', gems: 150, price: 1000, n: '150 алмаз', i: '💎💎', tag: 'Түгээмэл' },
   { id: 'g400', gems: 400, price: 2500, n: '400 алмаз', i: '💎💎💎', tag: 'Хамгийн ашигтай' }
 ];
-const PASS = { id: 'pass_s1', price: 2900, bonus: 100 };
-const CH_GEM = 60;
+const PASS = { id: 'pass_s1', price: 19900, bonus: 100 };
+const CH_PRICE = 2470;
 const PAL = {
   skin: ['#ffe8d8', '#f6d2b6', '#e8b896', '#c98e66', '#9a6444'],
   hair: ['#1b1716', '#3b2a22', '#6b4630', '#a8763f', '#d8b070'], hairX: ['#f2a0c0', '#b8a0e8', '#7fb8ff', '#e8e8f0', '#c33b4a'],
@@ -434,8 +434,8 @@ async function pay(amount, reason, key) {
 const canSell = () => { const w = U() && U().wallet; if (!w) return false; try { if (typeof w.canPay === 'function' && w.canPay()) return true; } catch (e) {} return typeof w.requestPayment === 'function'; };
 async function buyReal(kind, item) {
   const key = `${kind}-${userKey}-${(crypto.randomUUID && crypto.randomUUID()) || Date.now() + '-' + Math.random()}`;
-  const reason = kind === 'pass' ? '«Анхны хайр» 1-р улирлын тасалбар' : `«Анхны хайр» ${item.n}`;
-  const amount = kind === 'pass' ? PASS.price : item.price;
+  const reason = kind === 'pass' ? '«Анхны хайр» 1-р улирлын тасалбар' : kind === 'chapter' ? `«Анхны хайр» ${item}-р бүлэг` : `«Анхны хайр» ${item.n}`;
+  const amount = kind === 'pass' ? PASS.price : kind === 'chapter' ? CH_PRICE : item.price;
   try {
     await pay(amount, reason, key);
   } catch (e) {
@@ -445,6 +445,7 @@ async function buyReal(kind, item) {
   // Төлөгдсөн — заавал хүргэнэ
   save.paid.push(key);
   if (kind === 'pass') { save.pass = true; save.gems += PASS.bonus; unlock('pass'); }
+  else if (kind === 'chapter') { if (!save.unlockedCh.includes(item)) save.unlockedCh.push(item); }
   else save.gems += item.gems;
   persist(true); updateHud(); A.sfx('unlock'); toast(T.payOk, 'ach');
   return true;
@@ -512,8 +513,8 @@ function renderScreen() {
       const c = chapterOf(d.n), avail = DATA.chapters.filter(x => x.ch > FREE_CHAPTERS && x.season === 1).map(x => x.ch);
       h = `<div class="result paywall"><small>${d.n}-р ${T.chapterN}</small><h1>${esc(c.title)}</h1><p class="ed">${esc(BLURB[d.n] || '')}</p>
         ${passCard()}
-        <button type="button" class="btn ghost gemunlock" data-act="unlockgem" data-n="${d.n}">${T.unlockGem} · 💎 ${CH_GEM} <small>(танд 💎 ${save.gems})</small></button>
-        <p class="note">Одоо бэлэн: ${avail.length ? avail[0] + '–' + avail.at(-1) + '-р бүлэг' : '—'}. 1-р улирлын дараагийн бүлгүүд гармагц тасалбартай хүнд нэмэлт төлбөргүй нээгдэнэ.</p>
+        <button type="button" class="btn ghost gemunlock" data-act="buych" data-n="${d.n}" ${canSell() ? '' : 'disabled'}>${T.unlockCh} · ${CH_PRICE}₮</button>
+        <p class="note">Тасалбар: ${avail.length ? avail[0] + '–' + avail.at(-1) + '-р бүлэг (' + avail.length + ' бүлэг)' : '—'}. Бүлэг тус бүр: ${CH_PRICE}₮.</p>
         <button type="button" class="btn ghost" data-act="back">${T.toMenu}</button></div>`;
       break;
     }
@@ -580,7 +581,7 @@ function renderScreen() {
 }
 function passCard() {
   if (save.pass) return `<div class="passcard own"><b>🎫 ${T.passOwned}</b></div>`;
-  return `<div class="passcard"><b>🎫 ${T.pass}</b><p>1-р улирлын 4-өөс хойших бүх бүлэг нээгдэнэ + бэлэгт 💎 ${PASS.bonus}</p><button type="button" class="btn big gold" data-act="buypass" ${canSell() ? '' : 'disabled'}>${PASS.price}₮</button>${canSell() ? '' : `<p class="note">${T.payNA}</p>`}</div>`;
+  return `<div class="passcard"><b>🎫 ${T.pass}</b><p>1-р улирлын 4–10-р бүлэг бүгд нэг дор нээгдэнэ + бэлэгт 💎 ${PASS.bonus}</p><button type="button" class="btn big gold" data-act="buypass" ${canSell() ? '' : 'disabled'}>${PASS.price}₮</button>${canSell() ? '' : `<p class="note">${T.payNA}</p>`}</div>`;
 }
 function statBars(st) {
   return `<div class="stats">${TRAITS.map(([k, n, c]) => `<div class="st"><span>${n}</span><i><b style="width:${st[k] || 0}%;background:${c}"></b></i></div>`).join('')}</div>`;
@@ -652,11 +653,7 @@ async function onScreenClick(e) {
     if (await buyReal('pass')) { const top = screenStack.at(-1); if (top.name === 'pay') closeScreen(true); else renderScreen(); }
     return;
   }
-  if (d.act === 'unlockgem') {
-    const n = +d.n;
-    if (save.gems < CH_GEM) { toast(T.notEnough, 'down'); openScreen('gems'); return; }
-    save.gems -= CH_GEM; save.unlockedCh.push(n); persist(true); A.sfx('unlock'); toast(T.payOk, 'ach'); closeScreen(true); return;
-  }
+  if (d.act === 'buych') { if (await buyReal('chapter', +d.n)) closeScreen(true); return; }
   if (d.act === 'daily') {
     if (save.daily.last === today()) return;
     const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);

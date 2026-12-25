@@ -129,7 +129,19 @@ export class Char {
     this.measureHead();
     if (this.look.hair !== this.look.body && this.look.hair !== 'buzz') await this.graftHair(this.look.hair);
     this.refresh();
+    this.bindFace();
     return this;
+  }
+  // Дүр бүрийн байнгын «царай» — хөмсөг, харц, уруулын хэлбэр (илэрхийлэлд холбогдоогүй morph-ууд)
+  bindFace() {
+    this.faceBind = [];
+    const F = this.look.face; if (!F) return;
+    for (const m of this.baseMeshes) {
+      const d = m.morphTargetDictionary; if (!d) continue;
+      for (const [k, w] of Object.entries(F)) {
+        const key = Object.keys(d).find(n => n.endsWith('Fcl_' + k)); if (key) this.faceBind.push([m, d[key], w]);
+      }
+    }
   }
   async graftHair(k) {
     this.unGraft();
@@ -274,9 +286,14 @@ export class Char {
     r = H.r;
     if (L.glasses) {
       const g = new THREE.Group(); g.rotation.y = Math.PI;
-      const lens = new THREE.MeshToonMaterial({ color: 0x141418, gradientMap: grad });
-      for (const sx of [-1, 1]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.21, r * 0.21, r * 0.04, 20), lens); l.rotation.x = Math.PI / 2; l.position.x = sx * r * 0.3; l.scale.set(1.15, 1, 0.85); g.add(l); }
-      g.add(part(new THREE.BoxGeometry(r * 0.16, r * 0.04, r * 0.03), '#141418', 0, r * 0.06, 0));
+      const lens = new THREE.MeshBasicMaterial({ color: 0xdfeaff, transparent: true, opacity: 0.18, depthWrite: false });
+      const frame = new THREE.MeshBasicMaterial({ color: L.glassCol || 0x1a1a22 });
+      for (const sx of [-1, 1]) {
+        const l = new THREE.Mesh(new THREE.CircleGeometry(r * 0.2, 24), lens); l.position.x = sx * r * 0.3; l.scale.set(1.18, 0.9, 1); l.rotation.y = Math.PI; g.add(l);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(r * 0.2, r * 0.018, 6, 28), frame); rim.position.x = sx * r * 0.3; rim.scale.set(1.18, 0.9, 1); g.add(rim);
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(r * 0.02, r * 0.02, r * 0.7), frame); arm.position.set(sx * r * 0.53, 0, -r * 0.35); g.add(arm);
+      }
+      g.add(new THREE.Mesh(new THREE.BoxGeometry(r * 0.17, r * 0.02, r * 0.02), frame));
       g.position.set(0, low + (top - low) * 0.42, front + r * 0.16);
       head.add(g); this.acc.glasses = g;
     }
@@ -398,6 +415,11 @@ export class Char {
     }
     if (this.vrm.lookAt) this.vrm.lookAt.target = this.lookTarget;
     this.vrm.update(dt);
+    if (this.faceBind && this.faceBind.length) {
+      let e = 0; for (const v of Object.values(this.ew)) e += v || 0;
+      const k = Math.max(0, 1 - e * 1.2);
+      for (const [m, i, w] of this.faceBind) m.morphTargetInfluences[i] = w * k;
+    }
     if (this.snapPose) { this.snapPose = false; this.vrm.scene.updateMatrixWorld(true); this.vrm.springBoneManager?.reset?.(); this.slot?.inst.springBoneManager?.reset?.(); }
     if (this.slot) { this.vrm.scene.updateMatrixWorld(true); this.slot.inst.springBoneManager?.update(dt); }
   }

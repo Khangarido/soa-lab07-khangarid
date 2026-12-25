@@ -141,9 +141,10 @@ function aim() {
   } else if (shown.length) {
     const xs = shown.map(id => charOf(id).root.position.x);
     const mn = Math.min(...xs), mx = Math.max(...xs), cx = (mn + mx) / 2, hw = (mx - mn) / 2 + 0.45;
-    let d = Math.max(hw / (tf * a), 3.2);
-    d = Math.min(d, portrait() ? 5.4 : 7);
-    wantLook.set(cx, portrait() ? 0.82 : 0.95, 0);
+    const tall = Math.max(...shown.map(id => { const c = charOf(id); c.headWorld(tmp); return tmp.y; }));
+    let d = Math.max(hw / (tf * a), (tall + 0.22) / (2 * tf), 3.2);
+    d = Math.min(d, portrait() ? 5.6 : 7);
+    wantLook.set(cx, Math.max(portrait() ? 0.82 : 0.95, (tall + 0.22) / 2), 0);
     wantPos.set(cx, 1.3, d);
   } else {
     wantLook.set(0, 1.3, -2); wantPos.set(0, 1.5, 4.2);
