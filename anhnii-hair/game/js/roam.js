@@ -6,7 +6,8 @@ import { signTex } from './locations.js';
 
 /* ---------- газрын зураг ---------- */
 const ROOF_X = 100;   // дээвэр нь тусдаа талбай (шатаар шилжинэ)
-let G, cols, upd, mats;
+let G, cols, upd, mats, wallMeshes = [];
+let pitch = 0.32, zoom = 1;
 const M = c => mats[c] || (mats[c] = toon(c));
 function box(w, h, d, c, x, y, z, collide = false, ry = 0) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof c === 'string' ? M(c) : c);
@@ -41,11 +42,12 @@ function wall(x1, z1, x2, z2, gaps = [], c = '#e8e2d4', h = 3) {
   if (s < a1) segs.push([s, a1]);
   for (const [p, q] of segs) {
     const L = q - p, mid = (p + q) / 2;
-    if (alongX) box(L, h, 0.2, c, mid, 0, z1, true); else box(0.2, h, L, c, x1, 0, mid, true);
+    const mt = M(c).clone(); mt.userData.fade = 1;
+    wallMeshes.push(alongX ? box(L, h, 0.2, mt, mid, 0, z1, true) : box(0.2, h, L, mt, x1, 0, mid, true));
   }
   for (const [g0, g1] of cuts) { // хаалганы дээд хэсэг
-    const L = g1 - g0, mid = (g0 + g1) / 2;
-    if (alongX) box(L, 0.6, 0.2, c, mid, h - 0.6, z1); else box(0.2, 0.6, L, c, x1, h - 0.6, mid);
+    const L = g1 - g0, mid = (g0 + g1) / 2, mt = M(c).clone(); mt.userData.fade = 1;
+    wallMeshes.push(alongX ? box(L, 0.6, 0.2, mt, mid, h - 0.6, z1) : box(0.2, 0.6, L, mt, x1, h - 0.6, mid));
   }
 }
 function desk(x, z) { box(0.7, 0.05, 0.5, '#d8b98a', x, 0.72, z, true); for (const [a, b] of [[-0.3, -0.2], [0.3, -0.2], [-0.3, 0.2], [0.3, 0.2]]) box(0.04, 0.72, 0.04, '#7a7e86', x + a, 0, z + b); box(0.4, 0.04, 0.4, '#d8b98a', x, 0.44, z + 0.48); box(0.4, 0.4, 0.04, '#d8b98a', x, 0.46, z + 0.68); }
@@ -67,7 +69,7 @@ function resetBoard() { const g = boardDraw.getContext('2d'), w = boardDraw.widt
 function boardTex(lines) { return cvTex(512, 256, (g, w, h) => { g.fillStyle = '#24463a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#a98a5a'; g.lineWidth = 14; g.strokeRect(0, 0, w, h); g.fillStyle = '#e8efe8'; g.font = '600 30px Rubik, sans-serif'; lines.forEach((l, i) => g.fillText(l, 34, 66 + i * 48)); }); }
 
 function buildMap() {
-  G = new THREE.Group(); cols = []; upd = []; mats = {};
+  G = new THREE.Group(); cols = []; upd = []; mats = {}; wallMeshes = [];
   // газар: хашаа (зүлэг), сургуулийн шал
   const grass = cvTex(128, 128, (g) => { g.fillStyle = '#86b05a'; g.fillRect(0, 0, 128, 128); for (let i = 0; i < 500; i++) { g.fillStyle = Math.random() < 0.5 ? '#76a04c' : '#9ac06a'; g.fillRect(Math.random() * 128, Math.random() * 128, 2, 2); } }, [30, 30]);
   flat(140, 140, texMat(grass), 10, 10, 0);
@@ -301,7 +303,21 @@ function pick(it) {
   const g = it.heart ? 3 : 1 + (it.i % 2); s.gems += g; ctx.persist(); ctx.updateHud(); ctx.A.sfx('gem'); ctx.toast(`💎 +${g} олдлоо!`, 'coin');
 }
 
-let seated = false, paused = false;
+const _ray = new THREE.Raycaster(), _dir = new THREE.Vector3();
+function fadeWalls(cam, head, dt) {
+  _dir.subVectors(head, cam); const len = _dir.length(); _dir.normalize();
+  _ray.set(cam, _dir); _ray.far = len;
+  const hit = new Set(_ray.intersectObjects(wallMeshes, false).map(h => h.object));
+  for (const m of wallMeshes) {
+    const near = Math.hypot(m.position.x - cam.x, m.position.z - cam.z) < 0.6 && Math.abs(m.position.y - cam.y) < 2;
+    const want = hit.has(m) || near ? 0.12 : 1, mt = m.material;
+    if (mt.userData.fade === want && mt.opacity === want) continue;
+    mt.opacity += (want - mt.opacity) * Math.min(1, dt * 10); if (Math.abs(mt.opacity - want) < 0.02) mt.opacity = want;
+    const tr = mt.opacity < 0.999; if (mt.transparent !== tr) { mt.transparent = tr; mt.depthWrite = !tr; mt.needsUpdate = true; }
+    mt.userData.fade = want;
+  }
+}
+let seated = false, paused = false, viewI = 0;
 export function pause(on) { paused = on; if (el) el.style.visibility = on ? 'hidden' : ''; for (const k in keys) keys[k] = false; joy.x = joy.y = 0; if (!on) snapNext = true; }
 function step(dt, t) {
   if (!running || paused) return;
@@ -323,14 +339,13 @@ function step(dt, t) {
   else c.pose = 'idle';
   c.root.position.copy(P);
   // камер
-  const asp = St.camAspect(); let dist = asp < 0.8 ? 5.4 : 4.6; const hgt = asp < 0.8 ? 2.5 : 2.2;
-  // камер өндөр хананд мөргөвөл дүр рүү ойртоно
-  for (let d = 0.4; d <= dist; d += 0.15) {
-    const qx = P.x + Math.sin(yaw) * d, qz = P.z + Math.cos(yaw) * d;
-    if (cols.some(r => r[4] > 2 && qx > r[0] - 0.2 && qx < r[2] + 0.2 && qz > r[1] - 0.2 && qz < r[3] + 0.2)) { dist = Math.max(0.9, d - 0.3); break; }
-  }
-  const near01 = Math.min(1, dist / 4);
-  St.setCam(new THREE.Vector3(P.x + Math.sin(yaw) * dist, hgt + (1 - near01) * 0.9, P.z + Math.cos(yaw) * dist), new THREE.Vector3(P.x - Math.sin(yaw) * 2.2, 1.15, P.z - Math.cos(yaw) * 2.2), 7);
+  // чөлөөт камер: чирж эргүүлэх (хэвтээ = тойрох, босоо = дээш/доош), чимхэж/дугуйгаар ойртуулах
+  const asp = St.camAspect(); const dist = (asp < 0.8 ? 5.0 : 4.4) * zoom;
+  const head = new THREE.Vector3(P.x, 1.25, P.z);
+  const camP = new THREE.Vector3(P.x + Math.sin(yaw) * Math.cos(pitch) * dist, 1.25 + Math.sin(pitch) * dist, P.z + Math.cos(yaw) * Math.cos(pitch) * dist);
+  St.setCam(camP, new THREE.Vector3(P.x - Math.sin(yaw) * 0.8, 1.1, P.z - Math.cos(yaw) * 0.8), 7);
+  // камер ба дүрийн хооронд орсон ханыг тунгалаг болгоно
+  fadeWalls(St.getCamera().position, head, dt);
   if (snapNext) { snapNext = false; St.snapCam(); }
   c.lookTarget.position.set(P.x - Math.sin(yaw) * 3, 1.4, P.z - Math.cos(yaw) * 3);
   // эд зүйл
@@ -355,11 +370,18 @@ function bindUI() {
   const end = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; setKnob(); };
   stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);
   // камер эргүүлэх: дэлгэцийн хоосон хэсгийг чирэх
-  el.onpointerdown = e => { if (e.target === el) { drag.id = e.pointerId; drag.x = e.clientX; } };
+  el.onpointerdown = e => { if (e.target !== el) return; touches.set(e.pointerId, [e.clientX, e.clientY]); if (touches.size === 1) { drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY; } else { drag.id = null; pinch0 = pdist(); zoom0 = zoom; } };
+  el.onwheel = e => { e.preventDefault(); zoom = Math.max(0.5, Math.min(1.7, zoom * (e.deltaY > 0 ? 1.08 : 0.93))); };
   if (!globalBound) {
     globalBound = true;
-    addEventListener('pointermove', e => { if (running && e.pointerId === drag.id) { yaw -= (e.clientX - drag.x) * 0.008; drag.x = e.clientX; } });
-    addEventListener('pointerup', e => { if (e.pointerId === drag.id) drag.id = null; });
+    addEventListener('pointermove', e => {
+      if (!running) return;
+      if (touches.has(e.pointerId)) touches.set(e.pointerId, [e.clientX, e.clientY]);
+      if (touches.size >= 2 && pinch0) { zoom = Math.max(0.5, Math.min(1.7, zoom0 * pinch0 / Math.max(20, pdist()))); return; }
+      if (e.pointerId === drag.id) { yaw -= (e.clientX - drag.x) * 0.008; pitch = Math.max(0.05, Math.min(1.25, pitch + (e.clientY - drag.y) * 0.006)); drag.x = e.clientX; drag.y = e.clientY; }
+    });
+    const up = e => { touches.delete(e.pointerId); if (e.pointerId === drag.id) drag.id = null; if (touches.size < 2) pinch0 = 0; };
+    addEventListener('pointerup', up); addEventListener('pointercancel', up);
     const onkey = e => { if (!running) return; keys[e.code] = e.type === 'keydown'; if (e.type === 'keydown' && (e.code === 'KeyE' || e.code === 'Space') && near && !talkOpen) { e.preventDefault(); el.querySelector('.rm-act').click(); } else if (e.type === 'keydown' && talkOpen && (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyE')) { e.preventDefault(); el.querySelector('.rm-talk').click(); } };
     addEventListener('keydown', onkey); addEventListener('keyup', onkey);
   }
@@ -369,6 +391,7 @@ function bindUI() {
     if (b.classList.contains('rm-talk')) { b.hidden = true; talkOpen = false; ctx.A.sfx('click'); return; }
     ctx.A.sfx('click');
     if (b.dataset.act === 'exit') { stop(); return; }
+    if (b.dataset.act === 'view') { viewI = (viewI + 1) % 4; const fy = player.root.rotation.y + Math.PI; yaw = fy + [0, Math.PI / 2, Math.PI, -Math.PI / 2][viewI]; pitch = viewI === 0 ? 0.32 : 0.22; ctx.toast(['🎥 Ар талаас', '🎥 Хажуугаас', '🎥 Урдаас', '🎥 Нөгөө хажуугаас'][viewI], 'coin'); return; }
     if (b.dataset.act === 'phone') { ctx.openPhone && ctx.openPhone(); return; }
     if (b.dataset.act === 'map') { el.querySelector('.rm-map').hidden = !el.querySelector('.rm-map').hidden; drawMap(); return; }
     if (b.classList.contains('rm-act') && near) {
@@ -405,7 +428,8 @@ function openBoard() {
     if (b.dataset.t === 'ok') finish();
   };
 }
-let globalBound = false; const drag = { id: null, x: 0 };
+let globalBound = false; const drag = { id: null, x: 0, y: 0 }; const touches = new Map(); let pinch0 = 0, zoom0 = 1;
+const pdist = () => { const v = [...touches.values()]; return v.length < 2 ? 0 : Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]); };
 function drawMap() {
   const cv = el.querySelector('.rm-map canvas'); if (!cv || el.querySelector('.rm-map').hidden) return;
   const g = cv.getContext('2d'), W = cv.width, H = cv.height, sx = x => (x + 31) / 76 * W, sz = z => (z + 23) / 56 * H;
@@ -421,12 +445,12 @@ function drawMap() {
 export async function start(c) {
   ctx = c; running = false;
   el = document.querySelector('#roam'); el.hidden = false;
-  el.innerHTML = `<div class="rm-top"><button type="button" class="ib" data-act="exit" aria-label="Гарах">‹</button><span class="rm-place"></span><span class="rm-gem"></span><button type="button" class="ib" data-act="phone" aria-label="Утас">📱</button><button type="button" class="ib" data-act="map" aria-label="Газрын зураг">🗺</button></div>
+  el.innerHTML = `<div class="rm-top"><button type="button" class="ib" data-act="exit" aria-label="Гарах">‹</button><span class="rm-place"></span><span class="rm-gem"></span><button type="button" class="ib" data-act="view" aria-label="Камерын өнцөг">🎥</button><button type="button" class="ib" data-act="phone" aria-label="Утас">📱</button><button type="button" class="ib" data-act="map" aria-label="Газрын зураг">🗺</button></div>
     <div class="rm-map" hidden><canvas width="380" height="280"></canvas></div>
     <div class="rm-talk" hidden></div>
     <div class="rm-joy"><div class="rm-knob"></div></div>
     <button type="button" class="btn rm-act" hidden></button>
-    <p class="rm-hint">Зүүн доод талын дугуйгаар алхана · дэлгэцийг чирж эргүүлнэ</p>`;
+    <p class="rm-hint">Дугуйгаар алхана · чирж камераа эргүүлнэ · хоёр хуруугаар ойртуулна · 🎥 өнцөг солино</p>`;
   ctx.showLoad(true);
   try {
     St.setWorld(buildMap(), upd, 'day');

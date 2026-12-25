@@ -130,7 +130,7 @@ export function uniformLook(id, look, locId = curLoc) {
     ? { tops: '#eef2f6', bottoms: '#1e2a4a', shoes: '#f4f4f0' }
     : { tops: '#1c2648', bottoms: '#6c6e74', shoes: '#141418' });
   // MNS 6814:2019 — хар хөх пиджак, судалтай зангиа, сүлд; саарал банзал / өмд
-  L.pat = {}; L.col2 = {}; L.tie = !gym;
+  L.pat = {}; L.col2 = {}; L.tie = !gym; L.skirt = girl && !gym ? '#6c6e74' : null;
   L.scarf = false; L.hat = 'none';
   if (!girl && !gym) { L.slim = 0.84; L.leg = Math.max(L.leg || 1, 1.03); }
   return L;
@@ -140,6 +140,8 @@ async function dress(id) {
   const c = await e.p; const want = uniformLook(id, cast[id].look);
   const k = JSON.stringify(want); if (c.dressedAs !== k) { c.dressedAs = k; await c.setLook(want); }
 }
+// шинэ материалуудын шейдерийг зэрэгцээгээр урьдчилан хөрвүүлнэ (эхний кадр гацахгүй)
+async function warm() { try { if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, camera), new Promise(r => setTimeout(r, 4000))]); } catch (e) {} }
 export async function show(ids, poses) {
   ids = ids.filter(Boolean);
   await Promise.all(ids.map(ensure));
@@ -157,6 +159,7 @@ export async function show(ids, poses) {
     c.expr = c.defExpr; c.talk = 0; c.setProp(null);
   });
   if (speaker && !ids.includes(speaker)) speaker = null;
+  await warm();
   mode = 'vn';
   aim();
 }

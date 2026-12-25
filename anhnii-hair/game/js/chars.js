@@ -36,12 +36,35 @@ export function fetchModel(k, onProg) {
   pending[k].catch(() => { delete pending[k]; });
   return pending[k];
 }
+const texShare = new Map();
+function texIndexOf(gltf, t) { const a = gltf.parser.associations.get(t); return a ? a.textures ?? a.index ?? '' : ''; }
 async function instance(k) {
   const buf = await fetchModel(k);
   const gltf = await loader.parseAsync(buf, '');
   const vrm = gltf.userData.vrm;
   VRMUtils.rotateVRM0(vrm);
-  vrm.scene.traverse(o => { o.frustumCulled = false; });
+  const seen = new Set();
+  vrm.scene.traverse(o => {
+    o.frustumCulled = false;
+    // хүрээг оройн цэг бүрээр тооцоолохгүй (ачааллыг их удаашруулдаг байсан)
+    if (o.isSkinnedMesh) o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.8, 0), 1.1);
+    if (!o.isMesh) return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if (!m || seen.has(m)) continue; seen.add(m);
+      // ижил загварын текстурыг дүр бүрт дахин GPU руу илгээхгүй, нэгийг хуваалцана
+      for (const [key, v] of Object.entries(m)) {
+        if (!v || !v.isTexture) continue;
+        const tk = k + '/' + (v.name || '') + '/' + texIndexOf(gltf, v);
+        if (texShare.has(tk)) { if (texShare.get(tk) !== v) { m[key] = texShare.get(tk); v.dispose(); } }
+        else { v.userData.shareKey = tk; texShare.set(tk, v); }
+      }
+      if (m.uniforms) for (const u of Object.values(m.uniforms)) {
+        const v = u && u.value; if (!v || !v.isTexture) continue;
+        const tk = k + '/' + (v.name || '') + '/' + texIndexOf(gltf, v);
+        if (texShare.has(tk)) u.value = texShare.get(tk); else { v.userData.shareKey = tk; texShare.set(tk, v); }
+      }
+    }
+  });
   return vrm;
 }
 
@@ -86,7 +109,7 @@ function drawPattern(g, w, h, pat, c1, c2) {
 }
 function patTex(tex, pat, c1, c2) {
   if (!tex || !tex.image) return tex;
-  const key = tex.uuid + pat + c1 + c2; if (patCache.has(key)) return patCache.get(key);
+  const key = (tex.userData.shareKey || tex.uuid) + pat + c1 + c2; if (patCache.has(key)) return patCache.get(key);
   const gray = grayOf(tex, true).image; const im = tex.image;
   const sc = Math.min(1, 1024 / Math.max(im.width, im.height)), w = Math.round(im.width * sc), h = Math.round(im.height * sc);
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d');
@@ -102,10 +125,10 @@ export const PATTERNS = ['plaid', 'check', 'stripe', 'dots', 'hearts', 'stars', 
 
 function grayOf(tex, boost = false) {
   if (!tex || !tex.image) return tex;
-  const ck = boost ? 'b' + tex.uuid : tex; if (grayCache.has(ck)) return grayCache.get(ck);
-  const im = tex.image, w = im.width, h = im.height;
+  const sk = tex.userData.shareKey || tex.uuid; const ck = boost ? 'b' + sk : 'g' + sk; if (grayCache.has(ck)) return grayCache.get(ck);
+  const im = tex.image, sc = Math.min(1, 1024 / Math.max(im.width, im.height)), w = Math.round(im.width * sc), h = Math.round(im.height * sc);
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-  const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+  const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h);
   const d = g.getImageData(0, 0, w, h), p = d.data;
   // хар даавуу (жишээ нь банзал) ч шинэ өнгөө тод авахаар дундаж гэрэлтэлтээр нь тэгшилнэ
   let sum = 0, cnt = 0, mx = 1;
@@ -122,6 +145,14 @@ function grayOf(tex, boost = false) {
 
 /* ---- дагалдах ---- */
 const grad = (() => { const d = new Uint8Array([90, 180, 255]); const t = new THREE.DataTexture(d, 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
+let _scr = null;
+function phoneScreenTex() {
+  if (_scr) return _scr;
+  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 136; const g = cv.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 136); gr.addColorStop(0, '#ffd0e4'); gr.addColorStop(1, '#b8d8ff'); g.fillStyle = gr; g.fillRect(0, 0, 64, 136);
+  g.fillStyle = '#ffffff'; for (let i = 0; i < 5; i++) { g.globalAlpha = 0.85; g.fillRect(i % 2 ? 22 : 6, 18 + i * 22, 36, 14); }
+  _scr = new THREE.CanvasTexture(cv); _scr.colorSpace = THREE.SRGBColorSpace; return _scr;
+}
 export const toon = c => new THREE.MeshToonMaterial({ color: c, gradientMap: grad });
 const lineMat = new THREE.MeshBasicMaterial({ color: 0x1a1418, side: THREE.BackSide });
 function part(geo, col, x = 0, y = 0, z = 0) {
@@ -143,40 +174,40 @@ export function guitarMesh() {
 /* ---- байрлал ---- */
 export const POSES = {
   idle: { leftUpperArm: [0, 0, 1.32], rightUpperArm: [0, 0, -1.32], leftLowerArm: [0, -0.15, 0], rightLowerArm: [0, 0.15, 0] },
-  pocket: { leftUpperArm: [0, -0.3, 1.3], rightUpperArm: [0, 0.3, -1.3], leftLowerArm: [0, -0.7, 0], rightLowerArm: [0, 0.7, 0], spine: [-0.05, 0, 0], head: [-0.05, 0.12, 0] },
-  wave: { leftUpperArm: [0, 0, 1.22], rightUpperArm: [0, 0, 0.35], leftLowerArm: [0, -0.15, 0], rightLowerArm: [0, 0, 1.0], rightHand: [0, 0, 0.2] },
-  fight: { leftUpperArm: [0.2, 0.6, 1.0], rightUpperArm: [0.2, -0.6, -1.0], leftLowerArm: [0, -2.1, 0], rightLowerArm: [0, 2.1, 0], spine: [0.08, 0.25, 0], head: [0.1, -0.2, 0], leftHand: [0, 0, 0.3], rightHand: [0, 0, -0.3] },
-  punch: { leftUpperArm: [0.2, 0.6, 1.0], rightUpperArm: [0, -1.45, -0.15], leftLowerArm: [0, -2.1, 0], rightLowerArm: [0, 0.1, 0], spine: [0.1, -0.35, 0], head: [0.1, 0.1, 0], leftHand: [0, 0, 0.3] },
-  cross: { leftUpperArm: [0, -0.75, 1.15], rightUpperArm: [0, 0.75, -1.15], leftLowerArm: [0, -1.95, 0], rightLowerArm: [0, 1.95, 0], head: [-0.06, 0, 0] },
-  hurt: { leftUpperArm: [0, -0.6, 1.2], rightUpperArm: [0, 0.6, -1.2], leftLowerArm: [0, -1.6, 0], rightLowerArm: [0, 1.6, 0], spine: [0.28, 0, 0], chest: [0.15, 0, 0], head: [0.25, 0, 0] },
-  sad: { leftUpperArm: [0, 0, 1.3], rightUpperArm: [0, 0, -1.3], spine: [0.1, 0, 0], head: [0.3, 0, 0] },
-  point: { leftUpperArm: [0, 0, 1.22], rightUpperArm: [0, -1.2, -0.1], rightLowerArm: [0, 0.1, 0], head: [0, 0, 0] },
-  guitar: { leftUpperArm: [0.3, -0.9, 0.95], rightUpperArm: [0, 0.55, -1.0], leftLowerArm: [0, -1.15, 0], rightLowerArm: [0, 1.7, 0], head: [0.2, 0.1, 0] },
-  run: { leftUpperArm: [0, 0, 1.25], rightUpperArm: [0, 0, -1.25], leftLowerArm: [0, -1.2, 0], rightLowerArm: [0, 1.2, 0], spine: [0.2, 0, 0] },
-  think: { leftUpperArm: [0, -0.5, 1.2], rightUpperArm: [0, 0.9, -1.0], leftLowerArm: [0, -1.6, 0], rightLowerArm: [0, 2.3, 0], head: [0.08, -0.12, 0.08] },
-  shy: { leftUpperArm: [0, 0.35, 1.3], rightUpperArm: [0, -0.35, -1.3], leftLowerArm: [0, -0.9, 0], rightLowerArm: [0, 0.9, 0], spine: [0.06, 0, 0], head: [0.22, 0.15, 0.06] },
-  work: { leftUpperArm: [0.2, -0.7, 0.95], rightUpperArm: [0.2, 0.7, -0.95], leftLowerArm: [0, -1.1, 0], rightLowerArm: [0, 1.1, 0], spine: [0.15, 0, 0], head: [0.35, 0, 0] },
-  read: { leftUpperArm: [0.1, -0.55, 1.05], rightUpperArm: [0.1, 0.55, -1.05], leftLowerArm: [0, -1.65, 0], rightLowerArm: [0, 1.65, 0], head: [0.38, 0, 0] },
-  write: { leftUpperArm: [0.1, -0.5, 1.05], rightUpperArm: [0.2, 0.75, -0.85], leftLowerArm: [0, -1.3, 0], rightLowerArm: [0, 1.2, 0], spine: [0.12, 0, 0], head: [0.42, 0, 0] },
+  pocket: { leftUpperArm: [0, -0.3, 1.3], rightUpperArm: [0, 0.3, -1.3], leftLowerArm: [0, -0.7, 0], rightLowerArm: [0, 0.7, 0], spine: [0.05, 0, 0], head: [0.05, 0.12, 0] },
+  wave: { leftUpperArm: [0, 0, 1.3], rightUpperArm: [0, 0, -0.1], rightLowerArm: [0, 0, 1.3] },
+  fight: { leftUpperArm: [0.2, 0.6, 1.0], rightUpperArm: [0.2, -0.6, -1.0], leftLowerArm: [0, -2.1, 0], rightLowerArm: [0, 2.1, 0], spine: [-0.08, 0.25, 0], head: [-0.1, -0.2, 0], leftHand: [0, 0, 0.3], rightHand: [0, 0, -0.3] },
+  punch: { leftUpperArm: [0.2, 0.6, 1.0], rightUpperArm: [0, -1.45, -0.15], leftLowerArm: [0, -2.1, 0], rightLowerArm: [0, 0.1, 0], spine: [-0.1, -0.35, 0], head: [-0.1, 0.1, 0], leftHand: [0, 0, 0.3] },
+  cross: { rightUpperArm: [0.25, 0, -1.2], rightLowerArm: [-0.9, 2.1, 0], leftUpperArm: [0.25, 0, 1.2], leftLowerArm: [-0.9, -2.1, 0], head: [0.06, 0, 0] },
+  hurt: { leftUpperArm: [0, -0.6, 1.2], rightUpperArm: [0, 0.6, -1.2], leftLowerArm: [0, -1.6, 0], rightLowerArm: [0, 1.6, 0], spine: [-0.28, 0, 0], chest: [-0.15, 0, 0], head: [-0.25, 0, 0] },
+  sad: { leftUpperArm: [0, 0, 1.3], rightUpperArm: [0, 0, -1.3], spine: [-0.1, 0, 0], head: [-0.3, 0, 0] },
+  point: { leftUpperArm: [0, 0, 1.22], rightUpperArm: [0, -1.2, -0.1], rightLowerArm: [0, 0.1, 0], head: [-0, 0, 0] },
+  guitar: { leftUpperArm: [0.3, -0.9, 0.95], rightUpperArm: [0, 0.55, -1.0], leftLowerArm: [0, -1.15, 0], rightLowerArm: [0, 1.7, 0], head: [-0.2, 0.1, 0] },
+  run: { leftUpperArm: [0, 0, 1.25], rightUpperArm: [0, 0, -1.25], leftLowerArm: [0, -1.2, 0], rightLowerArm: [0, 1.2, 0], spine: [-0.2, 0, 0] },
+  think: { rightUpperArm: [0.55, 0, -1.15], rightLowerArm: [-0.5, 2.55, 0], leftUpperArm: [0.2, 0, 1.25], leftLowerArm: [-0.9, -1.7, 0], head: [-0.06, -0.12, 0.1] },
+  shy: { rightUpperArm: [0.15, 0, -1.3], rightLowerArm: [-0.9, 1.0, 0], leftUpperArm: [0.15, 0, 1.3], leftLowerArm: [-0.9, -1.0, 0], spine: [-0.06, 0, 0], head: [-0.25, 0.15, 0.08] },
+  work: { leftUpperArm: [0.2, -0.7, 0.95], rightUpperArm: [0.2, 0.7, -0.95], leftLowerArm: [0, -1.1, 0], rightLowerArm: [0, 1.1, 0], spine: [-0.15, 0, 0], head: [-0.35, 0, 0] },
+  read: { rightUpperArm: [0.35, 0, -1.22], rightLowerArm: [-0.4, 1.8, 0], leftUpperArm: [0.35, 0, 1.22], leftLowerArm: [-0.4, -1.8, 0], spine: [-0.05, 0, 0], neck: [-0.2, 0, 0], head: [-0.36, 0, 0], curlL: [0.3, 0.3, 0.35, 0.4, 0.45], curlR: [0.3, 0.3, 0.35, 0.4, 0.45] },
+  write: { leftUpperArm: [0.1, -0.5, 1.05], rightUpperArm: [0.2, 0.75, -0.85], leftLowerArm: [0, -1.3, 0], rightLowerArm: [0, 1.2, 0], spine: [-0.12, 0, 0], head: [-0.42, 0, 0] },
   clap: { leftUpperArm: [0, -0.85, 0.85], rightUpperArm: [0, 0.85, -0.85], leftLowerArm: [0, -1.5, 0], rightLowerArm: [0, 1.5, 0] },
-  stretch: { leftUpperArm: [0, 0, -1.2], rightUpperArm: [0, 0, 1.2], leftLowerArm: [0, -0.3, 0], rightLowerArm: [0, 0.3, 0], spine: [-0.12, 0, 0], head: [-0.2, 0, 0] },
-  bow: { leftUpperArm: [0, 0, 1.35], rightUpperArm: [0, 0, -1.35], spine: [0.45, 0, 0], chest: [0.12, 0, 0], head: [0.2, 0, 0] },
+  stretch: { leftUpperArm: [0, 0, -1.2], rightUpperArm: [0, 0, 1.2], leftLowerArm: [0, -0.3, 0], rightLowerArm: [0, 0.3, 0], spine: [0.12, 0, 0], head: [0.2, 0, 0] },
+  bow: { leftUpperArm: [0, 0, 1.35], rightUpperArm: [0, 0, -1.35], spine: [-0.45, 0, 0], chest: [-0.12, 0, 0], head: [-0.2, 0, 0] },
   nod: { leftUpperArm: [0, 0, 1.32], rightUpperArm: [0, 0, -1.32], leftLowerArm: [0, -0.15, 0], rightLowerArm: [0, 0.15, 0] },
   shake: { leftUpperArm: [0, 0, 1.32], rightUpperArm: [0, 0, -1.32], leftLowerArm: [0, -0.15, 0], rightLowerArm: [0, 0.15, 0] },
   lookaround: { leftUpperArm: [0, 0, 1.32], rightUpperArm: [0, 0, -1.32], leftLowerArm: [0, -0.15, 0], rightLowerArm: [0, 0.15, 0] },
   // сэлфи / зургийн позууд
-  peace: { leftUpperArm: [0, 0, 1.3], rightUpperArm: [0, 0.35, -0.35], rightLowerArm: [0, 2.2, 0], rightHand: [0, 0, 0.25], head: [0, 0, -0.14], curlR: [0.9, 0, 0, 1, 1] },
-  heart: { leftUpperArm: [0, -0.25, -0.75], rightUpperArm: [0, 0.25, 0.75], leftLowerArm: [0, -1.55, 0], rightLowerArm: [0, 1.55, 0], head: [-0.05, 0, 0.08], curlL: [0.3, 0.4, 0.4, 0.4, 0.4], curlR: [0.3, 0.4, 0.4, 0.4, 0.4] },
-  cheek: { leftUpperArm: [0, -0.55, 0.9], rightUpperArm: [0, 0.55, -0.9], leftLowerArm: [0, -2.35, 0], rightLowerArm: [0, 2.35, 0], head: [0.06, 0, 0.1] },
-  cute: { leftUpperArm: [0, 0.5, 1.25], rightUpperArm: [0, -0.5, -1.25], leftLowerArm: [0, 0.4, 0], rightLowerArm: [0, -0.4, 0], spine: [0.08, 0, 0.06], head: [0.08, 0.15, 0.2] },
-  cool: { leftUpperArm: [0, -0.3, 1.3], rightUpperArm: [0, 0.3, -1.3], leftLowerArm: [0, -0.7, 0], rightLowerArm: [0, 0.7, 0], spine: [-0.06, 0.15, 0], head: [-0.08, -0.25, -0.08] },
-  jump: { leftUpperArm: [0, 0, -0.9], rightUpperArm: [0, 0, 0.9], leftLowerArm: [0, -0.3, 0], rightLowerArm: [0, 0.3, 0], leftLowerLeg: [-0.9, 0, 0], rightLowerLeg: [-0.6, 0, 0], leftUpperLeg: [0.5, 0, 0], head: [-0.15, 0, 0] },
+  peace: { leftUpperArm: [0, 0, 1.3], rightUpperArm: [0.55, 0, -0.95], rightLowerArm: [0.3, 2.3, 0], rightHand: [0, 0, 0.2], head: [0, 0, 0.12], curlR: [0.9, 0, 0, 1, 1] },
+  heart: { rightUpperArm: [0.75, 0, -1.0], rightLowerArm: [-0.8, 2.0, 0], leftUpperArm: [0.75, 0, 1.0], leftLowerArm: [-0.8, -2.0, 0], head: [0, 0, 0.08], curlL: [0.3, 0.45, 0.45, 0.45, 0.45], curlR: [0.3, 0.45, 0.45, 0.45, 0.45] },
+  cheek: { rightUpperArm: [0.65, 0, -1.1], rightLowerArm: [-0.6, 2.6, 0], leftUpperArm: [0.65, 0, 1.1], leftLowerArm: [-0.6, -2.6, 0], head: [-0.06, 0, 0.1] },
+  cute: { rightUpperArm: [0.45, 0, -1.2], rightLowerArm: [-0.5, 2.4, 0], leftUpperArm: [0.45, 0, 1.2], leftLowerArm: [-0.5, -2.4, 0], head: [-0.08, 0.1, 0.2], curlL: [0.8, 1, 1, 1, 1], curlR: [0.8, 1, 1, 1, 1] },
+  cool: { rightUpperArm: [0.25, 0, -1.2], rightLowerArm: [-0.9, 2.1, 0], leftUpperArm: [0.25, 0, 1.2], leftLowerArm: [-0.9, -2.1, 0], spine: [0.04, 0.12, 0], head: [0.1, -0.3, -0.1] },
+  jump: { leftUpperArm: [0, 0, -0.9], rightUpperArm: [0, 0, 0.9], leftLowerArm: [0, -0.3, 0], rightLowerArm: [0, 0.3, 0], leftLowerLeg: [-0.9, 0, 0], rightLowerLeg: [-0.6, 0, 0], leftUpperLeg: [0.5, 0, 0], head: [0.15, 0, 0] },
   walk: { leftUpperArm: [0, 0, 1.3], rightUpperArm: [0, 0, -1.3], leftLowerArm: [0, -0.25, 0], rightLowerArm: [0, 0.25, 0] },
   sit: { leftUpperArm: [0, -0.25, 1.3], rightUpperArm: [0, 0.25, -1.3], leftLowerArm: [0, -0.6, 0], rightLowerArm: [0, 0.6, 0], leftUpperLeg: [1.5, 0, 0.06], rightUpperLeg: [1.5, 0, -0.06], leftLowerLeg: [-1.5, 0, 0], rightLowerLeg: [-1.5, 0, 0] },
-  phone: { leftUpperArm: [0, 0, 1.22], rightUpperArm: [0, -0.4, -1.0], rightLowerArm: [0, 2.4, 0], head: [0.05, 0.1, 0] }
+  phone: { rightUpperArm: [0.4, 0, -1.2], rightLowerArm: [-0.55, 1.9, 0], leftUpperArm: [0.4, 0, 1.2], leftLowerArm: [-0.55, -1.9, 0], spine: [-0.05, 0, 0], neck: [-0.25, 0, 0], head: [-0.4, 0, 0], curlL: [0.4, 0.5, 0.55, 0.6, 0.65], curlR: [0.5, 0.2, 0.5, 0.6, 0.65] },
 };
 const FINGERS = ['Thumb', 'Index', 'Middle', 'Ring', 'Little'];
-const BONES = ['leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm', 'leftHand', 'rightHand', 'spine', 'chest', 'head', 'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg'];
+const BONES = ['neck', 'leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm', 'leftHand', 'rightHand', 'spine', 'chest', 'head', 'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg'];
 const EXPR = ['happy', 'angry', 'sad', 'surprised', 'relaxed'];
 const EXMAP = { neutral: {}, happy: { happy: 1 }, sad: { sad: 1 }, angry: { angry: 1 }, surprised: { surprised: 1 }, relaxed: { relaxed: 1 }, shy: { relaxed: 0.55, happy: 0.15 }, smirk: { relaxed: 0.45, happy: 0.25 } };
 const tq = new THREE.Quaternion(), te = new THREE.Euler(), tv = new THREE.Vector3();
@@ -299,6 +330,34 @@ export class Char {
       }
     }
   }
+  // дүрэмт хувцасны хуниастай банзал (шорт өмдийг нууна)
+  buildSkirt(col) {
+    const bot = this.baseMeshes.filter(m => /Bottoms/.test(matOf(m).name || ''));
+    for (const m of bot) m.visible = !col;
+    if (!col) return;
+    const v = this.vrm, hips = v.humanoid.getRawBoneNode('hips'); if (!hips || !bot.length) return;
+    v.scene.updateMatrixWorld(true);
+    const loc = n => v.scene.worldToLocal(v.humanoid.getRawBoneNode(n).getWorldPosition(new THREE.Vector3()));
+    const hp = loc('hips'), lu = loc('leftUpperLeg'), ru = loc('rightUpperLeg');
+    const top = hp.y + 0.075, cx = (lu.x + ru.x) / 2, cz = (lu.z + ru.z) / 2 - 0.005;
+    const rx = Math.abs(lu.x - ru.x) / 2 + 0.085, rz = 0.105, len = 0.33, flare = 1.42, seg = 96, rows = 6;
+    const pos = [], uv = [], idx = [];
+    for (let r = 0; r <= rows; r++) {
+      const f = r / rows, k = 1 + (flare - 1) * Math.pow(f, 0.85);
+      for (let i = 0; i <= seg; i++) {
+        const a = i / seg * Math.PI * 2, pl = 1 + Math.abs(Math.sin(a * 12)) * 0.07 * f;   // хуниас
+        pos.push(Math.sin(a) * rx * k * pl, -f * len, Math.cos(a) * rz * k * pl); uv.push(i / seg * 12, f);
+      }
+    }
+    for (let r = 0; r < rows; r++) for (let i = 0; i < seg; i++) { const a = r * (seg + 1) + i, b = a + seg + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    const tx = (() => { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64; const c = cv.getContext('2d'); const gr = c.createLinearGradient(0, 0, 64, 0); const base = new THREE.Color(col), dk = base.clone().multiplyScalar(0.72); gr.addColorStop(0, '#' + base.getHexString()); gr.addColorStop(0.5, '#' + dk.getHexString()); gr.addColorStop(1, '#' + base.getHexString()); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(0, 58, 64, 6); const t = new THREE.CanvasTexture(cv); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
+    const m = new THREE.Mesh(g, new THREE.MeshToonMaterial({ map: tx, side: THREE.DoubleSide, gradientMap: grad }));
+    m.position.set(cx, top, cz); const grp = new THREE.Group(); grp.add(m);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(rx * 1.02, rx * 1.02, 0.035, 32, 1, true), new THREE.MeshToonMaterial({ color: new THREE.Color(col).multiplyScalar(0.8), side: THREE.DoubleSide, gradientMap: grad }));
+    band.scale.z = rz / rx; band.position.set(cx, top - 0.012, cz); grp.add(band);
+    v.scene.add(grp); grp.updateMatrixWorld(true); hips.attach(grp); this.acc.skirt = grp; this.skirtMesh = m; this.skirtTop = top;
+  }
   buildTie([c1, c2]) {
     const v = this.vrm, chest = v.humanoid.getRawBoneNode('upperChest') || v.humanoid.getRawBoneNode('chest'), neck = v.humanoid.getRawBoneNode('neck');
     if (!chest || !neck) return;
@@ -398,6 +457,7 @@ export class Char {
       g.position.set(0, low + (top - low) * 0.42, front + r * 0.16);
       head.add(g); this.acc.glasses = g;
     }
+    this.buildSkirt(L.skirt);
     if (L.tie) this.buildTie(L.tie === true ? ['#1e2a5a', '#b0303a'] : L.tie);
     if (L.earring) { // мөнгөлөг ээмэг
       const g = new THREE.Group(); const mt = new THREE.MeshBasicMaterial({ color: 0xd8dce4 });
@@ -483,13 +543,32 @@ export class Char {
       g.rotation.order = 'YXZ';
       chest.add(g); this.prop = g;
     } else if (kind === 'phone' || kind === 'book' || kind === 'iron') {
-      const hand = this.vrm.humanoid.getRawBoneNode(kind === 'book' ? 'leftHand' : 'rightHand'); if (!hand) return;
       const g = new THREE.Group();
-      if (kind === 'phone') { const m = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.075, 0.008), toon('#22222a')); const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.066), new THREE.MeshBasicMaterial({ color: 0xbfe0ff })); sc.position.z = -0.0045; sc.rotation.y = Math.PI; m.add(sc); m.position.set(-0.05, -0.01, -0.02); m.rotation.set(0.3, 0, 1.4); g.add(m); }
-      if (kind === 'book') { const m = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.025, 0.15), toon('#c0504d')); const pg = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.02, 0.14), toon('#f4f0e6')); pg.position.y = 0.006; m.add(pg); m.position.set(0.1, -0.02, -0.04); m.rotation.set(0, 0, 0.2); g.add(m); }
-      if (kind === 'iron') { const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 0.07), toon('#e8eef4')); m.position.set(-0.07, -0.03, -0.02); g.add(m); }
-      hand.add(g); this.prop = g;
+      if (kind === 'phone') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.148, 0.009), toon('#f4b8cc')); g.add(body);
+        const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.064, 0.136), new THREE.MeshBasicMaterial({ map: phoneScreenTex() })); sc.position.z = 0.0052; g.add(sc);
+        const cam = new THREE.Mesh(new THREE.CircleGeometry(0.006, 12), new THREE.MeshBasicMaterial({ color: 0x222228 })); cam.position.set(-0.022, 0.058, -0.0052); cam.rotation.y = Math.PI; g.add(cam);
+      }
+      if (kind === 'book') { const cover = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.21, 0.01), toon('#c0504d')); cover.position.z = -0.008; g.add(cover); for (const sx of [-1, 1]) { const pg = new THREE.Mesh(new THREE.BoxGeometry(0.142, 0.2, 0.012), toon('#f8f4ea')); pg.position.set(sx * 0.073, 0, 0.003); pg.rotation.y = -sx * 0.12; g.add(pg); } }
+      if (kind === 'iron') { const m = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.16, 3), toon('#e8eef4')); m.rotation.set(Math.PI / 2, 0, 0); m.scale.set(1, 1, 0.35); g.add(m); const h = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.012, 6, 12, Math.PI), toon('#ff8aa8')); h.position.z = 0.03; g.add(h); }
+      g.userData.kind = kind; this.root.add(g); this.prop = g;
     }
+  }
+  // эд зүйлийг гарын алган дээр байрлуулж, нүүр рүү нь харуулна
+  placeProp() {
+    const g = this.prop; if (!g || !g.userData.kind || !this.vrm) return;
+    const hum = this.vrm.humanoid, k = g.userData.kind, v = this._pv || (this._pv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]);
+    const L = hum.getRawBoneNode('leftHand'), Rh = hum.getRawBoneNode('rightHand'), H = hum.getRawBoneNode('head'); if (!L || !Rh || !H) return;
+    const fR = hum.getRawBoneNode('rightMiddleProximal') || Rh, fL = hum.getRawBoneNode('leftMiddleProximal') || L;
+    Rh.getWorldPosition(v[0]); fR.getWorldPosition(v[1]); L.getWorldPosition(v[2]); fL.getWorldPosition(v[3]);
+    const pR = v[0].clone().lerp(v[1], 0.8), pL = v[2].clone().lerp(v[3], 0.8);
+    const twoHand = (this.pose === 'phone' || this.pose === 'read') ;
+    const c = twoHand ? pR.clone().lerp(pL, 0.5) : pR;
+    c.y += k === 'phone' ? 0.03 : k === 'book' ? 0.02 : 0;
+    const head = H.getWorldPosition(new THREE.Vector3());
+    this.root.worldToLocal(c); g.position.copy(c);
+    if (k === 'iron') { g.rotation.set(0, 0, 0); g.position.y -= 0.05; return; }
+    g.lookAt(head); g.rotateX(k === 'phone' ? -0.15 : -0.3);
   }
   headWorld(out) {
     if (!this.vrm) return out.set(this.root.position.x, 1.45, this.root.position.z);
@@ -510,9 +589,9 @@ export class Char {
       if (this.pose === 'wave' && n === 'rightLowerArm') z += Math.sin(t * 7) * 0.35;
       if (this.pose === 'fight' && n === 'spine') y += Math.sin(t * 3) * 0.04;
       if (this.pose === 'guitar' && n === 'rightLowerArm') y += Math.sin(t * 9) * 0.12;
-      if (this.pose === 'nod' && n === 'head') x += Math.max(0, Math.sin(t * 7)) * 0.3;
+      if (this.pose === 'nod' && n === 'head') x -= Math.max(0, Math.sin(t * 7)) * 0.3;
       if (this.pose === 'shake' && n === 'head') y += Math.sin(t * 8) * 0.4;
-      if (this.pose === 'lookaround' && n === 'head') { y += Math.sin(t * 1.4) * 0.75; x -= 0.05; }
+      if (this.pose === 'lookaround' && n === 'head') { y += Math.sin(t * 1.4) * 0.75; x += 0.05; }
       if (this.pose === 'lookaround' && n === 'spine') y += Math.sin(t * 1.4) * 0.15;
       if (this.pose === 'work' && (n === 'rightUpperArm' || n === 'leftUpperArm')) y += Math.sin(t * 4) * 0.22;
       if (this.pose === 'write' && n === 'rightLowerArm') y += Math.sin(t * 9) * 0.08;
@@ -520,16 +599,28 @@ export class Char {
       if (this.pose === 'clap' && n === 'rightUpperArm') y += Math.max(0, Math.sin(t * 11)) * 0.25;
       if (this.pose === 'read' && n === 'head') y += Math.sin(t * 0.7) * 0.08;
       if (this.pose === 'walk') {
-        const s = Math.sin(t * 6);
-        if (n === 'leftUpperLeg') x = -s * 0.38; if (n === 'rightUpperLeg') x = s * 0.38;
-        if (n === 'leftLowerLeg') x = -(0.08 + Math.max(0, s) * 0.55); if (n === 'rightLowerLeg') x = -(0.08 + Math.max(0, -s) * 0.55);
-        if (n === 'leftUpperArm') y = s * 0.28; if (n === 'rightUpperArm') y = s * 0.28;
+        // байгалийн алхаа: гар хөлтэйгээ эсрэг савна, их бие бага зэрэг мушгина
+        const s = Math.sin(t * 6.2), c2 = Math.cos(t * 12.4);
+        if (n === 'leftUpperLeg') x = -s * 0.42; if (n === 'rightUpperLeg') x = s * 0.42;
+        if (n === 'leftLowerLeg') x = -(0.1 + Math.max(0, s) * 0.7); if (n === 'rightLowerLeg') x = -(0.1 + Math.max(0, -s) * 0.7);
+        if (n === 'leftUpperArm') x += s * 0.38; if (n === 'rightUpperArm') x -= s * 0.38;
+        if (n === 'leftLowerArm') { y -= 0.25 + Math.max(0, s) * 0.3; } if (n === 'rightLowerArm') { y += 0.25 + Math.max(0, -s) * 0.3; }
+        if (n === 'spine') { y += s * 0.07; x -= 0.03; } if (n === 'chest') y -= s * 0.05;
+        if (n === 'head') { y -= s * 0.03; x += c2 * 0.015; }
       }
       if (this.pose === 'run') {
         const s = Math.sin(t * 11);
-        if (n === 'leftUpperLeg') x = -s * 0.75; if (n === 'rightUpperLeg') x = s * 0.75;
-        if (n === 'leftLowerLeg') x = 0.5 + Math.max(0, s) * 0.9; if (n === 'rightLowerLeg') x = 0.5 + Math.max(0, -s) * 0.9;
-        if (n === 'leftUpperArm') y = s * 0.7; if (n === 'rightUpperArm') y = s * 0.7;
+        if (n === 'leftUpperLeg') x = -s * 0.8; if (n === 'rightUpperLeg') x = s * 0.8;
+        if (n === 'leftLowerLeg') x = -(0.35 + Math.max(0, s) * 1.1); if (n === 'rightLowerLeg') x = -(0.35 + Math.max(0, -s) * 1.1);
+        if (n === 'leftUpperArm') x += s * 0.75; if (n === 'rightUpperArm') x -= s * 0.75;
+        if (n === 'spine') y += s * 0.1;
+      }
+      if (this.pose === 'idle' || this.pose === 'cross') {
+        // зогсоход амьсгалж, жингээ шилжүүлнэ
+        const b2 = Math.sin(t * 1.6), w2 = Math.sin(t * 0.45);
+        if (n === 'spine') { x += b2 * 0.012; z += w2 * 0.02; } if (n === 'chest') x += b2 * 0.015;
+        if (n === 'head') { z -= w2 * 0.03; y += Math.sin(t * 0.3) * 0.05; }
+        if (n === 'leftUpperArm' || n === 'rightUpperArm') z += (n[0] === 'l' ? -1 : 1) * b2 * 0.015;
       }
       te.set(x, y, z); tq.setFromEuler(te);
       b.quaternion.slerp(tq, this.snapPose ? 1 : Math.min(1, dt * (this.pose === 'punch' ? 18 : 7)));
@@ -574,6 +665,8 @@ export class Char {
     }
     if (this.vrm.lookAt) this.vrm.lookAt.target = this.lookTarget;
     this.vrm.update(dt);
+    this.placeProp();
+    if (this.acc.skirt) { const sitk = this.pose === 'sit' ? 1 : 0; const sk = this.acc.skirt; sk.userData.s = (sk.userData.s || 0) + (sitk - (sk.userData.s || 0)) * Math.min(1, dt * 8); const q = sk.userData.s; this.skirtMesh.scale.set(1 + q * 0.05, 1 - q * 0.5, 1 + q * 0.65); }
     if (this.faceBind && this.faceBind.length) {
       let e = 0; for (const v of Object.values(this.ew)) e += v || 0;
       const k = Math.max(0, 1 - e * 1.2);

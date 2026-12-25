@@ -117,8 +117,38 @@ async function onClick(e) {
   if (app === 'draw' && d.date) return drawDate(d.date);
 }
 
+/* ================= Юсионс руу нийтлэх ================= */
+const POST_ERR = { PERMISSION_DENIED: 'Энэ апп одоогоор нийтлэх эрхгүй байна', NOT_AUTHENTICATED: 'Юсионс руу нэвтэрсний дараа нийтэлнэ үү', RATE_LIMITED: 'Хэт олон удаа нийтэллээ, түр хүлээгээрэй', INVALID_INPUT: 'Тайлбараа шалгаад дахин оролдоорой', REQUEST_TIMEOUT: 'Сүлжээ удаан байна, дахин оролдоорой' };
+async function postImage(kind, image, text) {
+  const t = (text || '').trim() || '💗';
+  try {
+    if (kind === 'story') await U().shareToUsionsStory({ image, text: t, path: '/' });
+    else await U().shareToFeed('text', { text: t, image, path: '/' });
+  } catch (err) {
+    const code = err && err.code; if (code === 'CANCELLED') return false;
+    C.toast(POST_ERR[code] || 'Нийтэлж чадсангүй, дахин оролдоорой', 'down'); return false;
+  }
+  // нийтлэл бүрт 💎 1 (өдөрт 10 хүртэл)
+  const s = S(), d = today(); s.postRw = s.postRw && s.postRw.d === d ? s.postRw : { d, n: 0 };
+  if (s.postRw.n < 10) { s.postRw.n++; s.gems += 1; C.updateHud(); C.toast('Нийтэллээ! 🎉 💎 +1', 'ach'); } else C.toast('Нийтэллээ! 🎉', 'ach');
+  C.persist(); C.A.sfx('unlock'); return true;
+}
+// зургийн доор «Анхны хайр»-ын тамга
+async function brand(cv) {
+  try { await document.fonts.load('800 40px Rubik'); } catch (e) {}
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, bh = Math.round(W * 0.15);
+  const gr = g.createLinearGradient(0, H - bh, 0, H); gr.addColorStop(0, 'rgba(255,120,170,0)'); gr.addColorStop(0.35, 'rgba(255,110,165,.85)'); gr.addColorStop(1, 'rgba(200,60,130,.95)');
+  g.fillStyle = gr; g.fillRect(0, H - bh, W, bh);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const big = Math.round(W * 0.062), small = Math.round(W * 0.034);
+  g.font = `800 ${big}px Rubik, sans-serif`; g.lineWidth = big * 0.16; g.strokeStyle = 'rgba(140,20,80,.75)'; g.fillStyle = '#ffffff';
+  g.strokeText('«Анхны хайр»', W / 2, H - bh * 0.5); g.fillText('«Анхны хайр»', W / 2, H - bh * 0.5);
+  g.font = `600 ${small}px Rubik, sans-serif`; g.lineWidth = small * 0.18; g.fillStyle = '#fff4f8';
+  g.strokeText('Юсионс дээр тоглоорой 💗', W / 2, H - bh * 0.17); g.fillText('Юсионс дээр тоглоорой 💗', W / 2, H - bh * 0.17);
+}
+
 /* ================= Камер (сэлфи / зураг) ================= */
-const PHOTO_POSES = [['peace', '✌ Ялалт'], ['heart', '💗 Зүрх'], ['cheek', '☺ Хацар'], ['cute', '🎀 Өхөөрдөм'], ['cool', '😎 Сайхан'], ['jump', '⭐ Үсрэх'], ['wave', '👋 Даллах'], ['shy', '🙈 Ичих'], ['idle', '🧍 Энгийн']];
+const PHOTO_POSES = [['peace', '✌ Ялалт'], ['heart', '💗 Зүрх'], ['cheek', '🥰 Хөөрхөн'], ['cute', '🎀 Өхөөрдөм'], ['cool', '😎 Дажгүй'], ['think', '🤔 Бодох'], ['jump', '⭐ Үсрэх'], ['wave', '👋 Даллах'], ['shy', '🙈 Ичих'], ['idle', '🧍 Энгийн']];
 const PHOTO_EXPR = [['happy', '😊'], ['relaxed', '😌'], ['surprised', '😳'], ['shy', '☺'], ['neutral', '😐']];
 async function camera() {
   const roam = Roam.isRunning();
@@ -143,7 +173,7 @@ async function camera() {
   const render = () => {
     if (shot) {
       const canFeed = !!(U() && U().canShareToFeed && U().canShareToFeed('image')), canStory = !!(U() && U().canShareToUsionsStory && U().canShareToUsionsStory());
-      pe.innerHTML = `<div class="ph-prev"><img src="${shot}" alt="Авсан зураг"><input class="name-in" id="phCap" maxlength="120" placeholder="Тайлбар бичих (заавал биш)" value="${esc(caption)}">
+      pe.innerHTML = `<div class="ph-prev"><img src="${shot}" alt="Авсан зураг"><input class="name-in" id="phCap" maxlength="120" placeholder="Тайлбар бичих" value="${esc(caption || 'Өнөөдрийн сэлфи 💗')}">
         <div class="ph-btns">${canFeed ? `<button type="button" class="btn gold" data-x="feed">📰 Юсионс мэдээнд нийтлэх</button>` : ''}${canStory ? `<button type="button" class="btn" data-x="story">⭕ Юсионс түүхэнд тавих</button>` : ''}
         ${!canFeed && !canStory ? `<p class="note">Энэ төхөөрөмж дээр нийтлэх боломжгүй байна.</p>` : ''}
         <div class="row2"><button type="button" class="btn ghost" data-x="again">↺ Дахин авах</button><button type="button" class="btn ghost" data-x="done">Хаах</button></div></div>
@@ -169,6 +199,7 @@ async function camera() {
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
         const cv = St.snapshot(1080);
         if (frame) decorate(cv);
+        await brand(cv);
         shot = cv.toDataURL('image/jpeg', 0.86); C.A.sfx('gem');
         const fl = document.createElement('div'); fl.className = 'ph-flash'; pe.appendChild(fl); setTimeout(() => fl.remove(), 400);
         return render();
@@ -176,11 +207,7 @@ async function camera() {
       if (d.x === 'again') { shot = null; return render(); }
       if (d.x === 'feed' || d.x === 'story') {
         caption = (pe.querySelector('#phCap') || {}).value || '';
-        try {
-          if (d.x === 'feed') await U().shareToFeed('text', { text: caption.trim(), image: shot, path: '/' });
-          else await U().shareToUsionsStory({ image: shot, text: caption.trim() || undefined, path: '/' });
-          C.toast('Нийтэллээ! 🎉', 'ach'); C.A.sfx('unlock');
-        } catch (err) { if (!(err && err.code === 'CANCELLED')) C.toast('Нийтэлж чадсангүй', 'down'); }
+        b.disabled = true; await postImage(d.x, shot, caption); b.disabled = false;
         return;
       }
       if (d.x === 'done') { done(); }
@@ -378,7 +405,7 @@ async function drawDate(who) {
         de.querySelector('.dd-pad .row2').innerHTML = `${canFeed ? `<button type="button" class="btn gold" data-t="post">📰 Нийтлэх</button>` : ''}<button type="button" class="btn ghost" data-t="quit">Дуусгах</button>`;
         return;
       }
-      if (t === 'post') { try { await U().shareToFeed('text', { text: '', image: cv.toDataURL('image/jpeg', 0.88), path: '/' }); C.toast('Нийтэллээ! 🎉', 'ach'); } catch (err) { if (!(err && err.code === 'CANCELLED')) C.toast('Нийтэлж чадсангүй', 'down'); } return; }
+      if (t === 'post') { const out = document.createElement('canvas'); out.width = cv.width; out.height = Math.round(cv.width * 1.25); const og = out.getContext('2d'); og.fillStyle = '#fffdf6'; og.fillRect(0, 0, out.width, out.height); og.drawImage(cv, 0, 0); await brand(out); b.disabled = true; await postImage('feed', out.toDataURL('image/jpeg', 0.88), '🎨💗'); b.disabled = false; return; }
     };
   });
   clearInterval(partner); de.onclick = null; de.innerHTML = ''; de.hidden = true; hide.forEach((e, i) => { e.style.visibility = was[i]; });

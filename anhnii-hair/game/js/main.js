@@ -6,7 +6,7 @@ import { fetchModel, hasModel } from './chars.js';
 import * as Roam from './roam.js';
 import * as Phone from './phone.js';
 
-export const VERSION = '1.4.0';
+export const VERSION = '1.5.0';
 /* ---------- Бүх UI бичвэр нэг дор ---------- */
 const T = {
   menu: 'Цэс', cont: 'Үргэлжлүүлэх', chapters: 'Бүлгүүд', wardrobe: 'Шүүгээ', store: 'Чимэглэл', roam: 'Сургуулиар алхах', boutique: 'Хувцасны бутик', bqTry: 'Дарж өмсөж үзээрэй — чирж эргүүлнэ', bqBuy: 'Авах', bqWear: 'Өмсөх', bqOut: 'Гарах', bqWorn: 'Шинэ хувцсаа өмслөө', gems: 'Алмаз авах', missions: 'Өдрийн бэлэг',
@@ -937,7 +937,7 @@ async function boot(cfg) {
   if (booted) return; booted = true;
   const uid = (has('user.getId') && U().user.getId()) || (cfg && cfg.userId) || 'guest';
   userKey = String(uid);
-  try { DATA = await (await fetch('data/season1.json')).json(); } catch (e) { $('#loadT').textContent = T.loadErr; $('#loading').hidden = false; return; }
+  try { DATA = (dataP && await dataP) || await (await fetch('data/season1.json')).json(); } catch (e) { $('#loadT').textContent = T.loadErr; $('#loading').hidden = false; return; }
   await loadSave();
   if (!save.name && has('user.getName')) { const n = U().user.getName(); if (n && /^[\u0400-\u04FF\s-]{2,12}$/.test(n.trim())) save.name = n.trim().split(/\s+/)[0]; }
   A.setVol(save.set.music, save.set.sfx);
@@ -961,7 +961,9 @@ async function boot(cfg) {
   try {
     const p = {};
     save.look.body = 'fa';
-    await Promise.all(['fa', 'm'].map(k => fetchModel(k, (g, t) => { p[k] = [g, t]; drawProg(p); })));
+    await fetchModel('fa', (g, t) => { p.fa = [g, t]; drawProg(p); });
+    // хөвгүүдийн загварыг хүлээлгүй ард нь татна
+    fetchModel('m').catch(() => {});
   } catch (e) { $('#loadT').textContent = T.loadErr; return; }
   showLoad(false);
   $('#boot').hidden = true;
@@ -971,12 +973,15 @@ async function boot(cfg) {
   setupCast();
   if (!game && !(save.prog && save.prog.pending)) newGame(1);
   // бусад загваруудыг урьдчилан татах
-  setTimeout(() => St.prefetch(['fa', 'fb', 'm'].filter(k => !hasModel(k))).catch(() => {}), 1500);
+  setTimeout(() => St.prefetch(['fb', 'm'].filter(k => !hasModel(k))).catch(() => {}), 300);
   if (!game) { openScreen('menu'); return; }
   if (!isOpen(game.ch)) { openScreen('menu'); await goNext(); return; }
   runStory();
 }
+let dataP = null;
 function start() {
+  // Юсионсыг хүлээх зуур загвар, зохиолыг зэрэг татаж эхэлнэ
+  fetchModel('fa').catch(() => {}); dataP = fetch('data/season1.json').then(r => r.json()).catch(() => null);
   const u = U();
   if (u && typeof u.init === 'function') {
     try { u.init(cfg => boot(cfg)); } catch (e) { boot(null); }
