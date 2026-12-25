@@ -1,7 +1,7 @@
 // Дүрүүд: VRoid загвар ачаалах, өнгө, үс, дагалдах хэрэгсэл, байрлал, хувирал
 import * as THREE from 'three';
 import { shapeBody } from './body.js';
-import { buildWear, disposeWear, setDeps as setWearDeps } from './garments.js';
+import { buildWear, disposeWear, setBodyHide, setDeps as setWearDeps } from './garments.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '../lib/three-vrm.module.min.js';
 
@@ -11,6 +11,34 @@ const COLOR_RX = { hair: /HAIR/, skin: /SKIN/, eye: /EyeIris/, tops: /Tops/, bot
 const GRAY = { hair: 1, eye: 1, tops: 1, bottoms: 1, shoes: 1 };
 const isCore = n => /^J_(Bip|Adj)_/.test(n);
 const matOf = m => (Array.isArray(m.material) ? m.material[0] : m.material);
+// биеийн бүтэц дээр зурсан дотуур хувцсыг арьсны өнгөөр будна (хувцас доороос харагдахгүй)
+const CLEAN = new Map();
+function cleanTex(tex) {
+  if (!tex || !tex.image) return tex;
+  if (CLEAN.has(tex.uuid)) return CLEAN.get(tex.uuid);
+  let out = tex;
+  try {
+    const img = tex.image, w = img.width, h = img.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, w, h), a = d.data;
+    // арьсны өнгө: хамгийн түгээмэл тод өнгө
+    const hist = new Map(); for (let i = 0; i < a.length; i += 64) { if (a[i + 3] < 200) continue; const k = (a[i] >> 3) << 10 | (a[i + 1] >> 3) << 5 | (a[i + 2] >> 3); hist.set(k, (hist.get(k) || 0) + 1); }
+    let best = 0, bk = 0; for (const [k, n] of hist) if (n > best) { best = n; bk = k; }
+    const sr = ((bk >> 10) & 31) * 8 + 4, sg = ((bk >> 5) & 31) * 8 + 4, sb = (bk & 31) * 8 + 4, sl = 0.3 * sr + 0.59 * sg + 0.11 * sb;
+    let n = 0;
+    for (let i = 0; i < a.length; i += 4) {
+      const l = 0.3 * a[i] + 0.59 * a[i + 1] + 0.11 * a[i + 2];
+      if (a[i + 3] > 0 && l < sl * 0.5) { const t = Math.max(0, Math.min(1, (sl * 0.5 - l) / (sl * 0.15))); a[i] += (sr - a[i]) * t; a[i + 1] += (sg - a[i + 1]) * t; a[i + 2] += (sb - a[i + 2]) * t; n++; }
+    }
+    if (n) { g.putImageData(d, 0, 0); out = new THREE.CanvasTexture(cv); out.flipY = tex.flipY; out.colorSpace = tex.colorSpace; out.wrapS = tex.wrapS; out.wrapT = tex.wrapT; out.channel = tex.channel; out.needsUpdate = true; }
+  } catch (e) { out = tex; }
+  CLEAN.set(tex.uuid, out); return out;
+}
+function cleanBodyTex(meshes) {
+  for (const m of meshes) {
+    if (!/Body_00_SKIN/.test(matOf(m).name || '')) continue;
+    for (const mt of [].concat(m.material)) { if (!mt) continue; if (mt.map) mt.map = cleanTex(mt.map); if (mt.shadeMultiplyTexture) mt.shadeMultiplyTexture = cleanTex(mt.shadeMultiplyTexture); mt.needsUpdate = true; }
+  }
+}
 const surfMats = m => (Array.isArray(m.material) ? m.material : [m.material]).filter(x => x && !/outline/i.test(x.name || '') && !x.isOutline);
 
 const loader = new GLTFLoader();
@@ -133,7 +161,7 @@ function grayOf(tex, boost = false) {
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h);
   const d = g.getImageData(0, 0, w, h), p = d.data;
-  // хар даавуу (жишээ нь банзал) ч шинэ өнгөө тод авахаар дундаж гэрэлтэлтээр нь тэгшилнэ
+  // хар даавуу (жишээ нь юбка) ч шинэ өнгөө тод авахаар дундаж гэрэлтэлтээр нь тэгшилнэ
   let sum = 0, cnt = 0, mx = 1;
   for (let i = 0; i < p.length; i += 4) { if (p[i + 3] < 128) continue; const l = 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]; sum += l; cnt++; if (l > mx) mx = l; }
   const mean = cnt ? sum / cnt : mx;
@@ -238,6 +266,7 @@ export class Char {
     this.core = {};
     vrm.scene.traverse(o => { if (o.isBone && isCore(o.name)) this.core[o.name] = o; if (o.isSkinnedMesh) this.baseMeshes.push(o); });
     this.root.add(vrm.scene);
+    cleanBodyTex(this.baseMeshes);
     this.measureHead();
     if (this.look.hair !== this.look.body && this.look.hair !== 'buzz') await this.graftHair(this.look.hair);
     this.refresh();
@@ -313,7 +342,7 @@ export class Char {
     const key = this.look.wear ? JSON.stringify(this.look.wear) : '';
     if (key === this.wearKey) return;
     disposeWear(this.wearMeshes); this.wearMeshes = []; this.wearKey = key;
-    if (!key) return;
+    if (!key) { setBodyHide(this, null); return; }
     const body = this.baseMeshes.find(m => /Body_00_SKIN/.test(matOf(m).name || ''));
     if (!body) return;
     this.wearMeshes = buildWear(this, this.look.wear);
@@ -347,7 +376,7 @@ export class Char {
       }
     }
   }
-  // дүрэмт хувцасны хуниастай банзал (шорт өмдийг нууна)
+  // дүрэмт хувцасны хуниастай юбка (шорт өмдийг нууна)
   buildSkirt(col, lenK = 1) {
     const bot = this.baseMeshes.filter(m => /Bottoms/.test(matOf(m).name || ''));
     for (const m of bot) m.visible = !col;

@@ -1,6 +1,6 @@
 // Хувцасны бутикийн бараа (тоглоом ба Студи хоёулаа ашиглана)
 // Хувцасны бутик — бодит мөнгөөр (₮), өмсөж үзээд авна
-export const BQ_CATS = [['set', 'Иж бүрдэл'], ['tops', 'Цамц'], ['bottoms', 'Банзал'], ['shoes', 'Гутал']];
+export const BQ_CATS = [['set', 'Иж бүрдэл'], ['tops', 'Цамц'], ['bottoms', 'Юбка'], ['shoes', 'Гутал']];
 export const BOUTIQUE = [
   { id: 'set_school', cat: 'set', n: 'Дүрэмт хувцас Люкс', price: 1500, i: '🎓', tops: ['#f4f2ee'], bottoms: ['#2a3a6a', 'plaid', '#c33b4a'], shoes: ['#2a2018'], bow: ['ribbon', '#c33b4a'] },
   { id: 'set_autumn', cat: 'set', n: 'Намрын пальто', price: 1900, i: '🍁', tops: ['#b8763f', 'knit', '#6a4a2a'], bottoms: ['#3a2a24', 'check', '#b8763f'], shoes: ['#3a2418'], scarf: '#e8b04a' },
@@ -15,11 +15,11 @@ export const BOUTIQUE = [
   { id: 't_knit', cat: 'tops', n: 'Нэхмэл свитер', price: 900, i: '🧶', tops: ['#c8a070', 'knit', '#6a4a2a'] },
   { id: 't_stars', cat: 'tops', n: 'Одот шөнө', price: 1500, i: '⭐', tops: ['#1a2040', 'stars', '#ffd36b'] },
   { id: 't_royal', cat: 'tops', n: 'Алтан хээ', price: 2470, i: '💛', tops: ['#f4e8d0', 'royal', '#c9a227'] },
-  { id: 'b_black', cat: 'bottoms', n: 'Хар банзал', price: 500, i: '🖤', bottoms: ['#1a1a22'] },
-  { id: 'b_plaid', cat: 'bottoms', n: 'Алаг банзал', price: 500, i: '🟪', bottoms: ['#2a2d3e', 'plaid', '#c8a0d8'] },
+  { id: 'b_black', cat: 'bottoms', n: 'Хар юбка', price: 500, i: '🖤', bottoms: ['#1a1a22'] },
+  { id: 'b_plaid', cat: 'bottoms', n: 'Алаг юбка', price: 500, i: '🟪', bottoms: ['#2a2d3e', 'plaid', '#c8a0d8'] },
   { id: 'b_pinkcheck', cat: 'bottoms', n: 'Ягаан дөрвөлжин', price: 700, i: '🎀', bottoms: ['#ffb0c8', 'check', '#ffffff'] },
-  { id: 'b_denim', cat: 'bottoms', n: 'Жинсэн банзал', price: 700, i: '👖', bottoms: ['#3a5a8a', 'denim', '#a8c0e0'] },
-  { id: 'b_hearts', cat: 'bottoms', n: 'Зүрхэн банзал', price: 900, i: '💕', bottoms: ['#ffffff', 'hearts', '#ff6aa0'] },
+  { id: 'b_denim', cat: 'bottoms', n: 'Жинсэн юбка', price: 700, i: '👖', bottoms: ['#3a5a8a', 'denim', '#a8c0e0'] },
+  { id: 'b_hearts', cat: 'bottoms', n: 'Зүрхэн юбка', price: 900, i: '💕', bottoms: ['#ffffff', 'hearts', '#ff6aa0'] },
   { id: 's_white', cat: 'shoes', n: 'Цагаан пүүз', price: 500, i: '👟', shoes: ['#f4f2ee'] },
   { id: 's_red', cat: 'shoes', n: 'Улаан туфль', price: 700, i: '👠', shoes: ['#c33b4a'] },
   { id: 's_pink', cat: 'shoes', n: 'Ягаан туфль', price: 700, i: '🩰', shoes: ['#ff9ec4'] },

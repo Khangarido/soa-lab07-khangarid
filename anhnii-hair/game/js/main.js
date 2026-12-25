@@ -14,7 +14,7 @@ import { FACE_PRESETS, bdv } from './body.js';
 import * as Dress from './dressup.js';
 import { applyLibrary } from './garments.js';
 
-export const VERSION = '1.12.1';
+export const VERSION = '1.12.2';
 /* ---------- Бүх UI бичвэр нэг дор ---------- */
 const T = {
   menu: 'Цэс', cont: 'Үргэлжлүүлэх', chapters: 'Бүлгүүд', wardrobe: 'Шүүгээ', store: 'Чимэглэл', roam: 'Сургуулиар алхах', boutique: 'Хувцасны бутик', bqTry: 'Дарж өмсөж үзээрэй — чирж эргүүлнэ', bqBuy: 'Авах', bqWear: 'Өмсөх', bqOut: 'Гарах', bqWorn: 'Шинэ хувцсаа өмслөө', gems: 'Алмаз авах', missions: 'Өдрийн бэлэг',
@@ -958,7 +958,7 @@ function renderCreator(mode, prompt) {
   if (crTab === 'face') h = G('Царайны хэв', `<div class="chips">${Object.entries(FACE_PRESETS).map(([k, p]) => `<button type="button" data-fp="${k}" aria-pressed="${JSON.stringify(L.face || {}) === JSON.stringify(p.face)}">${p.n}</button>`).join('')}</div>`) + RB('eye', 'Нүдний хүүхэн', 88, 115) + G('Нүдний өнгө', sw('eye', PAL.eye)) + G('Нүдний шил', chips('glasses', [['off', 'Байхгүй'], ['on', 'Зүүх']], L.glasses ? 'on' : 'off'));
   const mine = BOUTIQUE.filter(it => ownBq(it.id));
   if (crTab === 'cloth') h = `<button type="button" class="btn big" data-act="dress">👗 Хувцас солих өрөө — ${Dress.catalogSize()} хувцас</button>` + G('Миний бутикийн хувцас', mine.length ? `<div class="chips">${mine.map(it => `<button type="button" data-bq="${it.id}" aria-pressed="${L.outfit === it.id}">${it.i} ${esc(it.n)}</button>`).join('')}</div>` : `<p class="note">Одоохондоо алга.</p>`) + `<button type="button" class="btn gold sm" data-act="boutique">👗 ${T.boutique} — 500₮-өөс</button>` + G('Энгийн хувцас', `<div class="chips">${OUTFITS.map(o => { const lock = o.own && !own(o.own); return `<button type="button" ${lock ? 'disabled' : ''} data-o="${o.id}" aria-pressed="${L.outfit === o.id}">${esc(o.n)}${lock ? ' 🔒' : ''}</button>`; }).join('')}</div>`)
-    + G('Цамц', sw('tops', pal)) + G('Банзал / өмд', sw('bottoms', pal)) + G('Гутал', sw('shoes', pal));
+    + G('Цамц', sw('tops', pal)) + G('Юбка / өмд', sw('bottoms', pal)) + G('Гутал', sw('shoes', pal));
   if (crTab === 'acc') h = G('Үсний чимэг', chips('bow', [['none', 'Байхгүй'], ['ribbon', 'Зангиа'], ['band', 'Тууз', !own('bow_band')], ['beret', 'Берет', !own('bow_beret')]], L.bow) + (L.bow !== 'none' ? sw('bowCol', PAL.acc, false) : ''))
     + G('Хавчаар', chips('clip', [['off', 'Байхгүй'], ['on', 'Зүүх', !own('clip')]], L.clip ? 'on' : 'off'))
     + G('Чихэвч', chips('phones', [['off', 'Байхгүй'], ['on', 'Зүүх', !own('phones')]], L.phones ? 'on' : 'off'))

@@ -23,8 +23,8 @@ export const POSE_NAMES = {
   jump: 'Үсрэх', walk: 'Алхах', sit: 'Суух', phone: 'Утас барих'
 };
 const poseName = k => POSE_NAMES[k] || ('Шинэ поз ' + (k.replace(/\D/g, '') || ''));
-const UNI_FIELDS = [['blazer', 'Пиджак'], ['skirt', 'Банзал'], ['pants', 'Хөвгүүдийн өмд'], ['tie1', 'Зангиа (үндсэн)'], ['tie2', 'Зангиа (судал)'], ['emblem', 'Сүлд'], ['shoes', 'Гутал'], ['gymTop', 'Биеийн тамирын цамц'], ['gymBottom', 'Биеийн тамирын өмд']];
-const LOOK_FIELDS = [['hair', 'Үс'], ['skin', 'Арьс'], ['eye', 'Нүд'], ['tops', 'Цамц'], ['bottoms', 'Өмд / банзал'], ['shoes', 'Гутал']];
+const UNI_FIELDS = [['blazer', 'Пиджак'], ['skirt', 'Юбка'], ['pants', 'Хөвгүүдийн өмд'], ['tie1', 'Зангиа (үндсэн)'], ['tie2', 'Зангиа (судал)'], ['emblem', 'Сүлд'], ['shoes', 'Гутал'], ['gymTop', 'Биеийн тамирын цамц'], ['gymBottom', 'Биеийн тамирын өмд']];
+const LOOK_FIELDS = [['hair', 'Үс'], ['skin', 'Арьс'], ['eye', 'Нүд'], ['tops', 'Цамц'], ['bottoms', 'Өмд / юбка'], ['shoes', 'Гутал']];
 
 const mods = () => { const s = C.save(); s.mods = s.mods || {}; const m = s.mods; m.uniform = m.uniform || {}; m.cast = m.cast || {}; m.poses = m.poses || {}; m.map = m.map || { edits: {}, add: [] }; return m; };
 
@@ -98,7 +98,7 @@ function render() {
     const U = St.UNIFORM;
     body = `<p class="st-note">Нарантитэм сургуулийн бүх сурагчийн дүрэмт хувцас өөрчлөгдөнө.</p>
       ${UNI_FIELDS.map(([k, l]) => colorRow(k, l, U[k], 'data-uni')).join('')}
-      <label class="st-row"><span>Банзалны урт</span><input type="range" min="0.7" max="1.6" step="0.05" value="${U.skirtLen}" data-uni="skirtLen"></label>
+      <label class="st-row"><span>Юбкны урт</span><input type="range" min="0.7" max="1.6" step="0.05" value="${U.skirtLen}" data-uni="skirtLen"></label>
       <button type="button" class="btn ghost" data-a="uniReset">Анхны хувцас руу буцаах</button>`;
   } else if (tab === 'cast') {
     const ids = Object.keys(BASE_LOOKS);

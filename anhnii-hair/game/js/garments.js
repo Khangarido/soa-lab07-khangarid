@@ -6,7 +6,7 @@ import * as THREE from 'three';
 export const PARAMS = {
   len: 'Урт', sleeve: 'Ханцуйн урт', neck: 'Захны гүн', neckW: 'Захны өргөн', fit: 'Сул / бариу', sleeveFit: 'Ханцуйн өргөн',
   cuff: 'Ханцуйн үзүүр дэлгэр', open: 'Урд талын задгай', rise: 'Бүсэлхийн өндөр', flare: 'Доод талын дэлгэр', pleats: 'Хуниас',
-  height: 'Түрийн өндөр', sole: 'Улны зузаан', skirtLen: 'Банзалны урт', thick: 'Зузаан', layer: 'Давхарга'
+  height: 'Түрийн өндөр', sole: 'Улны зузаан', skirtLen: 'Юбкны урт', thick: 'Зузаан', layer: 'Давхарга'
 };
 const GEN_PARAMS = {
   top: ['len', 'sleeve', 'neck', 'neckW', 'fit', 'sleeveFit', 'cuff', 'open', 'thick', 'layer'],
@@ -21,7 +21,7 @@ const GEN_PARAMS = {
 };
 export const paramsOf = gen => GEN_PARAMS[gen] || [];
 export const EXTRAS = { collar: 'Зах', lapel: 'Энгэр', buttons: 'Товч', zip: 'Цахилгаан', pockets: 'Халаас', hood: 'Малгай (худи)', emblem: 'Сүлд', tie: 'Зангиа', ribbon: 'Тууз', belt: 'Бүс', rib: 'Сүлжмэл зах' };
-export const CATS = [['top', '👕 Цамц'], ['outer', '🧥 Гадуур'], ['bottom', '👖 Өмд'], ['skirt', '🩳 Банзал'], ['dress', '👗 Даашинз'], ['shoes', '👟 Гутал'], ['socks', '🧦 Оймс'], ['acc', '🎀 Аксессуар']];
+export const CATS = [['top', '👕 Цамц'], ['outer', '🧥 Гадуур'], ['bottom', '👖 Өмд'], ['skirt', '🩳 Юбка'], ['dress', '👗 Даашинз'], ['shoes', '👟 Гутал'], ['socks', '🧦 Оймс'], ['acc', '🎀 Аксессуар']];
 export const KINDS = [['uniform', 'Дүрэмт хувцас'], ['sport', 'Спорт'], ['home', 'Гэрийн'], ['casual', 'Энгийн / гадуур'], ['party', 'Баярын'], ['sleep', 'Унтлагын'], ['date', 'Болзооны'], ['summer', 'Зуны'], ['winter', 'Өвлийн']];
 
 /* ---------- каталог ---------- */
@@ -81,19 +81,19 @@ export const CATALOG = [
   T('cargo', 'Олон халаастай өмд', 'bottom', 'bottom', { rise: 0.45, len: 1, fit: 0.6, flare: 0.2 }, ['#6a6a4a', '#222', '#c33'], { pockets: 1 }),
   T('pajama_pants', 'Унтлагын өмд', 'bottom', 'bottom', { rise: 0.5, len: 1, fit: 0.65, flare: 0.3 }, ['#bcd8f0', '#fff', '#c33']),
   T('gym_shorts', 'Биеийн тамирын шорт', 'bottom', 'bottom', { rise: 0.5, len: 0.22, fit: 0.5, flare: 0.4 }, ['#1e2a4a', '#fff', '#c33']),
-  // банзал
-  T('pleated', 'Хуниастай банзал', 'skirt', 'skirt', { rise: 0.5, len: 0.35, flare: 0.45, pleats: 0.6 }, ['#6c6e74', '#222', '#c33']),
-  T('school_skirt', 'Дүрэмт хувцасны банзал', 'skirt', 'skirt', { rise: 0.55, len: 0.38, flare: 0.42, pleats: 0.6 }, ['#6c6e74', '#3a3a44', '#c33']),
-  T('aline', 'А хэлбэрийн банзал', 'skirt', 'skirt', { rise: 0.5, len: 0.45, flare: 0.5, pleats: 0 }, ['#b8763f', '#222', '#c33']),
-  T('mini', 'Мини банзал', 'skirt', 'skirt', { rise: 0.45, len: 0.15, flare: 0.35, pleats: 0 }, ['#1a1a22', '#222', '#c33']),
-  T('long_skirt', 'Урт банзал', 'skirt', 'skirt', { rise: 0.5, len: 0.9, flare: 0.55, pleats: 0.2 }, ['#e8dcc8', '#222', '#c33']),
-  T('pencil', 'Бариу банзал', 'skirt', 'skirt', { rise: 0.55, len: 0.5, flare: 0, pleats: 0, fit: 0.05 }, ['#2a2a32', '#222', '#c33']),
-  T('tennis', 'Теннисний банзал', 'skirt', 'skirt', { rise: 0.5, len: 0.2, flare: 0.6, pleats: 1 }, ['#ffffff', '#222', '#c33']),
-  T('tiered', 'Давхар хормойтой банзал', 'skirt', 'skirt', { rise: 0.55, len: 0.5, flare: 0.6, pleats: 0 }, ['#f8e0e8', '#222', '#c33'], { tiers: 3 }),
-  T('frill_skirt', 'Хормойтой банзал', 'skirt', 'skirt', { rise: 0.55, len: 0.3, flare: 0.5, pleats: 0.2 }, ['#2a2a3a', '#222', '#c33'], { frill: 1, trim: 1 }),
-  T('denim_skirt', 'Жинсэн банзал', 'skirt', 'skirt', { rise: 0.5, len: 0.3, flare: 0.3, pleats: 0 }, ['#5a7aa8', '#a8c0e0', '#d8b060'], { fab: 'denim' }),
-  T('chiffon_skirt', 'Шифон урт банзал', 'skirt', 'skirt', { rise: 0.6, len: 0.85, flare: 0.8, pleats: 0.1 }, ['#d8c8ff', '#222', '#c33'], { fab: 'chiffon', tiers: 2, pr: 35 }),
-  T('tutu', 'Хөвсгөр банзал', 'skirt', 'skirt', { rise: 0.55, len: 0.25, flare: 1, pleats: 0 }, ['#ffc8dc', '#222', '#c33'], { fab: 'chiffon', tiers: 3, frill: 1, pr: 30 }),
+  // юбка
+  T('pleated', 'Хуниастай юбка', 'skirt', 'skirt', { rise: 0.5, len: 0.35, flare: 0.45, pleats: 0.6 }, ['#6c6e74', '#222', '#c33']),
+  T('school_skirt', 'Дүрэмт хувцасны юбка', 'skirt', 'skirt', { rise: 0.55, len: 0.38, flare: 0.42, pleats: 0.6 }, ['#6c6e74', '#3a3a44', '#c33']),
+  T('aline', 'А хэлбэрийн юбка', 'skirt', 'skirt', { rise: 0.5, len: 0.45, flare: 0.5, pleats: 0 }, ['#b8763f', '#222', '#c33']),
+  T('mini', 'Мини юбка', 'skirt', 'skirt', { rise: 0.45, len: 0.15, flare: 0.35, pleats: 0 }, ['#1a1a22', '#222', '#c33']),
+  T('long_skirt', 'Урт юбка', 'skirt', 'skirt', { rise: 0.5, len: 0.9, flare: 0.55, pleats: 0.2 }, ['#e8dcc8', '#222', '#c33']),
+  T('pencil', 'Бариу юбка', 'skirt', 'skirt', { rise: 0.55, len: 0.5, flare: 0, pleats: 0, fit: 0.05 }, ['#2a2a32', '#222', '#c33']),
+  T('tennis', 'Теннисний юбка', 'skirt', 'skirt', { rise: 0.5, len: 0.2, flare: 0.6, pleats: 1 }, ['#ffffff', '#222', '#c33']),
+  T('tiered', 'Давхар хормойтой юбка', 'skirt', 'skirt', { rise: 0.55, len: 0.5, flare: 0.6, pleats: 0 }, ['#f8e0e8', '#222', '#c33'], { tiers: 3 }),
+  T('frill_skirt', 'Хормойтой юбка', 'skirt', 'skirt', { rise: 0.55, len: 0.3, flare: 0.5, pleats: 0.2 }, ['#2a2a3a', '#222', '#c33'], { frill: 1, trim: 1 }),
+  T('denim_skirt', 'Жинсэн юбка', 'skirt', 'skirt', { rise: 0.5, len: 0.3, flare: 0.3, pleats: 0 }, ['#5a7aa8', '#a8c0e0', '#d8b060'], { fab: 'denim' }),
+  T('chiffon_skirt', 'Шифон урт юбка', 'skirt', 'skirt', { rise: 0.6, len: 0.85, flare: 0.8, pleats: 0.1 }, ['#d8c8ff', '#222', '#c33'], { fab: 'chiffon', tiers: 2, pr: 35 }),
+  T('tutu', 'Хөвсгөр юбка', 'skirt', 'skirt', { rise: 0.55, len: 0.25, flare: 1, pleats: 0 }, ['#ffc8dc', '#222', '#c33'], { fab: 'chiffon', tiers: 3, frill: 1, pr: 30 }),
   // даашинз
   T('puff_dress', 'Хөвсгөр ханцуйтай даашинз', 'dress', 'dress', { sleeve: 0.38, neck: 0.3, neckW: 0.4, fit: 0.3, skirtLen: 0.45, flare: 0.7, pleats: 0.2 }, ['#ffd8e8', '#ffffff', '#ff6aa0'], { puff: 1, collar: 'round', bow: 1, frill: 1 }),
   T('velvet_dress', 'Хилэн даашинз', 'dress', 'dress', { sleeve: 1, neck: 0.3, neckW: 0.35, fit: 0.25, skirtLen: 0.55, flare: 0.5 }, ['#2a1a4a', '#ffffff', '#ffffff'], { fab: 'velvet', collar: 'round', trim: 1, pr: 50 }),
@@ -202,6 +202,7 @@ function analyze(ch) {
   const L = side('left'), R = side('right');
   for (const S of [L, R]) { S.adir = S.hand.clone().sub(S.up); S.alen = S.adir.length(); S.adir.normalize(); }
   const lat = L.up.clone().sub(R.up); lat.y = 0; lat.normalize();
+  for (const S of [L, R]) S.ulx = Math.abs((S.up.x - hips.x) * lat.x + (S.up.z - hips.z) * lat.z);
   // нүүрний урд тал аль чиглэлд байна
   const eye = ch.baseMeshes.find(m => /EyeIris/.test(mOf(m).name || ''));
   let fz = -1;
@@ -225,10 +226,11 @@ function analyze(ch) {
     const S = lx >= 0 ? L : R;
     let at = ((x - S.up.x) * S.adir.x + (y - S.up.y) * S.adir.y + (z - S.up.z) * S.adir.z) / S.alen;
     if (y < S.up.y - 0.13) at = Math.min(at, -0.3); // суга доор гар биш
+    if (Math.abs(lx) < S.ulx - 0.015) at = Math.min(at, -0.3); // мөрнөөс дотогш их бие
     const lt = (S.leg.y - y) / (S.leg.y - S.foot.y);
     return { h: (y - hips.y) / A.H, at, lt, lx, fr, side: lx >= 0 ? 'left' : 'right' };
   };
-  // тодорхой өндөрт биеийн хөндлөн хэмжээ (банзал, бүс)
+  // тодорхой өндөрт биеийн хөндлөн хэмжээ (юбка, бүс)
   A.slab = (y, d = 0.025) => {
     let mx = 0.05, f = 0.05, b = 0.05;
     for (const i of A.used) { const py = P.getY(i); if (Math.abs(py - y) > d) continue; const q = A.info(P.getX(i), py, P.getZ(i)); if (q.at > 0.05) continue; mx = Math.max(mx, Math.abs(q.lx)); if (q.fr > 0) f = Math.max(f, q.fr); else b = Math.max(b, -q.fr); }
@@ -490,7 +492,7 @@ function buildBottom(A, r, list) {
   list.push(...skinned(A, data, mat(r), 0.0035));
   extras(A, r, list, { waistH: 0.16 + p.rise * 0.3 });
 }
-// банзал (хонго ба гуяны ясанд холбогдсон хоолой)
+// юбка (хонго ба гуяны ясанд холбогдсон хоолой)
 function tube(A, r, topH, lenT, flare, pleats, ease, open, frill = 0, tiers = 0) {
   const y0 = A.hips.y + topH * A.H, yl = A.L.leg.y - lenT * (A.L.leg.y - A.L.foot.y), y1 = Math.min(y0 - 0.06, yl);
   const seg = 96, rows = 14, pos = [], nor = [], uv = [], sIdx = [], sWt = [], idx = [], edge = [];
@@ -513,7 +515,15 @@ function tube(A, r, topH, lenT, flare, pleats, ease, open, frill = 0, tiers = 0)
       sIdx.push(jH, jL, jR, 0); sWt.push(wh, wl, wr, 0); edge.push(Math.min(y0 - y, y - y1) * (1 + flare * f));
     }
   }
+  // бүсэлхийн дээд ирмэг: тойрогоос бие рүү битүүлнэ (дээрээс харахад завсар харагдахгүй)
+  const rb0 = (rows + 1) * (seg + 1), s0 = prof[0];
+  for (let i = 0; i <= seg; i++) {
+    const a = i / seg * Math.PI * 2, sx = Math.sin(a), cz = Math.cos(a), lx = sx * s0.x * 0.82, fr = (cz > 0 ? s0.f : s0.b) * cz * 0.82;
+    const pt = A.pt(lx, y0 + 0.004, fr); pos.push(pt.x, pt.y, pt.z); nor.push(0, 1, 0);
+    uv.push(i / seg * 6, 0); sIdx.push(jH, jL, jR, 0); sWt.push(1, 0, 0, 0); edge.push(0);
+  }
   const gapA = open * 0.6;
+  for (let i = 0; i < seg; i++) { const a = (i + 0.5) / seg * Math.PI * 2; if (gapA && (a < gapA || a > Math.PI * 2 - gapA)) continue; idx.push(rb0 + i, i, rb0 + i + 1, i, i + 1, rb0 + i + 1); }
   for (let rI = 0; rI < rows; rI++) for (let i = 0; i < seg; i++) {
     const a = (i + 0.5) / seg * Math.PI * 2; if (gapA && (a < gapA || a > Math.PI * 2 - gapA)) continue;
     const q = rI * (seg + 1) + i, w = q + seg + 1; idx.push(q, w, q + 1, w, w + 1, q + 1);
@@ -524,7 +534,8 @@ function tube(A, r, topH, lenT, flare, pleats, ease, open, frill = 0, tiers = 0)
 function buildSkirt(A, r, list, topH, lenT, open = 0) {
   const p = r.p, t = tube(A, r, topH, lenT, 0.15 + p.flare * 1.1 + (r.x.frill ? 0.15 : 0), p.pleats, 0.012 + p.fit * 0.02 + layerOff(p), open, r.x.frill ? 1 : 0, r.x.tiers || 0);
   list.push(...skinned(A, t, mat(r), 0.003));
-  // бүслүүр
+  // бүслүүр (цамцаа юбкандаа хийсэн бол харагдахгүй)
+  if (A.tucked && r.gen === 'skirt') return;
   const s = A.slab(t.y0, 0.02), band = new THREE.CylinderGeometry(1, 1, 0.03, 40, 1, true);
   band.scale(s.x + 0.016 + layerOff(p), 1, (s.f + s.b) / 2 + 0.016 + layerOff(p));
   list.push(rigid(A, band, 'hips', mat(r, 0), new THREE.Matrix4().makeTranslation(A.hips.x + A.fwd.x * (s.f - s.b) / 2, t.y0 - 0.012, A.hips.z + A.fwd.z * (s.f - s.b) / 2)));
@@ -652,10 +663,37 @@ function extras(A, r, list, o) {
 }
 
 /* ---------- гол функц: иж бүрдлийг дүр дээр өмсгөх ---------- */
+/* ---------- хувцасны доорх биеийг дотогш нуух (бие нэвт гарахгүй) ---------- */
+function bodyMeshes(ch, A) { return ch.baseMeshes.filter(m => m.geometry && m.geometry.attributes.position === A.P); }
+function patchBody(mt) {
+  if (!mt || mt.userData.hidePatched) return; mt.userData.hidePatched = 1;
+  const prev = mt.onBeforeCompile;
+  mt.onBeforeCompile = (sh, r) => { if (prev) prev.call(mt, sh, r); sh.vertexShader = 'attribute float aHide;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed -= normal * aHide * 0.028;'); };
+  const pk = mt.customProgramCacheKey ? mt.customProgramCacheKey.bind(mt) : () => '';
+  mt.customProgramCacheKey = () => pk() + 'hide1'; mt.needsUpdate = true;
+}
+export function setBodyHide(ch, hide) {
+  const A = analyze(ch); if (!A) return;
+  for (const m of bodyMeshes(ch, A)) {
+    let at = m.geometry.attributes.aHide;
+    if (!at) { at = new THREE.BufferAttribute(new Float32Array(A.P.count), 1); m.geometry.setAttribute('aHide', at); }
+    if (hide) at.array.set(hide); else at.array.fill(0);
+    at.needsUpdate = true;
+    for (const mt of [].concat(m.material)) patchBody(mt);
+  }
+}
+// эдгээр нөхцөлөөр бүрхэгдсэн биеийн цэгийг тэмдэглэнэ (захаас бага зэрэг дотогш)
+function cover(A, crit, hide, margin = 0.025) {
+  const { P } = A;
+  for (const i of A.used) { if (hide[i]) continue; const q = A.info(P.getX(i), P.getY(i), P.getZ(i)); let ok = true; for (const f of crit) if (f(q) < margin) { ok = false; break; } if (ok) hide[i] = 1; }
+}
 export function buildWear(ch, items) {
   const A = analyze(ch); if (!A) return [];
-  const list = [];
-  const sorted = (items || []).map(resolve).filter(Boolean).sort((a, b) => (a.p.layer || 0) - (b.p.layer || 0));
+  const list = [], hide = new Float32Array(A.P.count);
+  try { coverAll(A, tuck((items || []).map(resolve).filter(Boolean)), hide); } catch (e) { console.warn('hide', e); }
+  setBodyHide(ch, hide);
+  A.tucked = (items || []).map(resolve).some(r => r && r.gen === 'top' && r.cat === 'top' && !r.x.crop);
+  const sorted = tuck((items || []).map(resolve).filter(Boolean)).sort((a, b) => (a.p.layer || 0) - (b.p.layer || 0));
   for (const r of sorted) {
     try {
       if (r.gen === 'top') buildTop(A, r, list);
@@ -670,6 +708,25 @@ export function buildWear(ch, items) {
     } catch (e) { console.warn('хувцас', r.id, e); }
   }
   return list;
+}
+// цамцны энгэр юбка/өмдний бүсэлхийтэй давхацна (дунд нь бие ил гарахгүй)
+function tuck(rs) {
+  const w = rs.filter(r => r.gen === 'bottom' || r.gen === 'skirt').map(r => 0.16 + r.p.rise * 0.3);
+  if (!w.length) return rs;
+  const hemMax = Math.max(...w) - 0.1, need = (0.62 - hemMax) / 0.78;
+  return rs.map(r => r.gen === 'top' && !r.x.crop && r.p.len < need ? Object.assign({}, r, { p: Object.assign({}, r.p, { len: need }) }) : r);
+}
+function coverAll(A, rs, hide) {
+  for (const r of rs) {
+    const p = r.p;
+    if (r.gen === 'top') cover(A, topCrit(A, p), hide);
+    else if (r.gen === 'bottom') cover(A, botCrit(A, p), hide);
+    else if (r.gen === 'dress') { const pd = Object.assign({}, p, { len: 0.62 }); cover(A, topCrit(A, pd, 0.08), hide); cover(A, [q => 0.14 - q.h, q => 0.04 - q.lt], hide); }
+    else if (r.gen === 'coat') { const pc = Object.assign({}, p, { len: 0.72 }); cover(A, topCrit(A, pc), hide); }
+    else if (r.gen === 'skirt') cover(A, [q => 0.16 + p.rise * 0.3 - q.h, q => 0.04 - q.lt], hide);
+    else if (r.gen === 'sock') { const top = 0.97 - p.height * 0.96; cover(A, [q => q.lt - top], hide, 0.04); }
+    else if (r.gen === 'shoe') cover(A, [q => q.lt - 0.93], hide, 0.03);
+  }
 }
 export function disposeWear(list) { for (const m of list || []) { m.removeFromParent(); m.geometry.dispose(); } }
 

@@ -150,7 +150,7 @@ export function uniformLook(id, look, locId = curLoc) {
   L.col = Object.assign({}, look.col, gym
     ? { tops: U.gymTop, bottoms: U.gymBottom, shoes: '#f4f4f0' }
     : { tops: U.blazer, bottoms: girl ? U.skirt : U.pants, shoes: U.shoes });
-  // MNS 6814:2019 — хар хөх пиджак, судалтай зангиа, сүлд; саарал банзал / өмд
+  // MNS 6814:2019 — хар хөх пиджак, судалтай зангиа, сүлд; саарал юбка / өмд
   L.pat = {}; L.col2 = {}; L.tie = gym ? false : [U.tie1, U.tie2, U.emblem]; L.skirt = girl && !gym ? U.skirt : null; L.skirtLen = U.skirtLen;
   L.scarf = false; L.hat = 'none';
   if (!girl && !gym) { L.slim = 0.84; L.leg = Math.max(L.leg || 1, 1.03); }

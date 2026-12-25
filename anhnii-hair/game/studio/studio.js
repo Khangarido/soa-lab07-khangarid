@@ -276,8 +276,8 @@ function renderRight() {
 }
 
 /* ---------- бусад табууд ---------- */
-const UNI_FIELDS = [['blazer', 'Пиджак'], ['skirt', 'Банзал'], ['pants', 'Хөвгүүдийн өмд'], ['tie1', 'Зангиа (үндсэн)'], ['tie2', 'Зангиа (судал)'], ['emblem', 'Сүлд'], ['shoes', 'Гутал'], ['gymTop', 'Биеийн тамирын цамц'], ['gymBottom', 'Биеийн тамирын өмд']];
-const LOOK_FIELDS = [['hair', 'Үс'], ['skin', 'Арьс'], ['eye', 'Нүд'], ['tops', 'Цамц'], ['bottoms', 'Өмд / банзал'], ['shoes', 'Гутал']];
+const UNI_FIELDS = [['blazer', 'Пиджак'], ['skirt', 'Юбка'], ['pants', 'Хөвгүүдийн өмд'], ['tie1', 'Зангиа (үндсэн)'], ['tie2', 'Зангиа (судал)'], ['emblem', 'Сүлд'], ['shoes', 'Гутал'], ['gymTop', 'Биеийн тамирын цамц'], ['gymBottom', 'Биеийн тамирын өмд']];
+const LOOK_FIELDS = [['hair', 'Үс'], ['skin', 'Арьс'], ['eye', 'Нүд'], ['tops', 'Цамц'], ['bottoms', 'Өмд / юбка'], ['shoes', 'Гутал']];
 const PATS = [['', 'Энгийн'], ['dots', 'Цэгтэй'], ['plaid', 'Алаг'], ['stripe', 'Судалтай'], ['hearts', 'Зүрхтэй'], ['floral', 'Цэцэгтэй'], ['knit', 'Нэхмэл'], ['stars', 'Одтой'], ['royal', 'Алтан хээ'], ['check', 'Дөрвөлжин'], ['denim', 'Жинс']];
 const colorRow = (label, attr, val) => `<div class="row"><span>${esc(label)}</span><input type="color" ${attr} value="${esc(val || '#888888')}"></div>`;
 let castSel = 'temuulen', shopSel = null, poseSel = 'idle';
@@ -301,13 +301,13 @@ function rightContent() {
       ${colorRow('Ороолтны өнгө', 'data-lx="scarfCol"', L.scarfCol)}
       <div class="row"><span>Малгай</span><select data-lsel="hat">${[['none', 'Байхгүй'], ['cap', 'Кэпка'], ['beanie', 'Нэхмэл малгай'], ['beret', 'Берет']].map(([v, l]) => `<option value="${v}" ${L.hat === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       ${colorRow('Малгайны өнгө', 'data-lx="hatCol"', L.hatCol)}
-      <h3>Цамц, өмдний хээ</h3>${['tops', 'bottoms'].map(g => `<div class="row"><span>${g === 'tops' ? 'Цамц' : 'Өмд / банзал'}</span><select data-lpat="${g}">${PATS.map(([v, l]) => `<option value="${v}" ${((L.pat || {})[g] || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select><input type="color" data-lc2="${g}" value="${esc((L.col2 || {})[g] || '#ffffff')}"></div>`).join('')}
+      <h3>Цамц, өмдний хээ</h3>${['tops', 'bottoms'].map(g => `<div class="row"><span>${g === 'tops' ? 'Цамц' : 'Өмд / юбка'}</span><select data-lpat="${g}">${PATS.map(([v, l]) => `<option value="${v}" ${((L.pat || {})[g] || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select><input type="color" data-lc2="${g}" value="${esc((L.col2 || {})[g] || '#ffffff')}"></div>`).join('')}
       <button type="button" class="btn danger" data-c="reset" style="width:100%;margin-top:10px">Энэ дүрийг анхны байдалд</button>`;
   }
-  if (tab === 'uni') { const U = St.UNIFORM; return `<h3>👔 Дүрэмт хувцас</h3>${UNI_FIELDS.map(([k, l]) => colorRow(l, `data-u="${k}"`, U[k])).join('')}${slider('Банзалны урт', 'data-u="skirtLen"', U.skirtLen, 0.7, 1.6, 0.05)}<button type="button" class="btn danger" data-u-reset style="width:100%;margin-top:10px">Анхны дүрэмт хувцас</button>`; }
+  if (tab === 'uni') { const U = St.UNIFORM; return `<h3>👔 Дүрэмт хувцас</h3>${UNI_FIELDS.map(([k, l]) => colorRow(l, `data-u="${k}"`, U[k])).join('')}${slider('Юбкны урт', 'data-u="skirtLen"', U.skirtLen, 0.7, 1.6, 0.05)}<button type="button" class="btn danger" data-u-reset style="width:100%;margin-top:10px">Анхны дүрэмт хувцас</button>`; }
   if (tab === 'shop') {
     const it = BOUTIQUE.find(x => x.id === shopSel); if (!it) return '<p class="note">Зүүн талаас хувцас сонгоно уу. Сонгосон хувцсыг гол дүр өмсөж харагдана.</p>';
-    const g3 = g => it[g] ? `<div class="row"><span>${{ tops: 'Цамц', bottoms: 'Банзал', shoes: 'Гутал' }[g]}</span><input type="color" data-ic="${g}" value="${esc(it[g][0])}"><select data-ip="${g}">${PATS.map(([v, l]) => `<option value="${v}" ${(it[g][1] || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select><input type="color" data-ic2="${g}" value="${esc(it[g][2] || '#ffffff')}"></div>` : `<button type="button" class="btn" data-iadd="${g}">＋ ${{ tops: 'Цамц', bottoms: 'Банзал', shoes: 'Гутал' }[g]} нэмэх</button>`;
+    const g3 = g => it[g] ? `<div class="row"><span>${{ tops: 'Цамц', bottoms: 'Юбка', shoes: 'Гутал' }[g]}</span><input type="color" data-ic="${g}" value="${esc(it[g][0])}"><select data-ip="${g}">${PATS.map(([v, l]) => `<option value="${v}" ${(it[g][1] || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select><input type="color" data-ic2="${g}" value="${esc(it[g][2] || '#ffffff')}"></div>` : `<button type="button" class="btn" data-iadd="${g}">＋ ${{ tops: 'Цамц', bottoms: 'Юбка', shoes: 'Гутал' }[g]} нэмэх</button>`;
     return `<h3>${esc(it.i)} ${esc(it.n)}</h3>
       <div class="row"><span>Нэр</span><input type="text" data-in value="${esc(it.n)}" maxlength="24"></div>
       <div class="row"><span>Үнэ (₮)</span><input type="number" data-iprice min="500" step="10" value="${it.price}"></div>
@@ -331,7 +331,7 @@ const HELP = `<h3>❓ Хэрхэн ашиглах вэ</h3>
     <p class="note"><b>2. Дүр сонгох:</b> Тайзан дээрх дүр дээр товшиж эсвэл баруун талаас сонгоно. «✋ Дүр зөөх»-ийг асаагаад шалан дээр чирж байрлуулна.</p>
     <p class="note"><b>3. Поз, нүүр:</b> Позоо сонгоод үе бүрийг гулсуураар хөдөлгөнө. Нүүрний хувирлыг товч эсвэл гулсуураар тохируулна.</p>
     <p class="note"><b>🧍 Дүрийн бие, нүүр, үс:</b> «🧑 Дүрүүд» хэсэгт дүрээ сонгоод үсний засалт, үсний урт ба овор, өндөр, мөр, хөл, толгой, хүзүү, их бие, гар, бэлхүүс, ташаа, нүдний хүүхэн, нүд-хөмсөг-уруулын хэлбэрийг гулсуураар тохируулна. «Биеийн бэлдэц», «Нүүрний бэлдэц» нэг дарахад олон гулсуурыг зэрэг тохируулна. Өөрийн тохиргоог «⭐ Миний бэлдэцүүд»-д нэрлэж хадгалаад өөр дүрд хэрэглэнэ.</p>
-    <p class="note"><b>👗 Хувцасны шүүгээ:</b> Дүрээ сонгоод «Загвараас эхлэх» эсвэл «Хоосон иж бүрдэл» үүсгэнэ. Ангиллаас (цамц, гадуур, өмд, банзал, даашинз, гутал, оймс, аксессуар) хувцас нэмээд өнгө, хээ, урт, ханцуй, сул-бариу, дэлгэр, хуниас зэргийг гулсуураар тохируулна. Иж бүрдлийг «Дүрэмт хувцас», «Спорт» гэх мэт төрлөөр хадгална.</p>
+    <p class="note"><b>👗 Хувцасны шүүгээ:</b> Дүрээ сонгоод «Загвараас эхлэх» эсвэл «Хоосон иж бүрдэл» үүсгэнэ. Ангиллаас (цамц, гадуур, өмд, юбка, даашинз, гутал, оймс, аксессуар) хувцас нэмээд өнгө, хээ, урт, ханцуй, сул-бариу, дэлгэр, хуниас зэргийг гулсуураар тохируулна. Иж бүрдлийг «Дүрэмт хувцас», «Спорт» гэх мэт төрлөөр хадгална.</p>
     <p class="note"><b>📋 Хэзээ юу өмсөх:</b> Газар бүрт аль төрлийн хувцас өмсөхийг сонгоно (анги → Дүрэмт хувцас, заал → Спорт…). Тодорхой мөрөнд хувцас солих бол «🎬 Үзэгдэл» хэсэгт дүрээ сонгоод «👗 Хувцас (энэ мөрнөөс эхлэн)»-ээс сонгоно.</p>
     <p class="note"><b>4. Камер:</b> Тайзыг чирж эргүүлнэ, хоёр хуруу эсвэл хулганы дугуйгаар ойртуулна. Дараа нь «🎥 Камерыг энэ кадрт хадгалах».</p>
     <p class="note"><b>5. Хөдөлгөөн:</b> «＋ Кадр» дарж дараагийн агшныг нэмээд өөрчилнө. Кадруудын хооронд дүрүүд зөөлөн хөдөлнө. «▶ Тоглуулах»-аар шалгана.</p>
