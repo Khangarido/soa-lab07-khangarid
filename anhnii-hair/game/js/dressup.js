@@ -53,7 +53,7 @@ export function score(items, themeId) {
 const JUDGES = [['Энхжин', ['Хм… дахиад оролдоорой 😅', 'Болж л байна.', 'Хөөрхөн шүү!', 'Ваа, үнэхээр гоё!', 'Чи загвар өмсөгч болох ёстой! 😍']], ['Номин', ['Сэдэвтээ тохирохгүй байна.', 'Жаахан нэмэлт хэрэгтэй.', 'Өнгөний зохицол сайн.', 'Ангийнхан бүгд харна даа!', 'Төгс! 👑']], ['Тэмүүлэн', ['…', '…болж байна.', 'Чамд зохиж байна.', '…гоё харагдаж байна.', '…харцаа салгаж чадахгүй нь.']]];
 
 /* ---------- зураг (хавтангийн дүрс) ---------- */
-function drawThumb(cv, r) {
+export function drawThumb(cv, r) {
   const g = cv.getContext('2d'), W = cv.width, s = W / 100; g.clearRect(0, 0, W, W);
   if (r.gen === 'look' || (r.gen === 'acc' && !['glove'].includes(r.gen))) {
     g.font = `${56 * s}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ICON[r.id] || '✨', 50 * s, 54 * s);

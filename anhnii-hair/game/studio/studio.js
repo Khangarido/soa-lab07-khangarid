@@ -9,6 +9,7 @@ import * as Anim from '../js/anim.js';
 import { BOUTIQUE, BQ_CATS, wearItem, DEF_LOOK } from '../js/shop.js';
 import { BONE_NAMES, POSE_NAMES } from '../js/editor.js';
 import { BODY, LEGACY, EYES, FACE as FACE_SH, HAIR, HAIRSTYLES, BODY_PRESETS, FACE_PRESETS, bdv } from '../js/body.js';
+import { drawThumb } from '../js/dressup.js';
 import { FABRICS, applyLibrary, isBuiltin, pristine, wearable } from '../js/garments.js';
 import { CATALOG, CATS, KINDS, PARAMS, paramsOf, resolve, lookFlags, byId, TEMPLATES, LOC_DEFAULT } from '../js/garments.js';
 
@@ -195,13 +196,13 @@ function stopPlay() { if (!ui.playing) return; ui.playing = false; cancelAnimati
 
 /* ---------- дэлгэцүүд ---------- */
 function renderTabs() {
-  const T = [['scene', '🎬 Үзэгдэл'], ['lib', '👚 Хувцасны сан'], ['ward', '👗 Хувцасны шүүгээ'], ['cast', '🧑 Дүрүүд'], ['uni', '👔 Дүрэмт хувцасны өнгө'], ['shop', '🛍 Бутик'], ['pose', '🤸 Позын сан'], ['help', '❓ Заавар']];
+  const T = [['scene', '🎬 Үзэгдэл'], ['ward', '👗 Хувцас өмсүүлэх'], ['lib', '👚 Хувцасны сан'], ['cast', '🧑 Дүрүүд'], ['uni', '👔 Дүрэмт хувцасны өнгө'], ['shop', '🛍 Бутик'], ['pose', '🤸 Позын сан'], ['help', '❓ Заавар']];
   $('#tabs').innerHTML = T.map(([k, l]) => `<button type="button" data-tab="${k}" aria-pressed="${k === tab}">${l}</button>`).join('');
 }
 function renderAll() { renderTabs(); renderLeft(); renderRight(); renderTime(); renderSay(); renderVtools(); document.querySelectorAll('.mapCount').forEach(e => { e.textContent = `${Object.keys(C.map.edits || {}).length} өөрчлөлт, ${(C.map.add || []).length} шинэ эд зүйл`; }); }
 function renderLeft() {
   const L = $('#left');
-  if (tab !== 'scene') { L.innerHTML = leftContent(); return; }
+  if (tab !== 'scene') { L.innerHTML = leftContent(); thumbs(L); return; }
   const chs = DATA.chapters;
   const scs = chScenes(ui.ch);
   if (!ui.sc || !ui.sc.startsWith(`s1c${ui.ch}_`)) ui.sc = scs[0];
@@ -247,7 +248,7 @@ function renderTimeHead(t) { const h = $('#thead'); if (h) h.textContent = `⏱ 
 function slider(label, attr, val, min, max, step) { return `<div class="row"><span>${label} <b class="v">${(+val).toFixed(2)}</b></span><input type="range" min="${min}" max="${max}" step="${step}" value="${val}" ${attr}></div>`; }
 function renderRight() {
   const R = $('#right');
-  if (tab !== 'scene') { R.innerHTML = rightContent(); return; }
+  if (tab !== 'scene') { R.innerHTML = rightContent(); thumbs(R); return; }
   const a = edAnim(), k = edKey();
   if (!a || !k) { R.innerHTML = '<p class="note">Мөр сонгосны дараа энд дүрүүдийн байрлал, поз, нүүрний хувирлыг засна.</p>'; return; }
   const s = k.c[ui.sel];
@@ -402,6 +403,19 @@ async function bodyClick(d) {
 }
 function saveItem(it) { const i = C.boutique.findIndex(x => x.id === it.id); const cp = structuredClone(it); if (i >= 0) C.boutique[i] = cp; else C.boutique.push(cp); persist(); }
 
+/* ---------- зурагтай хавтан (Dress to Impress маягийн) ---------- */
+function thumbs(root) { root.querySelectorAll('canvas[data-th]').forEach(cv => { try { const it = cv.dataset.it ? JSON.parse(cv.dataset.it) : { g: cv.dataset.th }; const r = resolve(it); if (r) drawThumb(cv, r); } catch (e) {} }); }
+const tileCss = document.createElement('style');
+tileCss.textContent = `.dtg{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:8px 0}
+.dt{position:relative;border-radius:14px;border:2px solid #f0c8dc;background:#fff;padding:6px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:44px;font-size:15px;color:#3a2030;cursor:pointer}
+.dt canvas{width:68px;height:68px}.dt b{font-weight:600;line-height:1.2;text-align:center;overflow-wrap:anywhere}
+.dt.on{border-color:#e8508a;background:#ffe4ef;box-shadow:0 0 0 2px #e8508a inset}.dt.sel{box-shadow:0 0 0 3px #ffb020}
+.dt u{position:absolute;right:5px;top:4px;text-decoration:none;background:#e8508a;color:#fff;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font-weight:900}
+.dt i{position:absolute;left:5px;top:5px;font-style:normal;font-weight:800;color:#b07800;background:#fff3c8;border-radius:10px;padding:0 6px}
+.dt em{position:absolute;left:5px;bottom:30px;font-style:normal;font-size:15px}`;
+document.head.appendChild(tileCss);
+const tileHtml = (b, attrs, on, sel, item) => `<button type="button" class="dt${on ? ' on' : ''}${sel ? ' sel' : ''}" ${attrs}><canvas width="128" height="128" data-th="${b.id}" ${item ? `data-it='${esc(JSON.stringify(item))}'` : ''}></canvas><b>${esc(b.n)}</b>${b.x.pr ? `<i>💎${b.x.pr}</i>` : ''}${on ? '<u>✓</u>' : ''}${b.x.show === false ? '<em>🙈</em>' : ''}</button>`;
+
 /* ---------- 👚 Хувцасны сан ----------
    Хувцас бүрийг энд үүсгэж, нэр, хэмжээ (урт, өргөн, ханцуй, зах…), өнгө, даавуу, үнэ, хэн өмсөхийг тохируулна.
    Тоглоом болон тоглогчийн хувцас солих өрөө энэ сангаас уншина. */
@@ -418,7 +432,7 @@ function libLeft() {
     <div class="chips">${CATS.map(([k, l]) => `<button type="button" class="chip" data-lb="cat" data-v="${k}" aria-pressed="${k === lb.cat}">${l}</button>`).join('')}</div>
     <div class="row"><input type="search" data-li="q" value="${esc(lb.q)}" placeholder="🔍 Хайх…" style="flex:1;min-height:44px;font-size:15px"></div>
     <button type="button" class="btn pink" data-lb="new" style="width:100%">＋ Шинэ хувцас үүсгэх</button>
-    <div class="lines">${list.map(b => { const e = libEntry(b.id), hid = b.x.show === false; return `<button type="button" class="ln ${e ? 'done' : ''}" data-lb="pick" data-v="${b.id}" aria-current="${b.id === lb.id}"><small>${b.x.user ? '✨ Таны хувцас' : e ? '✏ Зассан' : 'Үндсэн'}${b.x.pr ? ` · 💎${b.x.pr}` : ''}${b.x.who && b.x.who !== 'all' ? ' · ' + (b.x.who === 'girls' ? 'охид' : 'хөвгүүд') : ''}${hid ? ' · 🙈 нуусан' : ''}</small>${esc(b.n)}</button>`; }).join('')}</div>`;
+    <div class="dtg">${list.map(b => tileHtml(b, `data-lb="pick" data-v="${b.id}"`, b.id === lb.id, false)).join('')}</div>`;
 }
 function libRight() {
   const b = byId(lb.id);
@@ -561,20 +575,23 @@ function wardRight() {
       ${Object.entries(LOC_NAMES).filter(([k]) => k !== 'black').map(([k, n]) => `<div class="row"><span>📍 ${esc(n)}</span><select data-wi="loc" data-v="${k}">${KINDS.map(([v, l]) => `<option value="${v}" ${(R[k] || LOC_DEFAULT[k] || 'casual') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`).join('')}`;
   }
   const o = curOutfit();
-  if (!o) return '<p class="note">Зүүн талаас иж бүрдэл сонгох, эсвэл шинээр үүсгэнэ үү. Иж бүрдэл гэдэг нь хэд хэдэн хувцсыг нэрлэж хадгалсан нэг багц (жишээ нь «Дүрэмт хувцас», «Спорт»).</p>';
+  const girl = isGirl(wd.who), worn = id => o ? o.items.findIndex(x => x.g === id) : -1;
+  const grid = `<h3>👗 ${esc(nameOf(wd.who))}-д хувцас өмсүүлэх</h3><p class="note">Хувцас дээр <b>дарвал өмсөнө</b>, <b>дахин дарвал тайлна</b>. Өмссөн хувцсаа доороос сонгож хэмжээ, өнгийг нь тааруулна.</p>
+    <div class="chips">${CATS.map(([k, l]) => `<button type="button" class="chip" data-w="cat" data-v="${k}" aria-pressed="${k === wd.cat}">${l}</button>`).join('')}</div>
+    <div class="dtg">${CATALOG.filter(x => x.cat === wd.cat && wearable(x, girl)).map(x => { const i = worn(x.id); return tileHtml(x, `data-w="tog" data-v="${x.id}"`, i >= 0, i >= 0 && i === wd.item, i >= 0 ? o.items[i] : null); }).join('')}</div>`;
+  if (!o) return grid + '<p class="note">Одоогоор иж бүрдэл алга — хувцас дээр дармагц «Үндсэн хувцас» нэртэй иж бүрдэл автоматаар үүснэ.</p>';
   const ids = ['me', ...Object.keys(CAST).filter(id => id !== 'me' && CAST[id].look && id !== wd.who)];
-  let h = `<h3>👗 Иж бүрдэл</h3>
+  const wornH = `<h3>✓ Өмссөн хувцас (дарж хэмжээ, өнгийг засна)</h3><div class="dtg">${o.items.map((it, i) => { const b = byId(it.g); return b ? tileHtml(b, `data-w="item" data-v="${i}"`, true, i === wd.item, it) : ''; }).join('') || '<span class="note">Хоосон</span>'}</div>`;
+  let h = grid + wornH + `<h3>⚙ Иж бүрдлийн тохиргоо</h3>
     <div class="row"><span>Нэр</span><input type="text" data-wi="name" value="${esc(o.n)}" maxlength="28"></div>
     <div class="row"><span>Төрөл</span><select data-wi="kind">${KINDS.map(([v, l]) => `<option value="${v}" ${o.kind === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     ${wd.who === 'me' ? `<div class="row"><button type="button" class="chip" data-w="sale" aria-pressed="${!!o.sale}">🛍 Бутикт зарах</button>${o.sale ? `<input type="number" data-wi="price" min="500" step="10" value="${o.price || 1500}" style="width:110px"><span>₮</span>` : ''}</div>` : ''}
     <div class="row"><select data-wi="copy" style="flex:1"><option value="">⧉ Өөр дүрд хуулах…</option>${ids.map(id => `<option value="${id}">${esc(nameOf(id))}</option>`).join('')}</select><button type="button" class="btn danger" data-w="delOut">🗑 Устгах</button></div>
-    <h3>Өмссөн хувцас</h3><div class="chips">${o.items.map((it, i) => { const b = byId(it.g); return `<button type="button" class="chip" data-w="item" data-v="${i}" aria-pressed="${i === wd.item}">${esc(b ? b.n : it.g)}</button>`; }).join('') || '<span class="note">Хоосон</span>'}</div>
-    <h3>＋ Хувцас нэмэх</h3><div class="chips">${CATS.map(([k, l]) => `<button type="button" class="chip" data-w="cat" data-v="${k}" aria-pressed="${k === wd.cat}">${l}</button>`).join('')}</div>
-    <div class="grid2" style="margin-top:6px">${CATALOG.filter(x => x.cat === wd.cat).map(x => `<button type="button" class="btn" data-w="add" data-v="${x.id}">${esc(x.n)}</button>`).join('')}</div>`;
+`;
   const it = o.items[wd.item];
   if (it) {
     const r = resolve(it), b = byId(it.g);
-    h += `<h3>✏ ${esc(b.n)}</h3>
+    h += `<h3 id="wEd">✏ ${esc(b.n)}</h3>
       ${['Үндсэн өнгө', 'Хоёрдогч өнгө (хээ, зах)', 'Гурав дахь өнгө (товч, тэврэлт)'].map((l, i) => colorRow(l, `data-wi="col" data-v="${i}"`, r.c[i])).join('')}`;
     if (b.gen !== 'look') {
       h += `<div class="row"><span>Хээ</span><select data-wi="pat">${PATS.map(([v, l]) => `<option value="${v}" ${(r.pat || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -619,6 +636,19 @@ async function wardClick(d) {
   if (d.w === 'rules') { wd.rules = !wd.rules; renderLeft(); renderRight(); return; }
   if (d.w === 'blank') { const n = { id: newId(), n: 'Шинэ иж бүрдэл', kind: 'casual', items: [] }; outfitsOf(wd.who).push(n); wd.oid = n.id; wd.item = null; wd.rules = false; wardSaved(); await St.updateLook(wd.who, wardLook()); return; }
   if (d.w === 'cat') { wd.cat = v; renderRight(); return; }
+  if (d.w === 'tog') {
+    let oo = o; if (!oo) { oo = { id: newId(), n: 'Үндсэн хувцас', kind: 'casual', items: [] }; outfitsOf(wd.who).push(oo); wd.oid = oo.id; wd.rules = false; }
+    const i = oo.items.findIndex(x => x.g === v);
+    if (i >= 0) { oo.items.splice(i, 1); wd.item = null; wardSaved(); wardRedress(0); return; }
+    const b = byId(v), kill = c => { oo.items = oo.items.filter(x => { const bx = byId(x.g); return !bx || !c(bx); }); };
+    if (b.cat === 'dress') kill(x => ['bottom', 'skirt', 'dress'].includes(x.cat) || (x.cat === 'top' && !(x.p.layer > 0)));
+    else if (b.cat === 'bottom' || b.cat === 'skirt') kill(x => ['bottom', 'skirt', 'dress'].includes(x.cat));
+    else if (b.cat === 'top') kill(x => x.cat === 'top' && (x.p.layer || 0) === (b.p.layer || 0));
+    else if (b.cat === 'outer') kill(x => x.cat === 'outer' && (x.p.layer || 0) === (b.p.layer || 0));
+    else if (b.cat === 'shoes' || b.cat === 'socks') kill(x => x.cat === b.cat);
+    else if (b.gen === 'look') { const k = Object.keys(b.x.look)[0]; kill(x => x.gen === 'look' && Object.keys(x.x.look)[0] === k); }
+    oo.items.push({ g: v }); wd.item = oo.items.length - 1; wardSaved(); wardRedress(0); return;
+  }
   if (!o) return;
   if (d.w === 'add') {
     const b = byId(v); // нэг ангилалд нэг (давхарлах боломжтой цамц/гадуурыг эс тооцвол)
@@ -627,7 +657,7 @@ async function wardClick(d) {
     if (['bottom', 'skirt'].includes(b.cat)) o.items = o.items.filter(x => !['bottom', 'skirt', 'dress'].includes((byId(x.g) || {}).cat));
     o.items.push({ g: v }); wd.item = o.items.length - 1; wardSaved(); wardRedress(0); toast(`«${b.n}» нэмэгдлээ`); return;
   }
-  if (d.w === 'item') { wd.item = +v; renderRight(); return; }
+  if (d.w === 'item') { wd.item = +v; renderRight(); const ed = document.getElementById('wEd'); if (ed) ed.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
   if (d.w === 'rmItem') { o.items.splice(wd.item, 1); wd.item = null; wardSaved(); wardRedress(0); return; }
   if (d.w === 'resetItem') { const it = o.items[wd.item]; o.items[wd.item] = { g: it.g }; wardSaved(); wardRedress(0); return; }
   if (d.w === 'xt') { const it = o.items[wd.item]; const r = resolve(it); it.x = Object.assign({}, it.x, { [v]: r.x[v] ? 0 : 1 }); wardSaved(); wardRedress(0); return; }
