@@ -45,7 +45,14 @@ export const CATALOG = [
   T('sweatshirt', 'Свитшот', 'top', 'top', { len: 0.55, sleeve: 1, fit: 0.6, thick: 0.5 }, ['#f0d8a8', '#c8a870', '#fff'], { rib: 1 }),
   T('pajama_top', 'Унтлагын цамц', 'top', 'top', { len: 0.55, sleeve: 1, fit: 0.6 }, ['#bcd8f0', '#ffffff', '#fff'], { collar: 'shirt', buttons: 5 }),
   T('gym_shirt', 'Биеийн тамирын цамц', 'top', 'top', { len: 0.45, sleeve: 0.3, fit: 0.4 }, ['#eef2f6', '#1e2a4a', '#fff'], { collar: 'round' }),
+  T('puff_blouse', 'Хөвсгөр ханцуйтай блуз', 'top', 'top', { len: 0.5, sleeve: 0.38, fit: 0.45, cuff: 0.2 }, ['#ffffff', '#ffffff', '#ff7aa8'], { puff: 1, collar: 'round', bow: 1 }),
+  T('frill_blouse', 'Нэхсэн тор захтай блуз', 'top', 'top', { len: 0.5, sleeve: 1, fit: 0.4, cuff: 0.45 }, ['#fff6f0', '#ffffff', '#e86a8a'], { trim: 1, collar: 'round', buttons: 5 }),
+  T('satin_blouse', 'Торгон блуз', 'top', 'top', { len: 0.5, sleeve: 1, fit: 0.5, cuff: 0.3 }, ['#f4e0c8', '#fff', '#e8c860'], { fab: 'satin', collar: 'shirt', buttons: 5, pr: 30 }),
+  T('knit_vest', 'Сүлжмэл хантааз', 'top', 'top', { len: 0.5, sleeve: 0, fit: 0.35, neck: 0.75, neckW: 0.35, layer: 0.33, thick: 0.5 }, ['#e8d8b8', '#8a6a4a', '#fff'], { fab: 'knit', rib: 1 }),
+  T('lace_top', 'Нэхсэн тор цамц', 'top', 'top', { len: 0.45, sleeve: 0.9, fit: 0.3, layer: 0.33 }, ['#ffffff', '#fff', '#fff'], { fab: 'lace', pr: 25 }),
   // гадуур
+  T('leather_jacket', 'Арьсан куртка', 'outer', 'top', { len: 0.45, sleeve: 1, fit: 0.5, open: 0.25, thick: 0.6, layer: 0.67 }, ['#1a1a1e', '#2a2a30', '#c0c0c8'], { fab: 'leather', zip: 1, lapel: 1, pr: 40 }),
+  T('crop_cardigan', 'Богино кардиган', 'outer', 'top', { len: 0.25, sleeve: 1, fit: 0.45, open: 0.15, neck: 0.6, thick: 0.4, layer: 0.67 }, ['#c8e0ff', '#a0c0e8', '#fff'], { fab: 'knit', buttons: 4, rib: 1 }),
   T('blazer', 'Пиджак', 'outer', 'top', { len: 0.7, sleeve: 1, fit: 0.45, open: 0.4, neck: 0.85, thick: 0.6, layer: 0.67 }, ['#1c2648', '#1c2648', '#e8c860'], { lapel: 1, buttons: 2, pockets: 1, emblem: 1 }),
   T('cardigan', 'Кардиган', 'outer', 'top', { len: 0.6, sleeve: 1, fit: 0.5, open: 0.18, neck: 0.7, thick: 0.5, layer: 0.67 }, ['#f4f2ee', '#c8c0b0', '#8a6a4a'], { buttons: 5, rib: 1 }),
   T('jacket_zip', 'Цахилгаантай куртка', 'outer', 'top', { len: 0.55, sleeve: 1, fit: 0.6, thick: 0.6, layer: 0.67 }, ['#3a4a5a', '#2a3240', '#c0c0c0'], { zip: 1, collar: 'turtle', pockets: 1 }),
@@ -57,7 +64,11 @@ export const CATALOG = [
   T('coat', 'Пальто', 'outer', 'coat', { sleeve: 1, fit: 0.6, open: 0.05, neck: 0.8, skirtLen: 0.5, flare: 0.25, thick: 0.8, layer: 1 }, ['#8a6a4a', '#6a4a2a', '#2a2018'], { collar: 'shirt', buttons: 4, lapel: 1, pockets: 1 }),
   T('trench', 'Борооны цув', 'outer', 'coat', { sleeve: 1, fit: 0.6, open: 0.05, neck: 0.8, skirtLen: 0.62, flare: 0.3, thick: 0.6, layer: 1 }, ['#c8b088', '#8a7050', '#2a2018'], { collar: 'shirt', buttons: 6, belt: 1, lapel: 1 }),
   T('long_cardigan', 'Урт кардиган', 'outer', 'coat', { sleeve: 1, fit: 0.6, open: 0.25, neck: 0.8, skirtLen: 0.4, flare: 0.15, thick: 0.5, layer: 1 }, ['#d8c8e8', '#a898b8', '#fff'], { rib: 1 }),
+  T('velvet_blazer', 'Хилэн пиджак', 'outer', 'top', { len: 0.68, sleeve: 1, fit: 0.45, open: 0.35, neck: 0.85, thick: 0.5, layer: 0.67 }, ['#5a1a3a', '#5a1a3a', '#e8c860'], { fab: 'velvet', lapel: 1, buttons: 2, pr: 45 }),
   // өмд
+  T('cord_pants', 'Вельвет өмд', 'bottom', 'bottom', { rise: 0.5, len: 1, fit: 0.4, flare: 0.25 }, ['#b88a5a', '#222', '#c33'], { fab: 'corduroy' }),
+  T('denim_shorts', 'Жинсэн шорт', 'bottom', 'bottom', { rise: 0.5, len: 0.18, fit: 0.35, flare: 0.3 }, ['#6a8ab8', '#a8c0e0', '#d8b060'], { fab: 'denim' }),
+  T('satin_wide', 'Торгон өргөн өмд', 'bottom', 'bottom', { rise: 0.6, len: 1, fit: 0.55, flare: 1 }, ['#e8d0e8', '#222', '#c33'], { fab: 'satin', pr: 30 }),
   T('pants', 'Шулуун өмд', 'bottom', 'bottom', { rise: 0.45, len: 1, fit: 0.35, flare: 0.15 }, ['#3a3a44', '#222', '#c33']),
   T('slacks', 'Дүрэмт хувцасны өмд', 'bottom', 'bottom', { rise: 0.45, len: 1, fit: 0.35, flare: 0.1 }, ['#6c6e74', '#222', '#c0c0c8'], { belt: 1 }),
   T('jeans', 'Жинс', 'bottom', 'bottom', { rise: 0.4, len: 1, fit: 0.2, flare: 0.1 }, ['#3a5a8a', '#a8c0e0', '#d8b060']),
@@ -78,7 +89,17 @@ export const CATALOG = [
   T('long_skirt', 'Урт банзал', 'skirt', 'skirt', { rise: 0.5, len: 0.9, flare: 0.55, pleats: 0.2 }, ['#e8dcc8', '#222', '#c33']),
   T('pencil', 'Бариу банзал', 'skirt', 'skirt', { rise: 0.55, len: 0.5, flare: 0, pleats: 0, fit: 0.05 }, ['#2a2a32', '#222', '#c33']),
   T('tennis', 'Теннисний банзал', 'skirt', 'skirt', { rise: 0.5, len: 0.2, flare: 0.6, pleats: 1 }, ['#ffffff', '#222', '#c33']),
+  T('tiered', 'Давхар хормойтой банзал', 'skirt', 'skirt', { rise: 0.55, len: 0.5, flare: 0.6, pleats: 0 }, ['#f8e0e8', '#222', '#c33'], { tiers: 3 }),
+  T('frill_skirt', 'Хормойтой банзал', 'skirt', 'skirt', { rise: 0.55, len: 0.3, flare: 0.5, pleats: 0.2 }, ['#2a2a3a', '#222', '#c33'], { frill: 1, trim: 1 }),
+  T('denim_skirt', 'Жинсэн банзал', 'skirt', 'skirt', { rise: 0.5, len: 0.3, flare: 0.3, pleats: 0 }, ['#5a7aa8', '#a8c0e0', '#d8b060'], { fab: 'denim' }),
+  T('chiffon_skirt', 'Шифон урт банзал', 'skirt', 'skirt', { rise: 0.6, len: 0.85, flare: 0.8, pleats: 0.1 }, ['#d8c8ff', '#222', '#c33'], { fab: 'chiffon', tiers: 2, pr: 35 }),
+  T('tutu', 'Хөвсгөр банзал', 'skirt', 'skirt', { rise: 0.55, len: 0.25, flare: 1, pleats: 0 }, ['#ffc8dc', '#222', '#c33'], { fab: 'chiffon', tiers: 3, frill: 1, pr: 30 }),
   // даашинз
+  T('puff_dress', 'Хөвсгөр ханцуйтай даашинз', 'dress', 'dress', { sleeve: 0.38, neck: 0.3, neckW: 0.4, fit: 0.3, skirtLen: 0.45, flare: 0.7, pleats: 0.2 }, ['#ffd8e8', '#ffffff', '#ff6aa0'], { puff: 1, collar: 'round', bow: 1, frill: 1 }),
+  T('velvet_dress', 'Хилэн даашинз', 'dress', 'dress', { sleeve: 1, neck: 0.3, neckW: 0.35, fit: 0.25, skirtLen: 0.55, flare: 0.5 }, ['#2a1a4a', '#ffffff', '#ffffff'], { fab: 'velvet', collar: 'round', trim: 1, pr: 50 }),
+  T('glitter_dress', 'Гялалзсан баярын даашинз', 'dress', 'dress', { sleeve: 0.1, neck: 0.3, neckW: 0.55, fit: 0.2, skirtLen: 0.5, flare: 0.85 }, ['#c8b8ff', '#ffffff', '#ffd36b'], { fab: 'glitter', tiers: 2, bow: 2, pr: 60 }),
+  T('knit_dress', 'Сүлжмэл даашинз', 'dress', 'dress', { sleeve: 1, neck: 0.05, neckW: 0.2, fit: 0.35, skirtLen: 0.5, flare: 0.25, thick: 0.5 }, ['#e8dcc8', '#fff', '#fff'], { fab: 'knit', collar: 'turtle' }),
+  T('lolita_dress', 'Хормойтой нэхсэн тор даашинз', 'dress', 'dress', { sleeve: 0.4, neck: 0.25, neckW: 0.35, fit: 0.3, skirtLen: 0.45, flare: 0.9, pleats: 0.1 }, ['#1a1a24', '#ffffff', '#ffffff'], { puff: 1, trim: 1, tiers: 2, bow: 1, collar: 'round', pr: 55 }),
   T('sundress', 'Зуны даашинз', 'dress', 'dress', { sleeve: 0, neck: 0.4, neckW: 0.6, fit: 0.25, skirtLen: 0.45, flare: 0.6 }, ['#fff2a8', '#ffffff', '#ff9ec4']),
   T('party', 'Баярын даашинз', 'dress', 'dress', { sleeve: 0.15, neck: 0.3, neckW: 0.5, fit: 0.15, skirtLen: 0.4, flare: 0.75, pleats: 0.3 }, ['#ff7aa8', '#ffffff', '#ffd36b'], { ribbon: 1 }),
   T('long_dress', 'Урт даашинз', 'dress', 'dress', { sleeve: 1, neck: 0.2, neckW: 0.3, fit: 0.2, skirtLen: 0.92, flare: 0.5 }, ['#3a2a6a', '#ffffff', '#ffd36b']),
@@ -93,6 +114,9 @@ export const CATALOG = [
   T('long_boots', 'Урт түрийтэй гутал', 'shoes', 'shoe', { height: 0.85, fit: 0.35, sole: 0.5 }, ['#1a1a22', '#1a1a22', '#c0c0c0']),
   T('slippers', 'Гэрийн шаахай', 'shoes', 'shoe', { height: 0, fit: 0.8, sole: 0.8 }, ['#ffd0e0', '#ffffff', '#ffffff']),
   T('gym_shoes', 'Спорт пүүз', 'shoes', 'shoe', { height: 0.12, fit: 0.55, sole: 0.8 }, ['#f4f4f0', '#1e2a4a', '#ffffff']),
+  T('hightops', 'Өндөр пүүз', 'shoes', 'shoe', { height: 0.3, fit: 0.55, sole: 0.7 }, ['#ff6a8a', '#ffffff', '#ffffff']),
+  T('platform', 'Зузаан улт гутал', 'shoes', 'shoe', { height: 0.2, fit: 0.4, sole: 1 }, ['#1a1a22', '#fff', '#c0c0c0'], { fab: 'leather', pr: 25 }),
+  T('ballet', 'Балетын гутал', 'shoes', 'shoe', { height: 0, fit: 0.15, sole: 0.1 }, ['#ffc8d8', '#fff', '#fff'], { fab: 'satin' }),
   // оймс
   T('ankle_socks', 'Богино оймс', 'socks', 'sock', { height: 0.15 }, ['#ffffff', '#ffffff', '#fff']),
   T('knee_socks', 'Өвдөг хүртэл оймс', 'socks', 'sock', { height: 0.6 }, ['#1a1a22', '#1a1a22', '#fff']),
@@ -104,6 +128,8 @@ export const CATALOG = [
   T('neck_ribbon', 'Хүзүүний тууз', 'acc', 'acc', {}, ['#c33b4a', '#c33b4a', '#fff'], { ribbon: 1 }),
   T('belt', 'Бүс', 'acc', 'acc', {}, ['#2a2018', '#2a2018', '#d8b060'], { belt: 1 }),
   T('necklace', 'Зүүлт', 'acc', 'acc', {}, ['#e8c860', '#e8c860', '#ff7aa8'], { necklace: 1 }),
+  T('big_bow', 'Нурууны том зангилаа', 'acc', 'acc', {}, ['#ff7aa8', '#ff7aa8', '#ff7aa8'], { bow: 2 }),
+  T('chest_bow', 'Энгэрийн зангилаа', 'acc', 'acc', {}, ['#c33b4a', '#c33b4a', '#c33b4a'], { bow: 1 }),
   T('watch', 'Бугуйн цаг', 'acc', 'acc', {}, ['#2a2a32', '#e8e8f0', '#c0c0c0'], { watch: 1 }),
   // аксессуар (одоогийн толгойн эд зүйл — төрхийн тохиргоо болно)
   T('glasses', 'Нүдний шил', 'acc', 'look', {}, ['#2a2a32', '#fff', '#fff'], { look: { glasses: true } }),
@@ -119,10 +145,12 @@ export const CATALOG = [
   T('hairclip', 'Үсний хавчаар', 'acc', 'look', {}, ['#ffd36b', '#fff', '#fff'], { look: { clip: true } })
 ];
 export const byId = id => CATALOG.find(x => x.id === id);
+const FAB_DEF = { sweater: 'knit', turtleneck: 'knit', cardigan: 'knit', long_cardigan: 'knit', jeans: 'denim', denim_jacket: 'denim', blazer: 'wool', coat: 'wool', vest: 'wool', slacks: 'wool', school_skirt: 'wool', pleated: 'wool', puffer: 'quilt', bomber: 'cotton', boots: 'leather', long_boots: 'leather', loafers: 'leather', mary_jane: 'leather', belt: 'leather', party: 'satin', long_dress: 'satin', nightgown: 'satin', gloves: 'knit', tights: 'chiffon', leggings: 'cotton', cargo: 'cotton', wide: 'cotton' };
+function defFab(b) { return FAB_DEF[b.id] || b.x.fab || 'cotton'; }
 // хувцасны бүрэн тохиргоо (каталогийн анхны утга + засвар)
 export function resolve(it) {
   const b = byId(it.g); if (!b) return null;
-  return { ...b, c: [0, 1, 2].map(i => (it.c && it.c[i]) || b.c[i]), pat: it.pat ?? b.pat ?? '', ps: it.ps ?? 1, p: Object.assign({ len: 0.5, sleeve: 0.3, neck: 0.2, neckW: 0.3, fit: 0.35, sleeveFit: 0.5, cuff: 0, open: 0, rise: 0.5, flare: 0.2, pleats: 0, height: 0.1, sole: 0.5, skirtLen: 0.4, thick: 0.3, layer: 0 }, b.p, it.p || {}), x: Object.assign({}, b.x, it.x || {}) };
+  return { ...b, fab: it.fab || b.fab || defFab(b), c: [0, 1, 2].map(i => (it.c && it.c[i]) || b.c[i]), pat: it.pat ?? b.pat ?? '', ps: it.ps ?? 1, p: Object.assign({ len: 0.5, sleeve: 0.3, neck: 0.2, neckW: 0.3, fit: 0.35, sleeveFit: 0.5, cuff: 0, open: 0, rise: 0.5, flare: 0.2, pleats: 0, height: 0.1, sole: 0.5, skirtLen: 0.4, thick: 0.3, layer: 0 }, b.p, it.p || {}), x: Object.assign({}, b.x, it.x || {}) };
 }
 // иж бүрдлийн төрхийн нэмэлт (малгай, шил гэх мэт)
 export function lookFlags(items) {
@@ -193,8 +221,38 @@ function analyze(ch) {
   return (ch._ga = A);
 }
 
+// Даавуу цээжний хонхорыг гүүрлэж, цээжнээс доош шулуун унжина (биед наалдахгүй)
+function bridgeTorso(A, Dp, br) {
+  const { ng, gp, hips, lat, fwd } = A, legs = !!br.legs, crotchY = A.L.leg.y - (A.L.leg.y - A.L.foot.y) * 0.14;
+  const yTop = legs ? hips.y + A.H * 0.15 : hips.y + A.H * 0.9, yBot = legs ? crotchY : hips.y - A.H * 0.25, W = legs ? 0.2 : 0.15;
+  const BY = 0.01, BX = 0.01, ny = Math.ceil((yTop - yBot) / BY) + 1, nx = Math.round(W * 2 / BX) + 1;
+  const pts = [];
+  for (let g = 0; g < ng; g++) {
+    const x = Dp[g * 3], y = Dp[g * 3 + 1], z = Dp[g * 3 + 2]; if (y > yTop || y < yBot) continue;
+    const q = A.info(gp[g * 3], gp[g * 3 + 1], gp[g * 3 + 2]); if (q.at > -0.05 || q.lt > (legs ? 0.2 : 0.08)) continue;
+    const dx = x - hips.x, dz = z - hips.z, lx = dx * lat.x + dz * lat.z, fr = dx * fwd.x + dz * fwd.z;
+    if (Math.abs(lx) > W) continue;
+    pts.push([g, lx, fr, Math.round((y - yBot) / BY), Math.round((lx + W) / BX)]);
+  }
+  for (const sign of [1, -1]) {
+    const grid = Array.from({ length: ny }, () => new Float32Array(nx).fill(-1));
+    for (const [, lx, fr, yi, xi] of pts) { const f = fr * sign; if (f > 0 && f > grid[yi][xi]) grid[yi][xi] = f; }
+    for (const row of grid) {
+      const idx = []; for (let i = 0; i < nx; i++) if (row[i] > 0) idx.push(i);
+      if (idx.length < 2) continue;
+      const hull = [];
+      for (const i of idx) { while (hull.length >= 2) { const a = hull[hull.length - 2], b = hull[hull.length - 1]; if ((row[b] - row[a]) * (i - a) <= (row[i] - row[a]) * (b - a)) hull.pop(); else break; } hull.push(i); }
+      for (let k = 0; k < hull.length - 1; k++) { const a = hull[k], b = hull[k + 1]; for (let i = a + 1; i < b; i++) row[i] = Math.max(row[i], row[a] + (row[b] - row[a]) * (i - a) / (b - a)); }
+    }
+    const slope = legs ? 0.6 : sign > 0 ? 0.22 - br.fit * 0.18 : 0.8;
+    for (let i = 0; i < nx; i++) { let cur = -1; for (let yi = ny - 1; yi >= 0; yi--) { const v = grid[yi][i]; if (v > 0) { cur = Math.max(v, cur - slope * BY); grid[yi][i] = cur; } else if (cur > 0) cur -= slope * BY; } }
+    for (const [g, lx, fr, yi, xi] of pts) {
+      const f = fr * sign; if (f <= 0) continue; const t = grid[yi][xi]; if (t > f) { const d = (t - f) * sign; Dp[g * 3] += fwd.x * d; Dp[g * 3 + 2] += fwd.z * d; }
+    }
+  }
+}
 /* ---------- гадаргууг хайчлах (Сазерланд–Ходжман) ---------- */
-function shell(A, crit, offFn, drape = 0) {
+function shell(A, crit, offFn, drape = 0, bridge = null) {
   const { P, SI, SW, NW, tris, gid, ng, adj, gp, gn } = A;
   // гадаргууг гадагш түлхэж, даавуу шиг унжуулна (хонхор хэсгийг дүүргэнэ)
   const Dp = new Float32Array(ng * 3), base = new Float32Array(ng);
@@ -216,8 +274,20 @@ function shell(A, crit, offFn, drape = 0) {
       Dp.set(tmp);
     }
   }
-  const pos = [], nor = [], sIdx = [], sWt = [];
-  const vert = i => { const g = gid[i], ox = P.getX(i), oy = P.getY(i), oz = P.getZ(i), q = A.info(ox, oy, oz); return { ox, oy, oz, x: Dp[g * 3], y: Dp[g * 3 + 1], z: Dp[g * 3 + 2], nx: NW[i * 3], ny: NW[i * 3 + 1], nz: NW[i * 3 + 2], si: [SI.getX(i), SI.getY(i), SI.getZ(i), SI.getW(i)], sw: [SW.getX(i), SW.getY(i), SW.getZ(i), SW.getW(i)], m: crit.map(f => f(q)) }; };
+  if (bridge) bridgeTorso(A, Dp, bridge);
+  // даавууны шинэ хэлбэрээс жигд нормаль
+  const GN = new Float32Array(ng * 3);
+  for (let t = 0; t < tris.length; t += 3) {
+    const a = gid[tris[t]], b = gid[tris[t + 1]], c = gid[tris[t + 2]];
+    const ux = Dp[b * 3] - Dp[a * 3], uy = Dp[b * 3 + 1] - Dp[a * 3 + 1], uz = Dp[b * 3 + 2] - Dp[a * 3 + 2];
+    const vx = Dp[c * 3] - Dp[a * 3], vy = Dp[c * 3 + 1] - Dp[a * 3 + 1], vz = Dp[c * 3 + 2] - Dp[a * 3 + 2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    if (nx * gn[a * 3] + ny * gn[a * 3 + 1] + nz * gn[a * 3 + 2] < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    for (const g of [a, b, c]) { GN[g * 3] += nx; GN[g * 3 + 1] += ny; GN[g * 3 + 2] += nz; }
+  }
+  for (let g = 0; g < ng; g++) { const l = Math.hypot(GN[g * 3], GN[g * 3 + 1], GN[g * 3 + 2]) || 1; GN[g * 3] /= l; GN[g * 3 + 1] /= l; GN[g * 3 + 2] /= l; }
+  const pos = [], nor = [], sIdx = [], sWt = [], edge = [];
+  const vert = i => { const g = gid[i], ox = P.getX(i), oy = P.getY(i), oz = P.getZ(i), q = A.info(ox, oy, oz); return { ox, oy, oz, x: Dp[g * 3], y: Dp[g * 3 + 1], z: Dp[g * 3 + 2], nx: GN[g * 3], ny: GN[g * 3 + 1], nz: GN[g * 3 + 2], si: [SI.getX(i), SI.getY(i), SI.getZ(i), SI.getW(i)], sw: [SW.getX(i), SW.getY(i), SW.getZ(i), SW.getW(i)], m: crit.map(f => f(q)) }; };
   const cache = new Map(); const V = i => { let r = cache.get(i); if (!r) { r = vert(i); cache.set(i, r); } return r; };
   const L = (u, v, t) => u + (v - u) * t;
   const lerpV = (a, b, t, k) => {
@@ -241,15 +311,23 @@ function shell(A, crit, offFn, drape = 0) {
       poly = np; if (poly.length < 3) out = true;
     }
     if (out) continue;
-    for (let i = 1; i < poly.length - 1; i++) for (const p of [poly[0], poly[i], poly[i + 1]]) { pos.push(p.x, p.y, p.z); nor.push(p.nx, p.ny, p.nz); sIdx.push(...p.si); sWt.push(...p.sw); }
+    for (let i = 1; i < poly.length - 1; i++) for (const p of [poly[0], poly[i], poly[i + 1]]) { pos.push(p.x, p.y, p.z); nor.push(p.nx, p.ny, p.nz); sIdx.push(...p.si); sWt.push(...p.sw); edge.push(Math.max(0, Math.min(1, Math.min(...p.m) * 0.5))); }
   }
-  return { pos, nor, sIdx, sWt };
+  return { pos, nor, sIdx, sWt, edge };
 }
 
 /* ---------- материал, хээ ---------- */
 let D = null; // { grad, drawPattern }
+// хувцасны зөөлөн тон (хатуу шилжилтээс толбо үүсэхгүй)
+let SOFT = null;
+function softGrad() {
+  if (SOFT) return SOFT;
+  const d = new Uint8Array([120, 120, 120, 255, 175, 175, 175, 255, 225, 225, 225, 255, 255, 255, 255, 255]);
+  SOFT = new THREE.DataTexture(d, 4, 1); SOFT.minFilter = SOFT.magFilter = THREE.LinearFilter; SOFT.needsUpdate = true; return SOFT;
+}
 export function setDeps(d) { D = d; }
 const texCache = new Map();
+export function patCanvas(pat, c1, c2, n = 64) { const cv = document.createElement('canvas'); cv.width = cv.height = n; const g = cv.getContext('2d'); g.fillStyle = c1; g.fillRect(0, 0, n, n); if (pat && D && D.drawPattern) D.drawPattern(g, n, n, pat, c1, c2); return cv; }
 function patTex(pat, c1, c2) {
   const k = pat + c1 + c2; if (texCache.has(k)) return texCache.get(k);
   const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
@@ -257,10 +335,65 @@ function patTex(pat, c1, c2) {
   if (D && D.drawPattern) D.drawPattern(g, 128, 128, pat, c1, c2);
   const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; texCache.set(k, t); return t;
 }
+// даавуу: бүтэц, оёдол, атираа, гялбааг шэйдерээр зурна (UV-гүй, оёдолгүй трипланар)
+export const FABRICS = [['cotton', 'Хөвөн даавуу'], ['knit', 'Сүлжмэл'], ['denim', 'Жинсэн'], ['satin', 'Торго'], ['leather', 'Арьс'], ['velvet', 'Хилэн'], ['lace', 'Нэхсэн тор'], ['glitter', 'Гялалзсан'], ['wool', 'Ноосон'], ['chiffon', 'Нимгэн шифон'], ['corduroy', 'Вельвет'], ['quilt', 'Хөвөнтэй']];
+const FAB_I = Object.fromEntries(FABRICS.map(([k], i) => [k, i]));
+export const PREMIUM_FAB = ['satin', 'velvet', 'lace', 'glitter', 'chiffon'];
+const FAB_GLSL = `
+uniform int uFab; uniform int uTrim; uniform vec3 uHip; uniform vec3 uFwd; uniform vec3 uLat; uniform float uFold; uniform vec3 uStitch;
+varying float vEdge; varying vec3 vBP; varying vec3 vBN;
+float h31(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z); }
+`;
+function fabShader(m, r) {
+  const u = { uFab: { value: FAB_I[r.fab] ?? 0 }, uHip: { value: new THREE.Vector3() }, uFwd: { value: new THREE.Vector3(0, 0, 1) }, uLat: { value: new THREE.Vector3(1, 0, 0) }, uFold: { value: 0.5 }, uStitch: { value: new THREE.Color(r.fab === 'denim' ? '#d8a040' : r.c[0]).multiplyScalar(r.fab === 'denim' ? 1 : 0.55) } };
+  u.uTrim = { value: r.x.trim ? 1 : 0 }; m.userData.fab = r.fab; m.userData.u = u; if (r.x.trim) m.alphaTest = 0.5;
+  if (r.fab === 'chiffon') { m.transparent = true; m.opacity = 0.88; }
+  if (r.fab === 'lace') m.alphaTest = 0.5;
+  m.customProgramCacheKey = () => 'fab1';
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = 'attribute float aEdge; varying float vEdge; varying vec3 vBP; varying vec3 vBN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vEdge = aEdge; vBP = position; vBN = normal;');
+    sh.fragmentShader = FAB_GLSL + sh.fragmentShader
+      .replace('#include <map_fragment>', `#include <map_fragment>
+  vec3 an = abs(normalize(vBN)); vec2 q = an.x > an.z ? vBP.zy : vBP.xy; float d = 1.0; vec3 tint = vec3(1.0);
+  if (uFab == 0) d = 0.97 + 0.03 * sin(q.x * 1800.) * sin(q.y * 1800.) + (n3(vBP * 400.) - .5) * .05;
+  else if (uFab == 1) { float k = abs(fract(q.x / .006) - .5); float st = abs(fract(q.y / .005 + k * 1.2) - .5); d = 0.8 + 0.2 * smoothstep(.0, .35, st) * smoothstep(.5, .1, k * .6); }
+  else if (uFab == 2) { d = 0.88 + 0.12 * sin((q.x + q.y) * 2600.); float sp = n3(vBP * 900.); tint = mix(vec3(1.), vec3(1.35), smoothstep(.6, .95, sp) * .6); tint *= 0.92 + 0.16 * n3(vBP * 9.); }
+  else if (uFab == 4) d = 0.92 + 0.08 * n3(vBP * 700.);
+  else if (uFab == 6) { vec2 c = fract(q / .014) - .5; float r0 = length(c); float pet = abs(sin(atan(c.y, c.x) * 5.)) * .12; if (r0 < .16 + pet && r0 > .05) discard; if (min(abs(c.x), abs(c.y)) > .46) discard; }
+  else if (uFab == 8) { d = 0.88 + 0.16 * n3(vBP * 260.) + 0.03 * n3(vBP * 40.); }
+  else if (uFab == 9) d = 0.97 + (n3(vBP * 600.) - .5) * .04;
+  else if (uFab == 10) { d = 0.78 + 0.22 * smoothstep(.0, .5, abs(sin(q.x * 3.14159 / .0035))); }
+  else if (uFab == 11) { float b = abs(fract(q.y / .065) - .5); d = 0.72 + 0.32 * smoothstep(.5, .12, b); }
+  if (uTrim == 1 && vEdge < .028) { vec2 c = fract(q / .009) - .5; float r0 = length(c); if (r0 < .2 && vEdge < .022) discard; if (vEdge < .006 && fract(q.x / .018 + q.y / .018) > .5) discard; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.), .85); }
+  // атираа (доош унжих хэсэгт хүчтэй)
+  vec3 rp = vBP - uHip; float ang = atan(dot(rp, uLat), dot(rp, uFwd));
+  float fo = sin(ang * 26. + n3(vBP * 7.) * 6.); d *= 1. - uFold * 0.09 * (0.5 + 0.5 * fo) * smoothstep(0.02, 0.25, abs(rp.y) + 0.1);
+  // энгэр/доод захын давхар оёдол
+  float e = vEdge; d *= 1. - 0.12 * (1. - smoothstep(.006, .013, e));
+  float stl = (1. - smoothstep(.0007, .0016, abs(e - .017))) * step(.42, fract((vBP.x + vBP.y * .7 + vBP.z) * 260.));
+  // хажуугийн оёдол
+  float side = (1. - smoothstep(.0012, .003, abs(dot(rp, uFwd)))) * step(.06, abs(dot(rp, uLat)));
+  diffuseColor.rgb *= d * tint * (1. - .18 * side);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uStitch, stl * .85);`)
+      .replace('#include <opaque_fragment>', `float ndv = abs(dot(normalize(normal), normalize(vViewPosition)));
+  if (uFab == 3) outgoingLight += diffuseColor.rgb * (0.55 * pow(ndv, 5.) + 0.18 * pow(abs(sin(ang * 9. + vBP.y * 30.)), 6.));
+  if (uFab == 4) outgoingLight += vec3(0.32) * pow(ndv, 14.);
+  if (uFab == 5) outgoingLight *= mix(0.55, 1.12, pow(ndv, 0.9));
+  if (uFab == 7) { vec3 cell = floor(vBP * 700.); float s = step(.93, h31(cell)) * pow(abs(sin(dot(normal, vec3(13., 7., 3.)) * 9. + h31(cell + 7.) * 6.28)), 10.); outgoingLight += vec3(1.2, 1.15, 1.0) * s + diffuseColor.rgb * .15 * pow(ndv, 3.); }
+  outgoingLight += vec3(0.07) * pow(1. - ndv, 3.);
+  #include <opaque_fragment>`);
+  };
+}
 function mat(r, which = 0) {
   const col = r.c[which];
-  const m = new THREE.MeshToonMaterial({ color: r.pat && which === 0 ? 0xffffff : col, side: THREE.DoubleSide, gradientMap: D && D.grad });
+  const m = new THREE.MeshToonMaterial({ color: r.pat && which === 0 ? 0xffffff : col, side: THREE.DoubleSide, gradientMap: softGrad() });
   if (r.pat && which === 0) m.map = patTex(r.pat, r.c[0], r.c[1]);
+  if (which === 0) fabShader(m, r);
   return m;
 }
 function uvFor(pos, nor, s) {
@@ -273,6 +406,8 @@ function skinned(A, data, material, outline) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(data.pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(data.nor, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(data.uv || uvFor(data.pos, data.nor, 7), 2));
+  g.setAttribute('aEdge', new THREE.Float32BufferAttribute(data.edge && data.edge.length * 3 === data.pos.length ? data.edge : new Array(data.pos.length / 3).fill(1), 1));
+  if (material.userData.fab != null) { material.userData.u.uHip.value.copy(A.hips); material.userData.u.uFwd.value.copy(A.fwd); material.userData.u.uLat.value.copy(A.lat); material.userData.u.uFold.value = data.tube ? 1 : 0.45; }
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(data.sIdx, 4));
   g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(data.sWt, 4));
   if (data.idx) g.setIndex(data.idx);
@@ -312,30 +447,30 @@ function topCrit(A, p, extraLowH) {
   if (p.open > 0.01) crit.push(q => Math.max(Math.abs(q.lx) - gap, -q.fr, q.h > nh ? 1 : -1, q.h - (nh - 0.02)));
   return crit;
 }
-function topOff(p) {
-  const base = layerOff(p), ease = p.fit * 0.03, se = p.sleeveFit * 0.03, cuff = p.cuff * 0.05;
-  return q => { const af = sm(0.02, 0.16, q.at); return base + ease * (1 - af) + (se + cuff * Math.max(0, q.at) ** 2) * af; };
+function topOff(p, x = {}) {
+  const base = layerOff(p), ease = p.fit * 0.03, se = p.sleeveFit * 0.03, cuff = p.cuff * 0.05, puff = x.puff ? 0.045 : 0;
+  return q => { const af = sm(0.02, 0.16, q.at); return base + (ease + 0.014 * (1 - sm(0.18, 0.42, q.h))) * (1 - af) + (se + cuff * Math.max(0, q.at) ** 2 + puff * Math.max(0, Math.sin(Math.min(1, Math.max(0, (q.at + 0.02) / 0.4)) * Math.PI))) * af; };
 }
 function botCrit(A, p) {
-  const rise = 0.05 + p.rise * 0.3, len = 0.1 + p.len * 0.88;
+  const rise = 0.16 + p.rise * 0.3, len = 0.1 + p.len * 0.88;
   return [q => rise - q.h, q => len - q.lt];
 }
 function botOff(p) { const base = layerOff(p), ease = p.fit * 0.025, fl = p.flare * 0.07; return q => base + ease + fl * Math.max(0, q.lt) ** 2 * sm(0, 0.2, q.lt); }
 
 function buildTop(A, r, list) {
-  const p = r.p, data = shell(A, topCrit(A, p), topOff(p), 0.35 + p.fit * 0.6); data.uv = uvFor(data.pos, data.nor, 7 / r.ps);
+  const p = r.p, data = shell(A, topCrit(A, p), topOff(p, r.x), 0.35 + p.fit * 0.6, p); data.uv = uvFor(data.pos, data.nor, 7 / r.ps);
   list.push(...skinned(A, data, mat(r), 0.0035));
   extras(A, r, list, { hemH: 0.62 - p.len * 0.78, nh: 1.02 - p.neck * 0.32 });
 }
 function buildBottom(A, r, list) {
-  const p = r.p, data = shell(A, botCrit(A, p), botOff(p), 0.25 + p.fit * 0.5); data.uv = uvFor(data.pos, data.nor, 7 / r.ps);
+  const p = r.p, data = shell(A, botCrit(A, p), botOff(p), 0.25 + p.fit * 0.5, { fit: p.fit, legs: 1 }); data.uv = uvFor(data.pos, data.nor, 7 / r.ps);
   list.push(...skinned(A, data, mat(r), 0.0035));
-  extras(A, r, list, { waistH: 0.05 + p.rise * 0.3 });
+  extras(A, r, list, { waistH: 0.16 + p.rise * 0.3 });
 }
 // банзал (хонго ба гуяны ясанд холбогдсон хоолой)
-function tube(A, r, topH, lenT, flare, pleats, ease, open) {
+function tube(A, r, topH, lenT, flare, pleats, ease, open, frill = 0, tiers = 0) {
   const y0 = A.hips.y + topH * A.H, yl = A.L.leg.y - lenT * (A.L.leg.y - A.L.foot.y), y1 = Math.min(y0 - 0.06, yl);
-  const seg = 72, rows = 10, pos = [], nor = [], uv = [], sIdx = [], sWt = [], idx = [];
+  const seg = 96, rows = 14, pos = [], nor = [], uv = [], sIdx = [], sWt = [], idx = [], edge = [];
   const jH = A.boneIdx('hips'), jL = A.boneIdx('leftUpperLeg'), jR = A.boneIdx('rightUpperLeg');
   const prof = [];
   for (let r = 0; r <= rows; r++) { const y = y0 + (y1 - y0) * (r / rows); prof.push(A.slab(y, 0.03)); }
@@ -343,15 +478,16 @@ function tube(A, r, topH, lenT, flare, pleats, ease, open) {
   for (let rI = 0; rI <= rows; rI++) {
     const f = rI / rows, y = y0 + (y1 - y0) * f, s = prof[rI];
     rx = Math.max(rx * (rI ? 1 : 0), s.x + ease); rf = Math.max(rf * (rI ? 1 : 0), s.f + ease); rb = Math.max(rb * (rI ? 1 : 0), s.b + ease);
-    const k = 1 + flare * Math.pow(f, 0.85);
+    const ti = tiers ? Math.floor(f * tiers * 0.999) : 0, tl = tiers ? f * tiers - ti : f, tf = tiers ? (ti + Math.pow(tl, 1.6)) / tiers : f;
+    const k = 1 + flare * Math.pow(tf, 0.85) - (ti > 0 ? 0.035 * (1 - sm(0, 0.2, tl)) : 0);
     for (let i = 0; i <= seg; i++) {
-      const a = i / seg * Math.PI * 2, pl = 1 + Math.abs(Math.sin(a * Math.round(4 + pleats * 20))) * 0.06 * pleats * f;
+      const a = i / seg * Math.PI * 2, wav = frill ? Math.sin(a * 36) * 0.05 * sm(0.6, 1, f) : 0, twv = tiers ? Math.sin(a * 34) * 0.025 * sm(0.55, 1, (f * tiers) % 1) : 0, pl = 1 + Math.abs(Math.sin(a * Math.round(4 + pleats * 20))) * 0.06 * pleats * f + wav + twv;
       const sx = Math.sin(a), cz = Math.cos(a), lx = sx * rx * k * pl, fr = (cz > 0 ? rf : rb) * cz * k * pl;
       const pt = A.pt(lx, y, fr); pos.push(pt.x, pt.y, pt.z);
       const n = A.lat.clone().multiplyScalar(sx).addScaledVector(A.fwd, cz).normalize(); nor.push(n.x, n.y, n.z);
       uv.push(i / seg * 6 * (rx + rf) * 2 / 0.3 / r.ps, (y0 - y) * 7 / r.ps);
       const wl = f * 0.75 * (0.5 + 0.5 * sx), wr = f * 0.75 * (0.5 - 0.5 * sx), wh = 1 - wl - wr;
-      sIdx.push(jH, jL, jR, 0); sWt.push(wh, wl, wr, 0);
+      sIdx.push(jH, jL, jR, 0); sWt.push(wh, wl, wr, 0); edge.push(Math.min(y0 - y, y - y1) * (1 + flare * f));
     }
   }
   const gapA = open * 0.6;
@@ -360,10 +496,10 @@ function tube(A, r, topH, lenT, flare, pleats, ease, open) {
     const q = rI * (seg + 1) + i, w = q + seg + 1; idx.push(q, w, q + 1, w, w + 1, q + 1);
   }
   { const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); tg.setIndex(idx); tg.computeVertexNormals(); const na = tg.attributes.normal.array; for (let i = 0; i < na.length; i++) nor[i] = na[i]; tg.dispose(); }
-  return { pos, nor, uv, sIdx, sWt, idx, y0, rx, rf };
+  return { pos, nor, uv, sIdx, sWt, idx, edge, y0, rx, rf, tube: 1 };
 }
 function buildSkirt(A, r, list, topH, lenT, open = 0) {
-  const p = r.p, t = tube(A, r, topH, lenT, 0.15 + p.flare * 1.1, p.pleats, 0.012 + p.fit * 0.02 + layerOff(p), open);
+  const p = r.p, t = tube(A, r, topH, lenT, 0.15 + p.flare * 1.1 + (r.x.frill ? 0.15 : 0), p.pleats, 0.012 + p.fit * 0.02 + layerOff(p), open, r.x.frill ? 1 : 0, r.x.tiers || 0);
   list.push(...skinned(A, t, mat(r), 0.003));
   // бүслүүр
   const s = A.slab(t.y0, 0.02), band = new THREE.CylinderGeometry(1, 1, 0.03, 40, 1, true);
@@ -379,9 +515,26 @@ function buildShoe(A, r, list) {
 function buildSock(A, r, list) { const top = 0.97 - r.p.height * 0.96; const data = shell(A, [q => q.lt - top], q => 0.0025); data.uv = uvFor(data.pos, data.nor, 7); list.push(...skinned(A, data, mat(r))); }
 function buildGlove(A, r, list) { const from = 0.95 - r.p.len * 0.5; const data = shell(A, [q => q.at - from, q => 0.5 - q.lt], q => 0.003 + r.p.fit * 0.006); data.uv = uvFor(data.pos, data.nor, 9); list.push(...skinned(A, data, mat(r), 0.0025)); }
 
+function bowGeo(sz) {
+  const parts = [];
+  for (const sd of [1, -1]) { const t = new THREE.TorusGeometry(sz * 0.55, sz * 0.2, 8, 16); t.scale(1, 0.62, 0.45); t.translate(sd * sz * 0.6, 0, 0); parts.push(t); const tail = new THREE.BoxGeometry(sz * 0.3, sz * 1.1, sz * 0.06); tail.rotateZ(sd * 0.35); tail.translate(sd * sz * 0.28, -sz * 0.75, 0); parts.push(tail); }
+  parts.push(new THREE.SphereGeometry(sz * 0.26, 10, 8).scale(1, 1, 0.6));
+  return mergeGeos(parts);
+}
+function mergeGeos(list) {
+  const pos = [], nor = [], idx = []; let off = 0;
+  for (const g0 of list) { const g = g0.index ? g0 : g0; const P = g.attributes.position, N = g.attributes.normal; for (let i = 0; i < P.count; i++) { pos.push(P.getX(i), P.getY(i), P.getZ(i)); nor.push(N.getX(i), N.getY(i), N.getZ(i)); } if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + off); else for (let i = 0; i < P.count; i++) idx.push(i + off); off += P.count; g.dispose(); }
+  const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); m.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); m.setIndex(idx); return m;
+}
 function extras(A, r, list, o) {
   const x = r.x, p = r.p, base = layerOff(p);
   const yAt = h => A.hips.y + h * A.H;
+  if (x.bow) {
+    const back = x.bow === 2, y = back ? yAt(0.32) : yAt((o.nh ?? 0.95) - 0.06), sz = back ? 0.07 : 0.035;
+    const fr = back ? -(A.slab(y, 0.02).b + base + 0.03) : A.front(0, y) + base + 0.02;
+    const m = facing(A, A.pt(0, y, fr)); if (back) m.multiply(new THREE.Matrix4().makeRotationY(Math.PI));
+    list.push(rigid(A, bowGeo(sz), torsoBone(A, y), new THREE.MeshToonMaterial({ color: r.c[2], gradientMap: D && D.grad }), m));
+  }
   // зах
   if (x.collar && x.collar !== 'none') {
     const yN = yAt(o.nh ?? 1.0), s = A.slab(yN - 0.01, 0.015), rr = Math.max(0.045, Math.min(s.x, 0.075)) + base + 0.006;
@@ -484,9 +637,9 @@ export function buildWear(ch, items) {
     try {
       if (r.gen === 'top') buildTop(A, r, list);
       else if (r.gen === 'bottom') buildBottom(A, r, list);
-      else if (r.gen === 'skirt') { const p = r.p; buildSkirt(A, r, list, 0.05 + p.rise * 0.3, 0.15 + p.len * 0.8); }
-      else if (r.gen === 'dress') { const p = Object.assign({}, r.p, { len: 0.62 }); const r2 = { ...r, p }; const data = shell(A, topCrit(A, p, 0.08), topOff(p), 0.35 + p.fit * 0.6); data.uv = uvFor(data.pos, data.nor, 7 / r.ps); list.push(...skinned(A, data, mat(r), 0.0035)); extras(A, r2, list, { hemH: 0.2, nh: 1.02 - p.neck * 0.32 }); buildSkirt(A, r2, list, 0.14, 0.15 + r.p.skirtLen * 0.8); }
-      else if (r.gen === 'coat') { const p = Object.assign({}, r.p, { len: 0.72 }); const r2 = { ...r, p }; const data = shell(A, topCrit(A, p), topOff(p), 0.35 + p.fit * 0.6); data.uv = uvFor(data.pos, data.nor, 7 / r.ps); list.push(...skinned(A, data, mat(r), 0.0035)); extras(A, r2, list, { hemH: 0.06, nh: 1.02 - p.neck * 0.32 }); const r3 = { ...r2, p: Object.assign({}, p, { pleats: 0, fit: p.fit + 0.4, layer: p.layer }) }; buildSkirt(A, r3, list, 0.06, 0.15 + p.skirtLen * 0.8, Math.max(0.12, p.open)); }
+      else if (r.gen === 'skirt') { const p = r.p; buildSkirt(A, r, list, 0.16 + p.rise * 0.3, 0.15 + p.len * 0.8); }
+      else if (r.gen === 'dress') { const p = Object.assign({}, r.p, { len: 0.62 }); const r2 = { ...r, p }; const data = shell(A, topCrit(A, p, 0.08), topOff(p, r.x), 0.35 + p.fit * 0.6, p); data.uv = uvFor(data.pos, data.nor, 7 / r.ps); list.push(...skinned(A, data, mat(r), 0.0035)); extras(A, r2, list, { hemH: 0.2, nh: 1.02 - p.neck * 0.32 }); buildSkirt(A, r2, list, 0.14, 0.15 + r.p.skirtLen * 0.8); }
+      else if (r.gen === 'coat') { const p = Object.assign({}, r.p, { len: 0.72 }); const r2 = { ...r, p }; const data = shell(A, topCrit(A, p), topOff(p, r.x), 0.35 + p.fit * 0.6, p); data.uv = uvFor(data.pos, data.nor, 7 / r.ps); list.push(...skinned(A, data, mat(r), 0.0035)); extras(A, r2, list, { hemH: 0.06, nh: 1.02 - p.neck * 0.32 }); const r3 = { ...r2, p: Object.assign({}, p, { pleats: 0, fit: p.fit + 0.4, layer: p.layer }) }; buildSkirt(A, r3, list, 0.06, 0.15 + p.skirtLen * 0.8, Math.max(0.12, p.open)); }
       else if (r.gen === 'shoe') buildShoe(A, r, list);
       else if (r.gen === 'sock') buildSock(A, r, list);
       else if (r.gen === 'glove') buildGlove(A, r, list);

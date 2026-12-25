@@ -11,8 +11,9 @@ import * as Anim from './anim.js';
 import { BOUTIQUE, BQ_CATS, wearItem, DEF_LOOK } from './shop.js';
 import { POSES } from './chars.js';
 import { FACE_PRESETS, bdv } from './body.js';
+import * as Dress from './dressup.js';
 
-export const VERSION = '1.10.0';
+export const VERSION = '1.11.0';
 /* ---------- Бүх UI бичвэр нэг дор ---------- */
 const T = {
   menu: 'Цэс', cont: 'Үргэлжлүүлэх', chapters: 'Бүлгүүд', wardrobe: 'Шүүгээ', store: 'Чимэглэл', roam: 'Сургуулиар алхах', boutique: 'Хувцасны бутик', bqTry: 'Дарж өмсөж үзээрэй — чирж эргүүлнэ', bqBuy: 'Авах', bqWear: 'Өмсөх', bqOut: 'Гарах', bqWorn: 'Шинэ хувцсаа өмслөө', gems: 'Алмаз авах', missions: 'Өдрийн бэлэг',
@@ -36,6 +37,8 @@ const T = {
   free: 'Үнэгүй', unlocked: 'Нээгдсэн', nextLocked: 'Дараагийн бүлгийг нээх', chapterN: 'бүлэг'
 };
 const HELP = [
+  ['👗 Хувцас солих өрөө', 'Цэс → «Хувцас солих өрөө». Ангиллаас хувцсаа дарж шууд өмсөнө, дахин дарвал тайлна. Өмссөн хувцсаа сонгоод өнгө, хээ, даавуу (сүлжмэл, жинс, торго, хилэн, нэхсэн тор, гялалзсан…), урт, өргөнийг тохируулна. Дүрээ чирж эргүүлнэ. «⭐ Миний иж бүрдэл»-д 6 хүртэл хувцаслалт хадгална. 💎 тэмдэгтэй онцгой хувцас, даавууг үнэгүй өмсөж үзээд, хадгалахдаа алмазаар нээнэ. Сургууль дээр дүрэмт хувцас өмсөнө.'],
+  ['✨ Загварын сорил', 'Өдөр бүр шинэ сэдэв. 90 секундэд сэдэвтээ тохирсон хувцас өмсөөд ангийнхнаараа үнэлүүлнэ. Өдрийн анхны оролдлогод од тутамд 2 💎. Бүлэг бүрийн «юу өмсөх вэ?» мөчид ч бас үнэлгээ авна.'],
   ['Түүх', 'Дэлгэцийг товшиж яриаг үргэлжлүүлнэ. Сонголт гарч ирэхэд нэгийг нь сонго — сонголт бүр хөвгүүдийн сэтгэл, найзуудын итгэл, цаашдын үйл явдлыг өөрчилнө.'],
   ['Зүрхний хэмжүүр', 'Тэмүүлэн, Билгүүн, Хангай, Ирмүүн, Саруул — хүн бүрийн сэтгэл 0-ээс 100 хүртэл. Цэснээс «Зүрхний хэмжүүр»-ийг нээж хараарай. Өмнөх сонголтууд хожим дахин эргэж ирдэг.'],
   ['💎 Алмаз', 'Алмазтай сонголт онцгой романтик үзэгдэл, нууц мэдээллийг нээнэ. Үндсэн түүх алмазгүйгээр ч үргэлжилнэ. Алмазыг өдрийн бэлэг, бүлэг дуусгах, даалгавраас үнэгүй цуглуулна.'],
@@ -372,7 +375,7 @@ async function runStory() {
         save.prog = game; persist();
         $('#dlg').hidden = true; St.speak(null);
         const before = JSON.stringify(save.look);
-        await openCreator('outfit', R(op[1])); if (dead()) return;
+        await dressMoment(R(op[1])); if (dead()) return;
         if (JSON.stringify(save.look) !== before) { unlock('outfit'); mission('style'); }
         await applyVis(); if (dead()) return;
         i++; continue;
@@ -578,7 +581,7 @@ function renderScreen() {
   const d = top.data || {};
   switch (top.name) {
     case 'menu': {
-      const items = [['cont', '▶', T.cont], ['chapters', '📖', T.chapters], ['hearts', '💗', T.hearts], ['phone', '📱', 'Миний утас'], ['roam', '🏫', T.roam], ['boutique', '👗', T.boutique], ['wardrobe', '🪞', T.wardrobe], ['store', '🎀', T.store], ['gems', '💎', T.gems],
+      const items = [['cont', '▶', T.cont], ['chapters', '📖', T.chapters], ['hearts', '💗', T.hearts], ['phone', '📱', 'Миний утас'], ['roam', '🏫', T.roam], ['dress', '👗', 'Хувцас солих өрөө'], ['fashion', '✨', 'Загварын сорил'], ['boutique', '🛍', T.boutique], ['wardrobe', '🪞', T.wardrobe], ['store', '🎀', T.store], ['gems', '💎', T.gems],
         ['missions', '🎁', T.missions], ['ach', '🏅', T.ach], ['records', '🏆', T.records], ['log', '💬', T.log], ['studio', '🛠', 'Засварлагч'], ['settings', '⚙', T.settings], ['help', '❓', T.help], ['feedback', '✉', T.feedback]];
       h = head(T.menu) + `<div class="menu-grid">${items.map(([k, i, l]) => `<button type="button" class="mcard ${k === 'cont' ? 'wide' : ''}" data-go="${k}"><span>${i}</span>${l}</button>`).join('')}</div>${dailyBanner()}`;
       break;
@@ -739,6 +742,7 @@ async function onScreenClick(e) {
     if (d.go === 'wardrobe') { closeAll(); await openCreator('wardrobe'); if (game && !busy) runStory(); return; }
     if (d.go === 'roam') { closeAll(); await openRoam(false); return; }
     if (d.go === 'studio') { closeAll(); closePhone(); Drama.stop(true); Anim.stop(); const r = await withHidden(() => Editor.open()); if (r === 'map') { await openRoam(true); return; } await restoreScene(); return; }
+    if (d.go === 'dress' || d.go === 'fashion') { closeAll(); closePhone(); Drama.stop(true); Anim.stop(); await (d.go === 'dress' ? Dress.open({}) : fashionDaily()); if (game) { if (!busy) runStory(); else applyVis(); } return; }
     if (d.go === 'boutique') { closeAll(); await openBoutique(); if (game) { if (!busy) runStory(); else applyVis(); } return; }
     openScreen(d.go); return;
   }
@@ -804,6 +808,26 @@ function onScreenInput(e) {
 }
 function closeAll() { while (screenStack.length) { const t = screenStack.pop(); t.res(false); } $('#scr').hidden = true; $('#scr').innerHTML = ''; uCall('releaseBackButton'); uCall('setHeaderTitle', ''); }
 
+/* ---------- 👗 Хувцас солих өрөө ---------- */
+function dressSetup() {
+  Dress.setup({ save: () => save, persist, sync: syncPlayer, St, toast: t => toast(t, 'down'), sfx: k => A.sfx(k), updateHud, openGems: () => openScreen('gems'), ensure: ensureModels, uCall });
+}
+// бүлэг бүрийн «юу өмсөх вэ?» мөч: сэдэвтэй, ангийнхан үнэлнэ
+async function dressMoment(prompt) {
+  const r = await Dress.open({ theme: Dress.themeFor(prompt), prompt, loc: 'bedroom', reward: s => s >= 3 ? (s - 2) * 2 : 0 });
+  if (r && r.stars >= 4) unlock('outfit');
+  mission('style');
+}
+// өдрийн загварын сорил: 90 секунд, өдөрт нэг удаа шагналтай
+async function fashionDaily() {
+  const day = new Date().toISOString().slice(0, 10), keys = Object.keys(Dress.THEMES);
+  const theme = keys[[...day].reduce((a, c) => a + c.charCodeAt(0), 0) % keys.length];
+  const first = save.fashionDay !== day;
+  const r = await Dress.open({ theme, timer: 90, prompt: first ? '⏱ 90 секундэд сэдэвтээ тохирсон хувцас өмс! Өнөөдрийн анхны оролдлогод 💎 шагнал.' : 'Өнөөдрийн шагнал авсан — дахин тоглож оноогоо ахиулаарай.', reward: s => first ? s * 2 : 0 });
+  if (first) { save.fashionDay = day; persist(); }
+  mission('style');
+}
+
 /* ---------- Шүүгээ (дүр бүтээх) ---------- */
 let crTab = 'body', crFace = false;
 // mode: 'first' | 'wardrobe' | 'outfit'
@@ -839,6 +863,7 @@ function openCreator(mode, prompt) {
       if (d.act === 'shop') { await openScreen('store'); renderCreator(mode, prompt); return; }
       if (d.c) { const g = d.c, v = d.v || null; if (['hatCol', 'scarfCol', 'bowCol'].includes(g)) save.look[g] = v; else { save.look.col[g] = v; if (save.look.pat) delete save.look.pat[g]; } await syncPlayer(); persist(); renderCreator(mode, prompt); return; }
       if (d.bq) { wearItem(save.look, BOUTIQUE.find(x => x.id === d.bq)); await syncPlayer(); persist(); renderCreator(mode, prompt); return; }
+      if (d.act === 'dress') { el.hidden = true; await Dress.open({ loc: 'bedroom' }); el.hidden = false; St.setLoc('bedroom', 'day'); await St.show(['me']); St.creatorMode('me', crFace); St.snapCam(); renderCreator(mode, prompt); return; }
       if (d.act === 'boutique') { el.hidden = true; await openBoutique(); el.hidden = false; St.setLoc('bedroom', 'day'); await St.show(['me']); St.creatorMode('me', crFace); St.snapCam(); renderCreator(mode, prompt); return; }
       if (d.o) { const o = OUTFITS.find(x => x.id === d.o); Object.assign(save.look.col, o.col); delete save.look.wear; save.look.pat = {}; save.look.col2 = {}; if (o.scarf && save.owned.includes('scarf')) save.look.scarf = true; save.look.outfit = o.id; await syncPlayer(); persist(); renderCreator(mode, prompt); return; }
       if (d.k) {
@@ -930,7 +955,7 @@ function renderCreator(mode, prompt) {
   if (crTab === 'hair') h = G('Үсний загвар', chips('hair', [['fa', 'Мөрөн дээрх'], ['fb', 'Урт гэзэг'], ['m', 'Богино']], L.hair)) + RB('hairLen', 'Үсний урт', 80, 150) + G('Үсний өнгө', sw('hair', xc ? PAL.hair.concat(PAL.hairX) : PAL.hair)) + (xc ? '' : `<p class="note">🌈 Ягаан, ногоон цэнхэр өнгө — ${T.store}</p>`);
   if (crTab === 'face') h = G('Царайны хэв', `<div class="chips">${Object.entries(FACE_PRESETS).map(([k, p]) => `<button type="button" data-fp="${k}" aria-pressed="${JSON.stringify(L.face || {}) === JSON.stringify(p.face)}">${p.n}</button>`).join('')}</div>`) + RB('eye', 'Нүдний хүүхэн', 88, 115) + G('Нүдний өнгө', sw('eye', PAL.eye)) + G('Нүдний шил', chips('glasses', [['off', 'Байхгүй'], ['on', 'Зүүх']], L.glasses ? 'on' : 'off'));
   const mine = BOUTIQUE.filter(it => ownBq(it.id));
-  if (crTab === 'cloth') h = G('Миний бутикийн хувцас', mine.length ? `<div class="chips">${mine.map(it => `<button type="button" data-bq="${it.id}" aria-pressed="${L.outfit === it.id}">${it.i} ${esc(it.n)}</button>`).join('')}</div>` : `<p class="note">Одоохондоо алга.</p>`) + `<button type="button" class="btn gold sm" data-act="boutique">👗 ${T.boutique} — 500₮-өөс</button>` + G('Энгийн хувцас', `<div class="chips">${OUTFITS.map(o => { const lock = o.own && !own(o.own); return `<button type="button" ${lock ? 'disabled' : ''} data-o="${o.id}" aria-pressed="${L.outfit === o.id}">${esc(o.n)}${lock ? ' 🔒' : ''}</button>`; }).join('')}</div>`)
+  if (crTab === 'cloth') h = `<button type="button" class="btn big" data-act="dress">👗 Хувцас солих өрөө — ${Dress.catalogSize()} хувцас</button>` + G('Миний бутикийн хувцас', mine.length ? `<div class="chips">${mine.map(it => `<button type="button" data-bq="${it.id}" aria-pressed="${L.outfit === it.id}">${it.i} ${esc(it.n)}</button>`).join('')}</div>` : `<p class="note">Одоохондоо алга.</p>`) + `<button type="button" class="btn gold sm" data-act="boutique">👗 ${T.boutique} — 500₮-өөс</button>` + G('Энгийн хувцас', `<div class="chips">${OUTFITS.map(o => { const lock = o.own && !own(o.own); return `<button type="button" ${lock ? 'disabled' : ''} data-o="${o.id}" aria-pressed="${L.outfit === o.id}">${esc(o.n)}${lock ? ' 🔒' : ''}</button>`; }).join('')}</div>`)
     + G('Цамц', sw('tops', pal)) + G('Банзал / өмд', sw('bottoms', pal)) + G('Гутал', sw('shoes', pal));
   if (crTab === 'acc') h = G('Үсний чимэг', chips('bow', [['none', 'Байхгүй'], ['ribbon', 'Зангиа'], ['band', 'Тууз', !own('bow_band')], ['beret', 'Берет', !own('bow_beret')]], L.bow) + (L.bow !== 'none' ? sw('bowCol', PAL.acc, false) : ''))
     + G('Хавчаар', chips('clip', [['off', 'Байхгүй'], ['on', 'Зүүх', !own('clip')]], L.clip ? 'on' : 'off'))
@@ -965,6 +990,7 @@ async function boot(cfg) {
   applyContent(CONTENT);
   setupCast();
   Editor.init({ save: () => save, CAST, persist, toast, A, ensureModels, showLoad, uCall });
+  dressSetup();
   St.init($('#cv'));
   St.setQuality(save.set.gfx ? 1 : 0.7);
   setupDrag();

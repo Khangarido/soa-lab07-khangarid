@@ -9,6 +9,7 @@ import * as Anim from '../js/anim.js';
 import { BOUTIQUE, BQ_CATS, wearItem, DEF_LOOK } from '../js/shop.js';
 import { BONE_NAMES, POSE_NAMES } from '../js/editor.js';
 import { BODY, LEGACY, EYES, FACE as FACE_SH, HAIR, HAIRSTYLES, BODY_PRESETS, FACE_PRESETS, bdv } from '../js/body.js';
+import { FABRICS } from '../js/garments.js';
 import { CATALOG, CATS, KINDS, PARAMS, paramsOf, resolve, lookFlags, byId, TEMPLATES, LOC_DEFAULT } from '../js/garments.js';
 
 const $ = q => document.querySelector(q);
@@ -440,6 +441,7 @@ function wardRight() {
     if (b.gen !== 'look') {
       h += `<div class="row"><span>Хээ</span><select data-wi="pat">${PATS.map(([v, l]) => `<option value="${v}" ${(r.pat || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         ${r.pat ? slider('Хээний хэмжээ', 'data-wi="ps"', r.ps, 0.4, 3, 0.05) : ''}
+        <div class="row"><span>Даавуу</span><select data-wi="fab">${FABRICS.map(([v, l]) => `<option value="${v}" ${r.fab === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         <h3>📐 Хэмжээ, хэлбэр</h3>${paramsOf(b.gen).map(k => slider(PARAMS[k], `data-wi="p" data-v="${k}"`, r.p[k], 0, 1, 0.01)).join('')}`;
       if (['top', 'dress', 'coat', 'bottom', 'skirt'].includes(b.gen)) {
         h += `<h3>✨ Нэмэлт хэсгүүд</h3><div class="row"><span>Зах</span><select data-wi="collar">${COLL.map(([v, l]) => `<option value="${v}" ${(r.x.collar || 'none') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -511,6 +513,7 @@ async function wardInput(e) {
   if (f === 'copy' && chg && v) { const cp = structuredClone(o); cp.id = newId(); cp.sale = false; outfitsOf(v).push(cp); persist(); renderLeft(); toast(`${nameOf(v)}-д хууллаа`); t.value = ''; return; }
   const it = o.items[wd.item]; if (!it) return;
   if (f === 'col') { const r = resolve(it); it.c = r.c.slice(); it.c[+t.dataset.v] = v; wardSaved(false); wardRedress(); return; }
+  if (f === 'fab' && chg) { it.fab = v; wardSaved(); wardRedress(0); return; }
   if (f === 'pat' && chg) { it.pat = v; wardSaved(); wardRedress(0); return; }
   if (f === 'ps') { lbl(); it.ps = num; wardSaved(false); wardRedress(250); return; }
   if (f === 'p') { lbl(); it.p = Object.assign({}, it.p, { [t.dataset.v]: num }); wardSaved(false); wardRedress(220); return; }

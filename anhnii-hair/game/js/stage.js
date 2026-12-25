@@ -142,9 +142,9 @@ export function uniformLook(id, look, locId = curLoc) {
       return L;
     }
   }
-  if (look && look.wear) return look;
   if (!look || !SCHOOL.includes(locId) || !STUDENTS.includes(id)) return look;
   const girl = (look.body || 'm') !== 'm', L = Object.assign({}, look), U = UNIFORM;
+  delete L.wear; // сургууль дээр өөрийн хувцас биш дүрэмт хувцас
   const gym = locId === 'gym';
   L.col = Object.assign({}, look.col, gym
     ? { tops: U.gymTop, bottoms: U.gymBottom, shoes: '#f4f4f0' }
