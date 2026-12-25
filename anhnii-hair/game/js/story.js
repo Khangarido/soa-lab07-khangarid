@@ -12,6 +12,8 @@ export const CAST = {
   teacher:  { name: 'Оюун багш', color: '#b8c8a8', look: { body: 'fa', hair: 'fa', col: { hair: '#3a3030', tops: '#4f5f6f', bottoms: '#3a3a4a', shoes: '#1a1a22' }, pat: { tops: 'check' }, col2: { tops: '#6a7a8a' }, face: { MTH_Natural: 0.4 }, glasses: true, height: 1.05 } },
   duu:      { name: 'Дүү', color: '#8fe0b0', expr: 'happy', look: { body: 'm', hair: 'm', col: { hair: '#1b1716', tops: '#3fae6a', bottoms: '#4f6f8f' }, hat: 'cap', hatCol: '#e86a4a', height: 0.74, shoulder: 0.85 } },
   nandin:   { name: 'Нандин', color: '#d070a0', pose: 'cross', expr: 'smirk', look: { body: 'fa', hair: 'fb', col: { hair: '#1a0a12', tops: '#3a1a2a', bottoms: '#1a1a22', shoes: '#c33b4a', eye: '#7a2f3a' }, pat: { tops: 'royal', bottoms: 'plaid' }, col2: { tops: '#c9a227', bottoms: '#7a2f3a' }, face: { EYE_Angry: 0.35, BRW_Angry: 0.35, MTH_Down: 0.1 }, height: 1.09 } },
+  bold:     { name: 'Болд', color: '#8a8a96', pose: 'pocket', expr: 'smirk', look: { body: 'm', hair: 'm', col: { hair: '#0e0c0c', tops: '#1a1a1e', bottoms: '#1a1a22', shoes: '#101012', eye: '#1a1414' }, face: { EYE_Angry: 0.25, MTH_Natural: 0.4 }, height: 0.97, shoulder: 1.02 } },
+  ochir:    { name: 'Очир', color: '#6a6a80', pose: 'cross', expr: 'smirk', look: { body: 'm', hair: 'm', col: { hair: '#14100e', tops: '#2a2a34', bottoms: '#18181e', shoes: '#0e0e10', eye: '#201818' }, face: { EYE_Angry: 0.2, MTH_Natural: 0.3 }, height: 0.99, shoulder: 1.03 } },
   amina:    { name: 'Амина', color: '#ffd38a', look: { body: 'fa', hair: 'm', col: { hair: '#1b1716', tops: '#9ac8a8', bottoms: '#3a5a8a', shoes: '#f4f2ee', eye: '#3a2214' }, pat: { tops: 'floral', bottoms: 'denim' }, col2: { tops: '#ffffff', bottoms: '#a8c0e0' }, face: { EYE_Spread: 0.15, MTH_Up: 0.2 }, height: 0.94 } }
 };
 
@@ -38,5 +40,15 @@ export const BLURB = {
   7: 'Намрын баяр, гэрэлт чийдэн, онцгой бүжиг.',
   8: 'Хэн нэгний худал ил гарах цаг ирлээ.',
   9: 'Үнэнийг сонгох уу, найзаа сонгох уу?',
-  10: 'Намрын сүүлчийн захидал.'
+  10: 'Намрын сүүлчийн захидал.',
+  11: 'Анхны цас, Амина ирлээ, хар машин.',
+  12: 'Бид хэн юм бэ — найз уу, түүнээс илүү юу?',
+  13: 'Хэлж амжаагүй үгс зүрхэнд хуримтлагдана.',
+  14: 'Гэр бүл бүр өөрийн нууцтай.',
+  15: 'Шинэ жилийн бүжиг, гэрэл унтарлаа.',
+  16: 'Гулгуурын талбай, хацар дээрх анхны үнсэлт.',
+  17: 'Хоёр зүрх, нэг сонголт.',
+  18: 'Чимээгүй өдөр — үнэн илэрлээ.',
+  19: 'Уучлалын цас бүх шархыг хучна.',
+  20: 'Өвлийн амлалт ба гэнэтийн салах ёс.'
 };

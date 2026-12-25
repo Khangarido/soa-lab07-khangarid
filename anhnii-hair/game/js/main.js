@@ -14,7 +14,7 @@ import { FACE_PRESETS, bdv } from './body.js';
 import * as Dress from './dressup.js';
 import { applyLibrary } from './garments.js';
 
-export const VERSION = '1.13.0';
+export const VERSION = '1.14.0';
 /* ---------- Бүх UI бичвэр нэг дор ---------- */
 const T = {
   menu: 'Цэс', cont: 'Үргэлжлүүлэх', chapters: 'Бүлгүүд', wardrobe: 'Шүүгээ', store: 'Чимэглэл', roam: 'Сургуулиар алхах', boutique: 'Хувцасны бутик', bqTry: 'Дарж өмсөж үзээрэй — чирж эргүүлнэ', bqBuy: 'Авах', bqWear: 'Өмсөх', bqOut: 'Гарах', bqWorn: 'Шинэ хувцсаа өмслөө', gems: 'Алмаз авах', missions: 'Өдрийн бэлэг',
@@ -115,7 +115,7 @@ async function loadSave() {
   const pick = cl && (!loc || (cl.ts || 0) >= (loc.ts || 0)) ? cl : loc;
   save = pick ? merge(pick) : fresh();
   // Худалдан авалтыг хоёр талаас нэгтгэнэ — хэзээ ч алдахгүй
-  for (const o of [loc, cl]) if (o) { if (o.pass) save.pass = true; save.unlockedCh = [...new Set([...save.unlockedCh, ...(o.unlockedCh || [])])]; save.paid = [...new Set([...save.paid, ...(o.paid || [])])]; }
+  for (const o of [loc, cl]) if (o) { if (o.pass) save.pass = true; save.passes = [...new Set([...(save.passes || []), ...(o.passes || [])])]; save.unlockedCh = [...new Set([...save.unlockedCh, ...(o.unlockedCh || [])])]; save.paid = [...new Set([...save.paid, ...(o.paid || [])])]; }
 }
 function persist(now) {
   save.ts = Date.now();
@@ -209,7 +209,9 @@ function newChapterNotice() {
   if (seen && m > seen) { const c = chapterOf(m); setTimeout(() => toast(`🎉 Шинэ бүлэг гарлаа: ${m}-р бүлэг «${c ? c.title : ''}»`, 'ach'), 2500); }
   if (m !== seen) { save.seenMax = m; persist(); }
 }
-const isOpen = n => n <= FREE_CHAPTERS || save.pass || save.unlockedCh.includes(n);
+const seasonOf = n => { const c = DATA && DATA.chapters.find(x => x.ch === n); return c ? c.season : Math.ceil(n / 10); };
+const hasPass = sn => sn === 1 ? !!save.pass : !!(save.passes && save.passes.includes(sn));
+const isOpen = n => n <= FREE_CHAPTERS || hasPass(seasonOf(n)) || save.unlockedCh.includes(n);
 
 /* ---------- Тайз, дүрүүд ---------- */
 function setupCast() {
@@ -577,7 +579,7 @@ async function pay(amount, reason, key) {
 const canSell = () => { const w = U() && U().wallet; if (!w) return false; try { if (typeof w.canPay === 'function' && w.canPay()) return true; } catch (e) {} return typeof w.requestPayment === 'function'; };
 async function buyReal(kind, item) {
   const key = `${kind}-${userKey}-${(crypto.randomUUID && crypto.randomUUID()) || Date.now() + '-' + Math.random()}`;
-  const reason = kind === 'pass' ? '«Анхны хайр» 1-р улирлын тасалбар' : kind === 'chapter' ? `«Анхны хайр» ${item}-р бүлэг` : kind === 'cloth' ? `«Анхны хайр» хувцас: ${item.n}` : `«Анхны хайр» ${item.n}`;
+  const reason = kind === 'pass' ? `«Анхны хайр» ${+item || 1}-р улирлын тасалбар` : kind === 'chapter' ? `«Анхны хайр» ${item}-р бүлэг` : kind === 'cloth' ? `«Анхны хайр» хувцас: ${item.n}` : `«Анхны хайр» ${item.n}`;
   const amount = kind === 'pass' ? PASS.price : kind === 'chapter' ? CH_PRICE : item.price;
   try {
     await pay(amount, reason, key);
@@ -587,7 +589,7 @@ async function buyReal(kind, item) {
   }
   // Төлөгдсөн — заавал хүргэнэ
   save.paid.push(key);
-  if (kind === 'pass') { save.pass = true; save.gems += PASS.bonus; unlock('pass'); }
+  if (kind === 'pass') { const sn = +item || 1; if (sn === 1) save.pass = true; else { save.passes = save.passes || []; if (!save.passes.includes(sn)) save.passes.push(sn); } save.gems += PASS.bonus; unlock('pass'); }
   else if (kind === 'chapter') { if (!save.unlockedCh.includes(item)) save.unlockedCh.push(item); }
   else if (kind === 'cloth') { if (!save.owned.includes(item.id)) save.owned.push(item.id); save.stats.bought++; if (save.stats.bought >= 3) unlock('style'); }
   else save.gems += item.gems;
@@ -654,9 +656,9 @@ function renderScreen() {
       break;
     }
     case 'pay': {
-      const c = chapterOf(d.n), avail = DATA.chapters.filter(x => x.ch > FREE_CHAPTERS && x.season === 1).map(x => x.ch);
+      const c = chapterOf(d.n), avail = DATA.chapters.filter(x => x.ch > FREE_CHAPTERS && x.season === seasonOf(d.n)).map(x => x.ch);
       h = `<div class="result paywall"><small>${d.n}-р ${T.chapterN}</small><h1>${esc(c.title)}</h1><p class="ed">${esc(BLURB[d.n] || '')}</p>
-        ${passCard()}
+        ${passCard(seasonOf(d.n))}
         <button type="button" class="btn ghost gemunlock" data-act="buych" data-n="${d.n}" ${canSell() ? '' : 'disabled'}>${T.unlockCh} · ${CH_PRICE}₮</button>
         <p class="note">Тасалбар: ${avail.length ? avail[0] + '–' + avail.at(-1) + '-р бүлэг (' + avail.length + ' бүлэг)' : '—'}. Бүлэг тус бүр: ${CH_PRICE}₮.</p>
         <button type="button" class="btn ghost" data-act="back">${T.toMenu}</button></div>`;
@@ -726,9 +728,11 @@ function renderScreen() {
   el.innerHTML = h;
   if (top.name === 'records') loadRecords();
 }
-function passCard() {
-  if (save.pass) return `<div class="passcard own"><b>🎫 ${T.passOwned}</b></div>`;
-  return `<div class="passcard"><b>🎫 ${T.pass}</b><p>1-р улирлын 4–10-р бүлэг бүгд нэг дор нээгдэнэ + бэлэгт 💎 ${PASS.bonus}</p><button type="button" class="btn big gold" data-act="buypass" ${canSell() ? '' : 'disabled'}>${PASS.price}₮</button>${canSell() ? '' : `<p class="note">${T.payNA}</p>`}</div>`;
+function passCard(sn) {
+  if (!sn) { const avail = [...new Set(DATA.chapters.map(c => c.season))]; sn = avail.find(x => !hasPass(x)) || 1; }
+  const chs = DATA.chapters.filter(c => c.season === sn && c.ch > FREE_CHAPTERS).map(c => c.ch);
+  if (hasPass(sn)) return `<div class="passcard own"><b>🎫 ${sn}-р улирлын тасалбар таных</b></div>`;
+  return `<div class="passcard"><b>🎫 ${sn}-р улирлын тасалбар</b><p>${sn}-р улирлын ${chs.length ? chs[0] + '–' + chs.at(-1) : ''}-р бүлэг бүгд нэг дор нээгдэнэ + бэлэгт 💎 ${PASS.bonus}</p><button type="button" class="btn big gold" data-act="buypass" data-sn="${sn}" ${canSell() ? '' : 'disabled'}>${PASS.price}₮</button>${canSell() ? '' : `<p class="note">${T.payNA}</p>`}</div>`;
 }
 function statBars(st) {
   return `<div class="stats">${TRAITS.map(([k, n, c]) => `<div class="st"><span>${n}</span><i><b style="width:${st[k] || 0}%;background:${c}"></b></i></div>`).join('')}</div>`;
@@ -802,7 +806,7 @@ async function onScreenClick(e) {
   }
   if (d.pack) { const p = PACKS.find(x => x.id === d.pack); if (await buyReal('pack', p)) renderScreen(); return; }
   if (d.act === 'buypass') {
-    if (await buyReal('pass')) { const top = screenStack.at(-1); if (top.name === 'pay') closeScreen(true); else renderScreen(); }
+    if (await buyReal('pass', +(d.sn || 1))) { const top = screenStack.at(-1); if (top.name === 'pay') closeScreen(true); else renderScreen(); }
     return;
   }
   if (d.act === 'buych') { if (await buyReal('chapter', +d.n)) closeScreen(true); return; }
@@ -823,7 +827,7 @@ async function onScreenClick(e) {
   if (d.gfx !== undefined) { save.set.gfx = +d.gfx; St.setQuality(save.set.gfx ? 1 : 0.7); persist(); renderScreen(); return; }
   if (d.act === 'reset') {
     const ok = await openScreen('confirm', { q: T.resetQ }); if (!ok) return;
-    const keep = { set: save.set, pass: save.pass, unlockedCh: save.unlockedCh, paid: save.paid };
+    const keep = { set: save.set, pass: save.pass, passes: save.passes, unlockedCh: save.unlockedCh, paid: save.paid };
     save = Object.assign(fresh(), keep); persist(true); await cloudSave(); location.reload(); return;
   }
   if (d.act === 'fb') {

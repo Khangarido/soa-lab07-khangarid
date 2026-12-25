@@ -19,7 +19,7 @@ POSE = {'idle', 'cross', 'wave', 'point', 'phone', 'guitar', 'think', 'pocket'}
 MUSIC = {'calm', 'happy', 'sad', 'tense', 'romantic', 'fun', 'none'}
 STATS = {'temuulen', 'bilguun', 'khangai', 'irmuun', 'saruul', 'confident', 'kind', 'funny', 'enkhjin', 'eej'}
 SPEAKERS = {'ЭНХЖИН': 'enkhjin', 'ТЭМҮҮЛЭН': 'temuulen', 'БИЛГҮҮН': 'bilguun', 'ХАНГАЙ': 'khangai', 'ИРМҮҮН': 'irmuun',
-            'САРУУЛ': 'saruul', 'НОМИН': 'nomin', 'ЭЭЖ': 'eej', 'ОЮУН БАГШ': 'teacher', 'ДҮҮ': 'duu', 'АМИНА': 'amina', 'НАНДИН': 'nandin',
+            'САРУУЛ': 'saruul', 'НОМИН': 'nomin', 'ЭЭЖ': 'eej', 'ОЮУН БАГШ': 'teacher', 'ДҮҮ': 'duu', 'АМИНА': 'amina', 'НАНДИН': 'nandin', 'БОЛД': 'bold', 'ОЧИР': 'ochir',
             NAME: 'me'}
 SUFFIX = r'(-?(?:ийн|ын|ийг|ыг|тэй|тай|той|ээс|аас|оос|өөс|д|т|ыхаа|ийхээ|руу|рүү))'
 
@@ -153,6 +153,7 @@ def parse(paths):
                     sid = who
                 ex, pose = None, None
                 for a in [x.strip() for x in (m.group(2) or '').split(',') if x.strip()]:
+                    a = {'romantic': 'shy', 'blush': 'shy', 'worried': 'sad', 'scared': 'surprised', 'cold': 'neutral', 'serious': 'neutral', 'embarrassed': 'shy', 'laugh': 'happy', 'smile': 'happy', 'cry': 'sad'}.get(a, a)
                     if a in EXPR: ex = a
                     elif a in POSE: pose = a
                     else: errors.append(f'{where}: үл мэдэх илэрхийлэл/байрлал «{a}»')
