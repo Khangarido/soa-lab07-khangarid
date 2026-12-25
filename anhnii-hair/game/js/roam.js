@@ -212,6 +212,7 @@ let ctx, el, raf = 0, running = false, resolveExit;
 const keys = {}, joy = { x: 0, y: 0, id: null, ox: 0, oy: 0 };
 let snapNext = false, yaw = 0, slot = 0, slotT = 0, near = null, items = [], player, npcs = [], talkOpen = false;
 const P = new THREE.Vector3();
+const vel = { x: 0, z: 0 };
 const SLOT_LEN = 150; // сек
 
 function collide(v, r = 0.28) {
@@ -291,7 +292,7 @@ function talk(n) {
   let bonus = '';
   if (!rs.talked[n.id]) { rs.talked[n.id] = 1; rs.bond[n.id] = Math.min(99, (rs.bond[n.id] || 0) + 1); s.gems += 2; bonus = `💗 Нөхөрлөл +1 · 💎 +2`; ctx.A.sfx('heart'); ctx.persist(); ctx.updateHud(); }
   n.c.lookTarget.position.copy(player.root.position).setY(1.45);
-  const dx = P.x - n.c.root.position.x, dz = P.z - n.c.root.position.z; n.c.root.rotation.y = Math.atan2(dx, dz);
+  const dx = P.x - n.c.root.position.x, dz = P.z - n.c.root.position.z; n.c.yawGoal = Math.atan2(dx, dz);
   n.c.expr = 'happy'; setTimeout(() => { n.c.expr = n.c.defExpr; }, 2500);
   talkOpen = true;
   const box = el.querySelector('.rm-talk'); box.hidden = false;
@@ -328,15 +329,20 @@ function step(dt, t) {
   if (keys.KeyW || keys.ArrowUp) iz -= 1; if (keys.KeyS || keys.ArrowDown) iz += 1;
   const mag = Math.min(1, Math.hypot(ix, iz));
   const c = player;
-  if (mag > 0.08 && !talkOpen) {
-    const a = Math.atan2(ix, iz) + yaw; const sp = 2.6 * mag;
-    P.x += Math.sin(a) * sp * dt; P.z += Math.cos(a) * sp * dt; collide(P);
-    let d = a - c.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); c.root.rotation.y += d * Math.min(1, dt * 10);
-    c.pose = mag > 0.92 ? 'run' : 'walk'; if (seated) { seated = false; c.setProp(null); }
-    if (mag > 0.92) { P.x += Math.sin(a) * 1.4 * dt; P.z += Math.cos(a) * 1.4 * dt; collide(P); }
-  } else if (seated === true) c.pose = 'sit';
+  // хурдатгалтай хөдөлгөөн: гэнэт зогсохгүй, гэнэт хурдлахгүй
+  const moving = mag > 0.08 && !talkOpen;
+  let wx = 0, wz = 0;
+  if (moving) { const a = Math.atan2(ix, iz) + yaw, sp = mag > 0.92 ? 4.0 : 2.6 * mag; wx = Math.sin(a) * sp; wz = Math.cos(a) * sp; if (seated) { seated = false; c.setProp(null); } }
+  const acc = 1 - Math.exp(-dt * (moving ? 7 : 10));
+  vel.x += (wx - vel.x) * acc; vel.z += (wz - vel.z) * acc;
+  const spd = Math.hypot(vel.x, vel.z);
+  if (spd > 0.05) { P.x += vel.x * dt; P.z += vel.z * dt; collide(P); }
+  if (spd > 0.3) { const a = Math.atan2(vel.x, vel.z); let d = a - c.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); c.root.rotation.y += d * (1 - Math.exp(-dt * 9)); }
+  if (spd > 3.1) { c.pose = 'run'; c.gait = spd / 4.0; }
+  else if (spd > 0.35) { c.pose = 'walk'; c.gait = Math.max(0.55, Math.min(1.25, spd / 2.6)); }
+  else if (seated === true) c.pose = 'sit';
   else if (seated === 'read') c.pose = 'read';
-  else c.pose = 'idle';
+  else { c.pose = 'idle'; c.gait = 1; }
   c.root.position.copy(P);
   // камер
   // чөлөөт камер: чирж эргүүлэх (хэвтээ = тойрох, босоо = дээш/доош), чимхэж/дугуйгаар ойртуулах
@@ -354,7 +360,7 @@ function step(dt, t) {
   for (const n of npcs) {
     const nc = St.charOf(n.id); if (!nc) continue; const d = nc.root.position.distanceTo(P);
     if (d < 3) nc.lookTarget.position.set(P.x, 1.45 * (c.look.height || 1), P.z);
-    if (d < 3.2 && !n.greeted && n.base !== 'sit') { n.greeted = true; nc.root.rotation.y = Math.atan2(P.x - nc.root.position.x, P.z - nc.root.position.z); nc.pose = 'wave'; nc.setProp(null); setTimeout(() => { nc.pose = n.base; nc.setProp({ read: 'book', phone: 'phone' }[n.base] || null); }, 2200); }
+    if (d < 3.2 && !n.greeted && n.base !== 'sit') { n.greeted = true; nc.yawGoal = Math.atan2(P.x - nc.root.position.x, P.z - nc.root.position.z); nc.pose = 'wave'; nc.setProp(null); setTimeout(() => { nc.pose = n.base; nc.setProp({ read: 'book', phone: 'phone' }[n.base] || null); }, 2200); }
     if (d > 8) n.greeted = false;
     if (d > 4 && n.base === 'idle' && Math.random() < dt * 0.05) { nc.pose = 'lookaround'; setTimeout(() => { if (nc.pose === 'lookaround') nc.pose = n.base; }, 3000); }
   }
@@ -398,9 +404,9 @@ function bindUI() {
       if (near.kind === 'npc') { talk(near); return; }
       if (near.exit) { stop(); return; }
       if (near.board) { openBoard(); return; }
-      if (near.seat) { P.set(near.seat[0], 0, near.seat[1]); yaw = 0; player.root.rotation.y = Math.PI; player.root.position.copy(P); player.pose = 'sit'; seated = true; ctx.A.sfx('click'); return; }
+      if (near.seat) { vel.x = vel.z = 0; P.set(near.seat[0], 0, near.seat[1]); yaw = 0; player.root.rotation.y = Math.PI; player.root.position.copy(P); player.pose = 'sit'; seated = true; ctx.A.sfx('click'); return; }
       if (near.read) { player.root.rotation.y = Math.PI; player.pose = 'read'; player.setProp('book'); seated = 'read'; return; }
-      if (near.to) { P.set(near.to[0], 0, near.to[1]); yaw = near.to[2] + Math.PI; player.root.rotation.y = yaw + Math.PI; snapNext = true; ctx.A.sfx('click'); return; }
+      if (near.to) { vel.x = vel.z = 0; P.set(near.to[0], 0, near.to[1]); yaw = near.to[2] + Math.PI; player.root.rotation.y = yaw + Math.PI; snapNext = true; ctx.A.sfx('click'); return; }
     }
   };
 }
@@ -464,7 +470,7 @@ export async function start(c) {
   npcs = Object.keys(SCHED).map(id => ({ id, name: id === 'saruul' && ctx.save().reached < 3 ? '???' : (ctx.CAST[id] || {}).name || id, c: St.charOf(id) }));
   slot = Math.min(2, Math.floor((new Date().getHours() - 7) / 5)); if (slot < 0) slot = 0; slotT = 0;
   placeNpcs(); spawnItems();
-  P.set(0, 0, 24); yaw = 0; player.root.position.copy(P); player.root.rotation.y = Math.PI; player.snapPose = true;
+  P.set(0, 0, 24); vel.x = vel.z = 0; yaw = 0; player.root.position.copy(P); player.root.rotation.y = Math.PI; player.snapPose = true;
   St.setCam(new THREE.Vector3(0, 2.4, 28.6), new THREE.Vector3(0, 1.15, 24), 7); St.snapCam();
   bindUI();
   if (unhook) unhook(); unhook = St.onUpdate(step); snapNext = true;

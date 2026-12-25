@@ -80,7 +80,7 @@ export function start(kind, ids) {
   cur = { kind, a, b, ids, shot: 0, t: 0 };
   const ha = a.look.height || 1, hb = b.look.height || 1;
   a.ik = null; b.ik = null; a.ikW = b.ikW = 0;
-  const face = (c, x, z, ry) => { c.root.position.set(x, 0, z); c.root.rotation.set(0, ry, 0); };
+  const face = (c, x, z, ry) => c.moveTo(x, z, ry, !c.root.parent || St.getMode() !== 'vn' && St.getMode() !== 'drama');
   if (kind === 'stare' || kind === 'cheektouch' || kind === 'headpat') {
     const gap = kind === 'stare' ? 0.3 : 0.22;
     face(a, -gap, 0, Math.PI / 2); face(b, gap, 0, -Math.PI / 2);
@@ -110,7 +110,6 @@ export function start(kind, ids) {
     face(a, -0.32, 0, 0.35); face(b, 0.32, 0, -0.35);
     a.pose = 'idle'; b.pose = 'idle';
   }
-  a.snapPose = b.snapPose = true;
   a.expr = 'shy'; b.expr = kind === 'kabedon' ? 'neutral' : 'relaxed';
   // бие биенийхээ нүд рүү харна
   cur.lookUpd = () => { head(b, a.lookTarget.position); head(a, b.lookTarget.position); };
@@ -123,6 +122,8 @@ export function start(kind, ids) {
 function tick(dt) {
   if (!cur) return;
   cur.t += dt; cur.lookUpd && cur.lookUpd(); cur.upd && cur.upd();
+  // хоёулаа байраа эзэлмэгц кадраа шинэчилнэ
+  if (!cur.placed && !cur.a.goal && !cur.b.goal && cur.t > 0.15) { cur.placed = true; if (cur.t > 0.3) aimFn(cur.spk); }
   const K = KINDS[cur.kind];
   beatT -= dt; if (beatT <= 0) { beatT = K.beat; A && A.sfx('beat'); const v = $('#drama .dr-vig'); if (v) { v.classList.remove('pulse'); void v.offsetWidth; v.classList.add('pulse'); } }
   // аажуу дугуйлах камер (кино шиг)
@@ -134,6 +135,7 @@ function shotOn(center, dir, halfW, halfH, up = 0) { const d = fit(halfW, halfH)
 // ярьж буй хүнээс хамаарч кадр солино
 function aimFn(speaker) {
   if (!cur) return;
+  cur.spk = speaker;
   const { a, b, kind } = cur;
   const ha = head(a), hb = head(b), mid = ha.clone().lerp(hb, 0.5);
   const pa = a.root.position, pb = b.root.position;

@@ -85,7 +85,7 @@ export function snapshot(maxW = 1080) {
 }
 export function photoMode(on) { mode = on ? 'roam' : 'vn'; camSpeed = 6; }
 export function shownIds() { return [...shown]; }
-export function roamMode(on) { mode = on ? 'roam' : 'vn'; camSpeed = 7; }
+export function roamMode(on) { mode = on ? 'roam' : 'vn'; camSpeed = 7; for (const [, e] of chars) { if (e.c) { e.c.goal = null; e.c.yawGoal = null; } } }
 export function camAspect() { return camera.aspect; }
 export function getCamera() { return camera; }
 
@@ -142,7 +142,7 @@ async function dress(id) {
 }
 // шинэ материалуудын шейдерийг зэрэгцээгээр урьдчилан хөрвүүлнэ (эхний кадр гацахгүй)
 async function warm() { try { if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, camera), new Promise(r => setTimeout(r, 4000))]); } catch (e) {} }
-export async function show(ids, poses) {
+export async function show(ids, poses, entering = false) {
   ids = ids.filter(Boolean);
   await Promise.all(ids.map(ensure));
   await Promise.all(ids.map(dress));
@@ -152,9 +152,13 @@ export async function show(ids, poses) {
   const sp = n <= 1 ? [0] : n === 2 ? [-0.42, 0.42] : n === 3 ? [-0.8, 0, 0.8] : [-1.15, -0.38, 0.38, 1.15];
   ids.forEach((id, i) => {
     const c = chars.get(id).c;
-    if (!c.root.parent) { scene.add(c.root); c.snapPose = true; }
-    c.root.position.set(sp[i], 0, (n > 2 && i % 2 === 1) ? -0.25 : 0);
-    c.root.rotation.set(0, -sp[i] * 0.35, 0);
+    const x = sp[i], z = (n > 2 && i % 2 === 1) ? -0.25 : 0, ry = -sp[i] * 0.35;
+    if (!c.root.parent) {
+      scene.add(c.root); c.snapPose = true;
+      // шинээр орж ирж буй дүр хажуугаас алхаж орно (гол дүрээс бусад)
+      if (id !== 'me' && mode === 'vn' && shown.length > 1 && !entering) { const side = x === 0 ? 1 : Math.sign(x); c.moveTo(x + side * 0.75, z, ry, true); c.moveTo(x, z, ry); }
+      else c.moveTo(x, z, ry, true);
+    } else c.moveTo(x, z, ry);
     c.pose = (poses && poses[id]) || (cast[id] && cast[id].pose) || 'idle';
     c.expr = c.defExpr; c.talk = 0; c.setProp(null);
   });
@@ -216,10 +220,11 @@ export function setCam(pos, look, speed = 3) { wantPos.copy(pos); wantLook.copy(
 export async function concertMode(main, others = [], stage = false) {
   await show([main, ...others]);
   mode = 'concert';
-  const c = charOf(main); const z0 = stage ? -1.2 : 0; c.root.position.set(0, stage ? 0.4 : 0, z0); c.root.rotation.y = 0; c.pose = 'guitar'; c.setProp('guitar'); c.expr = 'relaxed';
+  const c = charOf(main); c.goal = null; c.yawGoal = null; const z0 = stage ? -1.2 : 0; c.root.position.set(0, stage ? 0.4 : 0, z0); c.root.rotation.y = 0; c.pose = 'guitar'; c.setProp('guitar'); c.expr = 'relaxed';
   const pp = portrait();
   others.forEach((id, i) => {
     const o = charOf(id);
+    o.goal = null; o.yawGoal = null;
     if (pp) { o.root.position.set(i ? 0.5 : -0.5, stage ? 0.4 : 0, z0 + 0.45); o.root.rotation.y = i ? -0.5 : 0.5; }
     else { o.root.position.set(i ? 1.6 : -1.6, 0, 0.6); o.root.rotation.y = i ? -2.4 : 2.4; }
     o.lookTarget.position.set(0, 1.8, -1.2);
@@ -231,7 +236,7 @@ export async function concertMode(main, others = [], stage = false) {
 export function creatorMode(id, face) {
   mode = 'creator';
   const c = charOf(id); if (!c) return;
-  c.root.position.set(0, 0, 0); c.root.rotation.y = 0;
+  c.goal = null; c.yawGoal = null; c.root.position.set(0, 0, 0); c.root.rotation.y = 0;
   c.lookTarget.position.copy(camera.position);
   c.headWorld(tmp);
   if (face === 'wide') { const h = tmp.y; if (portrait()) { wantLook.set(0, h * 0.2, 0); wantPos.set(0, h * 0.95, h * 4.3); } else { wantLook.set(0.9, h * 0.52, 0); wantPos.set(0.9, h * 0.72, h * 3.4); } }

@@ -207,6 +207,7 @@ export const POSES = {
   phone: { rightUpperArm: [0.4, 0, -1.2], rightLowerArm: [-0.55, 1.9, 0], leftUpperArm: [0.4, 0, 1.2], leftLowerArm: [-0.55, -1.9, 0], spine: [-0.05, 0, 0], neck: [-0.25, 0, 0], head: [-0.4, 0, 0], curlL: [0.4, 0.5, 0.55, 0.6, 0.65], curlR: [0.5, 0.2, 0.5, 0.6, 0.65] },
 };
 const FINGERS = ['Thumb', 'Index', 'Middle', 'Ring', 'Little'];
+const FINGER_BONES = ['left', 'right'].flatMap(sd => FINGERS.flatMap(f => (f === 'Thumb' ? ['Metacarpal', 'Proximal', 'Distal'] : ['Proximal', 'Intermediate', 'Distal']).map(g => sd + f + g)));
 const BONES = ['neck', 'leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm', 'leftHand', 'rightHand', 'spine', 'chest', 'head', 'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg'];
 const EXPR = ['happy', 'angry', 'sad', 'surprised', 'relaxed'];
 const EXMAP = { neutral: {}, happy: { happy: 1 }, sad: { sad: 1 }, angry: { angry: 1 }, surprised: { surprised: 1 }, relaxed: { relaxed: 1 }, shy: { relaxed: 0.55, happy: 0.15 }, smirk: { relaxed: 0.45, happy: 0.25 } };
@@ -554,6 +555,12 @@ export class Char {
       g.userData.kind = kind; this.root.add(g); this.prop = g;
     }
   }
+  // байр руу алхаж очих (snap=true бол шууд)
+  moveTo(x, z, ry, snap) {
+    const R = this.root.position;
+    if (snap || Math.hypot(x - R.x, z - R.z) < 0.02) { this.goal = null; R.set(x, 0, z); this.root.rotation.set(0, ry, 0); this.yawGoal = null; return; }
+    this.goal = { x, z, ry };
+  }
   // Гарын IK: гарын алгыг заасан цэг (ханан дээр, хацар, гар) рүү хүргэнэ
   applyIK(dt) {
     const hum = this.vrm.humanoid, I = this._ik || (this._ik = { v: Array.from({ length: 8 }, () => new THREE.Vector3()), q: new THREE.Quaternion(), q2: new THREE.Quaternion() });
@@ -607,10 +614,41 @@ export class Char {
   }
   update(dt, camera) {
     this.t += dt; const t = this.t;
+    // алхааны үе шат хурдаас хамаарна (хөл гулсахгүй)
+    const gr = this.gait ?? 1; this.ph = (this.ph || 0) + dt * gr; const ph = this.ph;
+    if (this.yawGoal != null) { let d = this.yawGoal - this.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); this.root.rotation.y += d * (1 - Math.exp(-dt * 7)); if (Math.abs(d) < 0.01) this.yawGoal = null; }
+    // зорьсон байр руу алхаж очно (харилцан ярианы горимд)
+    let walking = false;
+    if (this.goal) {
+      const G = this.goal, R = this.root.position, dx = G.x - R.x, dz = G.z - R.z, d = Math.hypot(dx, dz);
+      if (d < 0.02) { R.set(G.x, 0, G.z); this.yawGoal = G.ry; this.goal = null; }
+      else {
+        const v = Math.min(1.15, 0.35 + d * 3), st = Math.min(d, v * dt);
+        R.x += dx / d * st; R.z += dz / d * st; walking = d > 0.04;
+        this.gait = Math.max(0.55, Math.min(1, v / 1.15));
+        this.yawGoal = d > 0.12 ? Math.atan2(dx, dz) : G.ry;
+      }
+    }
+    const pose = walking ? 'walk' : this.pose;
+    if (!walking && this.goal === null && this.gait !== 1 && pose !== 'walk' && pose !== 'run') this.gait = 1;
     if (!this.vrm) return;
-    const P = POSES[this.pose] || POSES.idle;
+    const P = POSES[pose] || POSES.idle;
     const hum = this.vrm.humanoid;
     this.recoil = Math.max(0, this.recoil - dt * 3);
+    // Байрлал солигдоход одоогийн байдлаас шинэ рүү зөөлөн (ease-in-out) шилжинэ
+    if (pose !== this._curPose) {
+      const from = this._curPose; this._curPose = pose;
+      this._from = new Map(); for (const n of [...BONES, ...FINGER_BONES]) { const b = hum.getNormalizedBoneNode(n); if (b) this._from.set(n, b.quaternion.clone()); }
+      this._fromPy = this.vrm.scene.position.y;
+      const pair = [from, pose];
+      this._dur = pair.includes('punch') ? 0.14 : pair.includes('sit') ? 0.75 : (pair.includes('walk') || pair.includes('run')) ? 0.3 : pair.includes('jump') ? 0.25 : 0.5;
+      this._w = from == null ? 1 : 0;
+    }
+    if (this.snapPose) this._w = 1;
+    this._w = Math.min(1, (this._w ?? 1) + dt / (this._dur || 0.5));
+    const W = this._w, E = W < 0.5 ? 4 * W * W * W : 1 - Math.pow(-2 * W + 2, 3) / 2;
+    const blendQ = (n, q) => { const f = W < 1 && this._from && this._from.get(n); return f ? f.clone().slerp(q, E) : q; };
+    const settle = this.snapPose ? 1 : 1 - Math.exp(-dt * 22);
     for (const n of BONES) {
       const b = hum.getNormalizedBoneNode(n); if (!b) continue;
       let [x, y, z] = P[n] || [0, 0, 0];
@@ -622,21 +660,21 @@ export class Char {
       if (n === 'chest') x += Math.sin(t * 1.6) * 0.025;
       if (n === 'spine') { z += Math.sin(t * 0.8) * 0.02; x -= this.recoil * 0.5; }
       if (n === 'head') { y += Math.sin(t * 0.5) * 0.04; x -= this.recoil * 0.4; }
-      if (this.pose === 'wave' && n === 'rightLowerArm') z += Math.sin(t * 7) * 0.35;
-      if (this.pose === 'fight' && n === 'spine') y += Math.sin(t * 3) * 0.04;
-      if (this.pose === 'guitar' && n === 'rightLowerArm') y += Math.sin(t * 9) * 0.12;
-      if (this.pose === 'nod' && n === 'head') x -= Math.max(0, Math.sin(t * 7)) * 0.3;
-      if (this.pose === 'shake' && n === 'head') y += Math.sin(t * 8) * 0.4;
-      if (this.pose === 'lookaround' && n === 'head') { y += Math.sin(t * 1.4) * 0.75; x += 0.05; }
-      if (this.pose === 'lookaround' && n === 'spine') y += Math.sin(t * 1.4) * 0.15;
-      if (this.pose === 'work' && (n === 'rightUpperArm' || n === 'leftUpperArm')) y += Math.sin(t * 4) * 0.22;
-      if (this.pose === 'write' && n === 'rightLowerArm') y += Math.sin(t * 9) * 0.08;
-      if (this.pose === 'clap' && n === 'leftUpperArm') y -= Math.max(0, Math.sin(t * 11)) * 0.25;
-      if (this.pose === 'clap' && n === 'rightUpperArm') y += Math.max(0, Math.sin(t * 11)) * 0.25;
-      if (this.pose === 'read' && n === 'head') y += Math.sin(t * 0.7) * 0.08;
-      if (this.pose === 'walk') {
+      if (pose === 'wave' && n === 'rightLowerArm') z += Math.sin(t * 7) * 0.35;
+      if (pose === 'fight' && n === 'spine') y += Math.sin(t * 3) * 0.04;
+      if (pose === 'guitar' && n === 'rightLowerArm') y += Math.sin(t * 9) * 0.12;
+      if (pose === 'nod' && n === 'head') x -= Math.max(0, Math.sin(t * 7)) * 0.3;
+      if (pose === 'shake' && n === 'head') y += Math.sin(t * 8) * 0.4;
+      if (pose === 'lookaround' && n === 'head') { y += Math.sin(t * 1.4) * 0.75; x += 0.05; }
+      if (pose === 'lookaround' && n === 'spine') y += Math.sin(t * 1.4) * 0.15;
+      if (pose === 'work' && (n === 'rightUpperArm' || n === 'leftUpperArm')) y += Math.sin(t * 4) * 0.22;
+      if (pose === 'write' && n === 'rightLowerArm') y += Math.sin(t * 9) * 0.08;
+      if (pose === 'clap' && n === 'leftUpperArm') y -= Math.max(0, Math.sin(t * 11)) * 0.25;
+      if (pose === 'clap' && n === 'rightUpperArm') y += Math.max(0, Math.sin(t * 11)) * 0.25;
+      if (pose === 'read' && n === 'head') y += Math.sin(t * 0.7) * 0.08;
+      if (pose === 'walk') {
         // байгалийн алхаа: гар хөлтэйгээ эсрэг савна, их бие бага зэрэг мушгина
-        const s = Math.sin(t * 6.2), c2 = Math.cos(t * 12.4);
+        const s = Math.sin(ph * 6.2), c2 = Math.cos(ph * 12.4);
         if (n === 'leftUpperLeg') x = -s * 0.42; if (n === 'rightUpperLeg') x = s * 0.42;
         if (n === 'leftLowerLeg') x = -(0.1 + Math.max(0, s) * 0.7); if (n === 'rightLowerLeg') x = -(0.1 + Math.max(0, -s) * 0.7);
         if (n === 'leftUpperArm') x += s * 0.38; if (n === 'rightUpperArm') x -= s * 0.38;
@@ -644,14 +682,14 @@ export class Char {
         if (n === 'spine') { y += s * 0.07; x -= 0.03; } if (n === 'chest') y -= s * 0.05;
         if (n === 'head') { y -= s * 0.03; x += c2 * 0.015; }
       }
-      if (this.pose === 'run') {
-        const s = Math.sin(t * 11);
+      if (pose === 'run') {
+        const s = Math.sin(ph * 11);
         if (n === 'leftUpperLeg') x = -s * 0.8; if (n === 'rightUpperLeg') x = s * 0.8;
         if (n === 'leftLowerLeg') x = -(0.35 + Math.max(0, s) * 1.1); if (n === 'rightLowerLeg') x = -(0.35 + Math.max(0, -s) * 1.1);
         if (n === 'leftUpperArm') x += s * 0.75; if (n === 'rightUpperArm') x -= s * 0.75;
         if (n === 'spine') y += s * 0.1;
       }
-      if (this.pose === 'idle' || this.pose === 'cross') {
+      if (pose === 'idle' || pose === 'cross') {
         // зогсоход амьсгалж, жингээ шилжүүлнэ
         const b2 = Math.sin(t * 1.6), w2 = Math.sin(t * 0.45);
         if (n === 'spine') { x += b2 * 0.012; z += w2 * 0.02; } if (n === 'chest') x += b2 * 0.015;
@@ -659,7 +697,7 @@ export class Char {
         if (n === 'leftUpperArm' || n === 'rightUpperArm') z += (n[0] === 'l' ? -1 : 1) * b2 * 0.015;
       }
       te.set(x, y, z); tq.setFromEuler(te);
-      b.quaternion.slerp(tq, this.snapPose ? 1 : Math.min(1, dt * (this.pose === 'punch' ? 18 : 7)));
+      b.quaternion.slerp(blendQ(n, tq), settle);
     }
     // хурууны нугалаа (V тэмдэг гэх мэт)
     for (const [side, key, sg] of [['left', 'curlL', 1], ['right', 'curlR', -1]]) {
@@ -668,17 +706,18 @@ export class Char {
         for (const seg of f === 'Thumb' ? ['Metacarpal', 'Proximal', 'Distal'] : ['Proximal', 'Intermediate', 'Distal']) {
           const b = hum.getNormalizedBoneNode(side + f + seg); if (!b) continue;
           if (f === 'Thumb') te.set(0, -sg * cv[0] * 0.6, 0); else te.set(0, 0, sg * cv[fi] * 1.35);
-          tq.setFromEuler(te); b.quaternion.slerp(tq, this.snapPose ? 1 : Math.min(1, dt * 8));
+          tq.setFromEuler(te); b.quaternion.slerp(blendQ(side + f + seg, tq), settle);
         }
       });
     }
     let py = this.legLift || 0;
-    if (this.pose === 'run') py = Math.abs(Math.sin(t * 11)) * 0.05;
-    else if (this.pose === 'walk') py = Math.abs(Math.sin(t * 6)) * 0.022;
-    else if (this.pose === 'jump') py += Math.abs(Math.sin(t * 3.2)) * 0.22;
-    else if (this.pose === 'sit') py = -((this.hipBase || 0.8) - 0.56) * (this.look.height || 1) + (this.legLift || 0) * 0.5; // ташаа суудлын дээр (суудал 0.465 + бөгсний зузаан)
-    this.vrm.scene.position.y += (py - this.vrm.scene.position.y) * (this.snapPose ? 1 : Math.min(1, dt * 8));
-    if (this.pose === 'sit') {
+    if (pose === 'run') py = Math.abs(Math.sin(ph * 11)) * 0.05;
+    else if (pose === 'walk') py = Math.abs(Math.sin(ph * 6.2)) * 0.022;
+    else if (pose === 'jump') py += Math.abs(Math.sin(t * 3.2)) * 0.22;
+    else if (pose === 'sit') py = -((this.hipBase || 0.8) - 0.56) * (this.look.height || 1) + (this.legLift || 0) * 0.5; // ташаа суудлын дээр (суудал 0.465 + бөгсний зузаан)
+    if (W < 1 && this._fromPy != null) py = this._fromPy + (py - this._fromPy) * E;
+    this.vrm.scene.position.y += (py - this.vrm.scene.position.y) * settle;
+    if (pose === 'sit') {
       if (!this.seat) { this.seat = new THREE.Group(); const m = toon('#8a6a4a'); const top = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.42), m); top.position.y = 0.44; this.seat.add(top); for (const [a, b] of [[-0.19, -0.17], [0.19, -0.17], [-0.19, 0.17], [0.19, 0.17]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.44, 0.035), m); l.position.set(a, 0.22, b); this.seat.add(l); } { const bk = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.04), m); bk.position.set(0, 0.72, -0.2); this.seat.add(bk); for (const x of [-0.19, 0.19]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.5, 0.035), m); p.position.set(x, 0.72, -0.2); this.seat.add(p); } } this.seat.position.z = 0.06; this.root.add(this.seat); }
       this.seat.visible = true; this.seat.scale.setScalar(this.look.height || 1);
     } else if (this.seat) this.seat.visible = false;
@@ -703,7 +742,7 @@ export class Char {
     if (this.vrm.lookAt) this.vrm.lookAt.target = this.lookTarget;
     this.vrm.update(dt);
     this.placeProp();
-    if (this.acc.skirt) { const sitk = this.pose === 'sit' ? 1 : 0; const sk = this.acc.skirt; sk.userData.s = (sk.userData.s || 0) + (sitk - (sk.userData.s || 0)) * Math.min(1, dt * 8); const q = sk.userData.s; this.skirtMesh.scale.set(1 + q * 0.05, 1 - q * 0.5, 1 + q * 0.65); }
+    if (this.acc.skirt) { const sitk = pose === 'sit' ? 1 : 0; const sk = this.acc.skirt; sk.userData.s = (sk.userData.s || 0) + (sitk - (sk.userData.s || 0)) * Math.min(1, dt * 8); const q = sk.userData.s; this.skirtMesh.scale.set(1 + q * 0.05, 1 - q * 0.5, 1 + q * 0.65); }
     if (this.faceBind && this.faceBind.length) {
       let e = 0; for (const v of Object.values(this.ew)) e += v || 0;
       const k = Math.max(0, 1 - e * 1.2);

@@ -161,7 +161,7 @@ async function camera() {
     if (!St.shownIds().includes('me')) { St.setLoc('bedroom', 'day'); await C.ensureModels(St.modelsFor(['me'])); await St.show(['me']); }
   }
   St.photoMode(true);
-  const me = St.charOf('me'); const prev = { pose: me.pose, expr: me.expr, rot: me.root.rotation.y };
+  const me = St.charOf('me'); me.goal = null; me.yawGoal = null; const prev = { pose: me.pose, expr: me.expr, rot: me.root.rotation.y };
   const others = St.shownIds().filter(i => i !== 'me').map(St.charOf).filter(Boolean);
   const tmp = new THREE.Vector3(), fwd = new THREE.Vector3();
   const aimCam = () => {
