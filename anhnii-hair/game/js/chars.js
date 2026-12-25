@@ -428,6 +428,13 @@ export class Char {
     const uc = raw('upperChest') || raw('chest');
     if (uc) uc.scale.set(s, 1, sz);
     for (const n of ['neck', 'leftShoulder', 'rightShoulder']) { const b = raw(n); if (b && b.parent === uc) b.scale.set(1 / s, 1, 1 / sz); }
+    // урт хөл (өмд ч мөн уртасна); тавхай хэвийн хэмжээтэй үлдэнэ
+    const k = L.leg || 1, w = L.slim || 1;
+    for (const side of ['left', 'right']) {
+      const ul = raw(side + 'UpperLeg'), ft = raw(side + 'Foot');
+      if (ul) ul.scale.set(w, k, w); if (ft) ft.scale.set(1 / w, 1 / k, 1 / w);
+    }
+    this.legLift = ((this.hipBase || 0.8) * 0.9) * (k - 1) * L.height;
   }
   setProp(kind) {
     if (this.prop) { this.prop.removeFromParent(); this.prop = null; }
@@ -474,10 +481,10 @@ export class Char {
       te.set(x, y, z); tq.setFromEuler(te);
       b.quaternion.slerp(tq, this.snapPose ? 1 : Math.min(1, dt * (this.pose === 'punch' ? 18 : 7)));
     }
-    let py = 0;
+    let py = this.legLift || 0;
     if (this.pose === 'run') py = Math.abs(Math.sin(t * 11)) * 0.05;
     else if (this.pose === 'walk') py = Math.abs(Math.sin(t * 6)) * 0.022;
-    else if (this.pose === 'sit') py = -((this.hipBase || 0.8) - 0.56) * (this.look.height || 1); // ташаа суудлын дээр (суудал 0.465 + бөгсний зузаан)
+    else if (this.pose === 'sit') py = -((this.hipBase || 0.8) - 0.56) * (this.look.height || 1) + (this.legLift || 0) * 0.5; // ташаа суудлын дээр (суудал 0.465 + бөгсний зузаан)
     this.vrm.scene.position.y += (py - this.vrm.scene.position.y) * (this.snapPose ? 1 : Math.min(1, dt * 8));
     if (this.pose === 'sit') {
       if (!this.seat) { this.seat = new THREE.Group(); const m = toon('#8a6a4a'); const top = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.42), m); top.position.y = 0.44; this.seat.add(top); for (const [a, b] of [[-0.19, -0.17], [0.19, -0.17], [-0.19, 0.17], [0.19, 0.17]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.44, 0.035), m); l.position.set(a, 0.22, b); this.seat.add(l); } { const bk = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.04), m); bk.position.set(0, 0.72, -0.2); this.seat.add(bk); for (const x of [-0.19, 0.19]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.5, 0.035), m); p.position.set(x, 0.72, -0.2); this.seat.add(p); } } this.seat.position.z = 0.06; this.root.add(this.seat); }

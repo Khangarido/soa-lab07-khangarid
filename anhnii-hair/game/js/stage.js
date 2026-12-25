@@ -49,7 +49,7 @@ export function setLoc(id, time) {
   const key = id + '|' + time;
   if (key === locKey) return;
   if (loc) { scene.remove(loc.g); disposeGroup(loc.g); }
-  locKey = key;
+  locKey = key; curLoc = id;
   const INDOOR = ['class', 'hall', 'library', 'gym', 'cafeteria', 'music', 'council', 'bedroom', 'kitchen', 'cafe', 'boutique'];
   const tk = INDOOR.includes(id) ? 'indoor' : id === 'stage' ? 'dark' : time;
   loc = buildLocation(id, time);
@@ -91,9 +91,33 @@ export function modelsFor(ids) {
 export function needsDownload(ids) { return modelsFor(ids).filter(k => !hasModel(k)); }
 export function prefetch(keys, onProg) { return Promise.all(keys.map(k => fetchModel(k, onProg))); }
 
+// Нарантитэм сургуулийн дотор сурагчид бүгд 10 жилийн дүрэмт хувцастай
+const SCHOOL = ['gate', 'class', 'hall', 'roof', 'library', 'cafeteria', 'music', 'council', 'gym'];
+const STUDENTS = ['me', 'temuulen', 'bilguun', 'khangai', 'irmuun', 'saruul', 'enkhjin', 'nomin', 'nandin', 'amina'];
+let curLoc = '';
+export const isSchool = id => SCHOOL.includes(id);
+export function uniformLook(id, look, locId = curLoc) {
+  if (!look || !SCHOOL.includes(locId) || !STUDENTS.includes(id)) return look;
+  const girl = (look.body || 'm') !== 'm', L = Object.assign({}, look);
+  const gym = locId === 'gym';
+  L.col = Object.assign({}, look.col, gym
+    ? { tops: '#eef2f6', bottoms: '#1e2a4a', shoes: '#f4f4f0' }
+    : girl ? { tops: '#1e2a4a', bottoms: '#1e2a4a', shoes: '#141418' } : { tops: '#1e2a4a', bottoms: '#182034', shoes: '#141418' });
+  L.pat = gym ? {} : girl ? { bottoms: 'check' } : {};
+  L.col2 = gym ? {} : girl ? { bottoms: '#33426e' } : {};
+  L.scarf = false; L.hat = 'none';
+  if (!girl && !gym) { L.slim = 0.84; L.leg = Math.max(L.leg || 1, 1.03); }
+  return L;
+}
+async function dress(id) {
+  const e = chars.get(id); if (!e || !cast[id]) return;
+  const c = await e.p; const want = uniformLook(id, cast[id].look);
+  const k = JSON.stringify(want); if (c.dressedAs !== k) { c.dressedAs = k; await c.setLook(want); }
+}
 export async function show(ids, poses) {
   ids = ids.filter(Boolean);
   await Promise.all(ids.map(ensure));
+  await Promise.all(ids.map(dress));
   for (const [id, e] of chars) if (!ids.includes(id)) e.c.root.removeFromParent();
   shown = ids;
   const n = ids.length;
@@ -120,7 +144,7 @@ export function talking(on) { for (const id of shown) { const c = charOf(id); if
 export async function updateLook(id, look) {
   if (cast[id]) cast[id].look = look;
   const e = chars.get(id); if (!e) return;
-  const c = await e.p; await c.setLook(look);
+  const c = await e.p; const want = uniformLook(id, look); c.dressedAs = JSON.stringify(want); await c.setLook(want);
 }
 export function shake(k = 1) { shakeK = Math.max(shakeK, k); }
 export function onUpdate(fn) { hooks.push(fn); return () => { hooks = hooks.filter(h => h !== fn); }; }

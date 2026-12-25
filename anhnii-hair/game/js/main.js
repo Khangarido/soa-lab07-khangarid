@@ -4,7 +4,7 @@ import * as A from './audio.js';
 import { CAST, ROUTES, TRAITS, STAT_KEYS, STAT_NAME, SEASONS, FREE_CHAPTERS, BLURB } from './story.js';
 import { fetchModel, hasModel } from './chars.js';
 
-export const VERSION = '1.2.0';
+export const VERSION = '1.2.1';
 /* ---------- Бүх UI бичвэр нэг дор ---------- */
 const T = {
   menu: 'Цэс', cont: 'Үргэлжлүүлэх', chapters: 'Бүлгүүд', wardrobe: 'Шүүгээ', store: 'Чимэглэл', boutique: 'Хувцасны бутик', bqTry: 'Дарж өмсөж үзээрэй — чирж эргүүлнэ', bqBuy: 'Авах', bqWear: 'Өмсөх', bqOut: 'Гарах', bqWorn: 'Шинэ хувцсаа өмслөө', gems: 'Алмаз авах', missions: 'Өдрийн бэлэг',
@@ -754,7 +754,7 @@ function openCreator(mode, prompt) {
   return new Promise(async res => {
     const el = $('#creator'); el.hidden = false; $('#dlg').hidden = true; $('#chs').hidden = true; closePhone();
     const prevLoc = game && game.vis.loc;
-    if (mode !== 'outfit' || !prevLoc) St.setLoc('bedroom', 'day');
+    if (mode !== 'outfit' || !prevLoc || St.isSchool(prevLoc)) St.setLoc('bedroom', 'day');
     crTab = mode === 'first' ? 'name' : mode === 'outfit' ? 'cloth' : (crTab === 'name' ? 'body' : crTab);
     await ensureModels(St.modelsFor(['me']));
     showLoad(true); try { await St.show(['me']); } finally { showLoad(false); }
