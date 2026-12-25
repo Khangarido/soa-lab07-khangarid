@@ -1,0 +1,201 @@
+// Тайз: рендер, камер, дүрүүдийг байрлуулах, горимууд
+import * as THREE from 'three';
+import { Char, fetchModel, hasModel } from './chars.js';
+import { buildLocation, skyFor } from './locations.js';
+
+let renderer, scene, camera, clock, canvas;
+let loc = null, locKey = '', run = null;
+const chars = new Map();   // id -> { c: Char, p: Promise }
+let shown = [];            // харагдаж буй дүрүүд
+let speaker = null, mode = 'vn';
+const camPos = new THREE.Vector3(0, 1.4, 5), camLook = new THREE.Vector3(0, 1.1, 0);
+const wantPos = new THREE.Vector3(), wantLook = new THREE.Vector3();
+let shakeK = 0, camSpeed = 3, hooks = [];
+const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
+const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+const fill = new THREE.DirectionalLight(0xffffff, 0.35);
+const camTarget = new THREE.Object3D();
+const tmp = new THREE.Vector3();
+export let cast = {};
+export const S = { quality: 1 };
+
+export function init(cv) {
+  canvas = cv;
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(30, 1, 0.05, 200);
+  sun.position.set(2, 4, 3); fill.position.set(-3, 2, 2);
+  scene.add(hemi, sun, fill, camTarget);
+  clock = { last: performance.now(), elapsedTime: 0, getDelta() { const n = performance.now(), d = (n - this.last) / 1000; this.last = n; this.elapsedTime += d; return d; } };
+  resize(); addEventListener('resize', resize);
+  renderer.setAnimationLoop(frame);
+}
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, w < 700 ? 1.5 : 2) * S.quality);
+  renderer.setSize(w, h, false);
+  camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix();
+}
+export function setQuality(q) { S.quality = q; resize(); }
+
+function disposeGroup(g) {
+  g.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+  });
+}
+export function setLoc(id, time) {
+  const key = id + '|' + time;
+  if (key === locKey) return;
+  if (loc) { scene.remove(loc.g); disposeGroup(loc.g); }
+  locKey = key;
+  const INDOOR = ['class', 'hall', 'library', 'gym', 'cafeteria', 'music', 'council', 'bedroom', 'kitchen', 'cafe'];
+  const tk = INDOOR.includes(id) ? 'indoor' : id === 'stage' ? 'dark' : time;
+  loc = buildLocation(id, time);
+  scene.add(loc.g);
+  const { tex, s } = skyFor(id === 'black' ? 'dark' : tk === 'indoor' ? time : tk);
+  if (scene.background && scene.background.dispose) scene.background.dispose();
+  scene.background = id === 'black' ? new THREE.Color(0x000000) : tex;
+  const sk = skyFor(tk).s;
+  hemi.color.setHex(sk.hemi[0]); hemi.groundColor.setHex(sk.hemi[1]); hemi.intensity = sk.hemi[2];
+  sun.color.setHex(sk.sun[0]); sun.intensity = sk.sun[1];
+  scene.fog = s.fog && tk !== 'indoor' && tk !== 'dark' ? new THREE.Fog(s.fog, 18, 70) : null;
+}
+
+/* ---------- дүрүүд ---------- */
+export function charOf(id) { const e = chars.get(id); return e && e.c; }
+export function ensure(id) {
+  let e = chars.get(id);
+  if (e) { e.used = performance.now(); return e.p; }
+  const look = cast[id] ? cast[id].look : {};
+  const c = new Char(id, look);
+  c.defExpr = (cast[id] && cast[id].expr) || 'neutral'; c.expr = c.defExpr;
+  e = { c, used: performance.now() };
+  e.p = c.build().then(() => c).catch(err => { chars.delete(id); throw err; });
+  chars.set(id, e);
+  evict();
+  return e.p;
+}
+function evict() {
+  const max = 7;
+  if (chars.size <= max) return;
+  const list = [...chars.entries()].filter(([id]) => !shown.includes(id) && id !== 'me').sort((a, b) => a[1].used - b[1].used);
+  while (chars.size > max && list.length) { const [id, e] = list.shift(); e.p.then(c => c.dispose()).catch(() => {}); chars.delete(id); }
+}
+export function modelsFor(ids) {
+  const s = new Set();
+  for (const id of ids) { const l = (cast[id] && cast[id].look) || {}; s.add(l.body || 'm'); if (l.hair && l.hair !== 'buzz') s.add(l.hair); }
+  return [...s];
+}
+export function needsDownload(ids) { return modelsFor(ids).filter(k => !hasModel(k)); }
+export function prefetch(keys, onProg) { return Promise.all(keys.map(k => fetchModel(k, onProg))); }
+
+export async function show(ids, poses) {
+  ids = ids.filter(Boolean);
+  await Promise.all(ids.map(ensure));
+  for (const [id, e] of chars) if (!ids.includes(id)) e.c.root.removeFromParent();
+  shown = ids;
+  const n = ids.length;
+  const sp = n <= 1 ? [0] : n === 2 ? [-0.42, 0.42] : n === 3 ? [-0.8, 0, 0.8] : [-1.15, -0.38, 0.38, 1.15];
+  ids.forEach((id, i) => {
+    const c = chars.get(id).c;
+    if (!c.root.parent) { scene.add(c.root); c.snapPose = true; }
+    c.root.position.set(sp[i], 0, (n > 2 && i % 2 === 1) ? -0.25 : 0);
+    c.root.rotation.set(0, -sp[i] * 0.35, 0);
+    c.pose = (poses && poses[id]) || (cast[id] && cast[id].pose) || 'idle';
+    c.expr = c.defExpr; c.talk = 0; c.setProp(null);
+  });
+  if (speaker && !ids.includes(speaker)) speaker = null;
+  mode = 'vn';
+  aim();
+}
+export function hideAll() { for (const [, e] of chars) e.c.root.removeFromParent(); shown = []; speaker = null; aim(); }
+export function setExpr(id, ex) { const c = charOf(id); if (c) c.expr = ex || c.defExpr; }
+export function setPose(id, p) { const c = charOf(id); if (c) c.pose = p || 'idle'; }
+export function setProp(id, p) { const c = charOf(id); if (c) c.setProp(p); }
+export function recoil(id, k = 1) { const c = charOf(id); if (c) c.recoil = k; }
+export function speak(id) { speaker = id && shown.includes(id) ? id : null; aim(); }
+export function talking(on) { for (const id of shown) { const c = charOf(id); if (c) c.talk = on && id === speaker ? 1 : 0; } }
+export async function updateLook(id, look) {
+  if (cast[id]) cast[id].look = look;
+  const e = chars.get(id); if (!e) return;
+  const c = await e.p; await c.setLook(look);
+}
+export function shake(k = 1) { shakeK = Math.max(shakeK, k); }
+export function onUpdate(fn) { hooks.push(fn); return () => { hooks = hooks.filter(h => h !== fn); }; }
+
+/* ---------- камер ---------- */
+const portrait = () => camera.aspect < 0.8;
+function aim() {
+  camSpeed = 3;
+  if (mode !== 'vn') return;
+  const a = camera.aspect, tf = Math.tan(THREE.MathUtils.degToRad(15));
+  if (speaker) {
+    const c = charOf(speaker); c.headWorld(tmp);
+    const d = portrait() ? 1.9 : 1.75;
+    const az = -c.root.position.x * 0.28;
+    wantLook.set(tmp.x, tmp.y - (portrait() ? 0.2 : 0.16), tmp.z);
+    wantPos.set(tmp.x + Math.sin(az) * d, tmp.y - 0.04, tmp.z + Math.cos(az) * d);
+    camSpeed = 4.5;
+  } else if (shown.length) {
+    const xs = shown.map(id => charOf(id).root.position.x);
+    const mn = Math.min(...xs), mx = Math.max(...xs), cx = (mn + mx) / 2, hw = (mx - mn) / 2 + 0.45;
+    let d = Math.max(hw / (tf * a), 3.2);
+    d = Math.min(d, portrait() ? 5.4 : 7);
+    wantLook.set(cx, portrait() ? 0.82 : 0.95, 0);
+    wantPos.set(cx, 1.3, d);
+  } else {
+    wantLook.set(0, 1.3, -2); wantPos.set(0, 1.5, 4.2);
+  }
+  for (const id of shown) {
+    const c = charOf(id);
+    if (speaker && id !== speaker) charOf(speaker).headWorld(c.lookTarget.position);
+    else c.lookTarget.position.copy(wantPos);
+  }
+}
+export function snapCam() { camPos.copy(wantPos); camLook.copy(wantLook); }
+export function setCam(pos, look, speed = 3) { wantPos.copy(pos); wantLook.copy(look); camSpeed = speed; }
+
+/* ---------- горимууд ---------- */
+export async function concertMode(main, others = [], stage = false) {
+  await show([main, ...others]);
+  mode = 'concert';
+  const c = charOf(main); const z0 = stage ? -1.2 : 0; c.root.position.set(0, stage ? 0.4 : 0, z0); c.root.rotation.y = 0; c.pose = 'guitar'; c.setProp('guitar'); c.expr = 'relaxed';
+  const pp = portrait();
+  others.forEach((id, i) => {
+    const o = charOf(id);
+    if (pp) { o.root.position.set(i ? 0.5 : -0.5, stage ? 0.4 : 0, z0 + 0.45); o.root.rotation.y = i ? -0.5 : 0.5; }
+    else { o.root.position.set(i ? 1.6 : -1.6, 0, 0.6); o.root.rotation.y = i ? -2.4 : 2.4; }
+    o.lookTarget.position.set(0, 1.8, -1.2);
+  });
+  c.lookTarget.position.set(0, 1.4, 3);
+  const p = portrait(), d = p ? 5.2 : 3.2, y0 = stage ? 0.4 : 0;
+  wantLook.set(p ? 0 : -0.5, (p ? 0.5 : 1.0) + y0, z0); wantPos.set(p ? 0.3 : -0.1, (p ? 1.0 : 1.25) + y0, z0 + d); camSpeed = 2;
+}
+export function creatorMode(id, face) {
+  mode = 'creator';
+  const c = charOf(id); if (!c) return;
+  c.root.position.set(0, 0, 0); c.root.rotation.y = 0;
+  c.lookTarget.position.copy(camera.position);
+  c.headWorld(tmp);
+  if (face) { wantLook.set(0, tmp.y - (portrait() ? 0.12 : 0.02), 0); wantPos.set(0.25, tmp.y, portrait() ? 1.25 : 1.0); }
+  else { const h = tmp.y; wantLook.set(portrait() ? 0 : -0.35, h * (portrait() ? 0.38 : 0.55), 0); wantPos.set(portrait() ? 0 : -0.35, h * 0.7, portrait() ? h * 3.1 : h * 2.6); }
+  camSpeed = 4;
+}
+export function getMode() { return mode; }
+export function spin(id, dy) { const c = charOf(id); if (c) c.root.rotation.y += dy; }
+
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  for (const h of hooks) h(dt, t);
+  if (loc) for (const u of loc.upd) u(dt, t);
+  if (mode === 'vn' && speaker) aim();
+  const k = 1 - Math.exp(-dt * camSpeed);
+  camPos.lerp(wantPos, k); camLook.lerp(wantLook, k);
+  camera.position.copy(camPos); camera.lookAt(camLook);
+  if (shakeK > 0) { camera.position.x += (Math.random() - 0.5) * shakeK * 0.08; camera.position.y += (Math.random() - 0.5) * shakeK * 0.08; shakeK = Math.max(0, shakeK - dt * 3); }
+  for (const id of shown) { const c = charOf(id); if (c) { if (mode === 'creator') c.lookTarget.position.copy(camera.position); c.update(dt, camera); } }
+  renderer.render(scene, camera);
+}
+export function info() { return { shown: [...shown], speaker, mode, loc: locKey, chars: [...chars.keys()], calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; }

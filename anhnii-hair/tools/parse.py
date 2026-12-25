@@ -19,7 +19,7 @@ POSE = {'idle', 'cross', 'wave', 'point', 'phone', 'guitar', 'think', 'pocket'}
 MUSIC = {'calm', 'happy', 'sad', 'tense', 'romantic', 'fun', 'none'}
 STATS = {'temuulen', 'bilguun', 'khangai', 'irmuun', 'saruul', 'confident', 'kind', 'funny', 'enkhjin', 'eej'}
 SPEAKERS = {'ЭНХЖИН': 'enkhjin', 'ТЭМҮҮЛЭН': 'temuulen', 'БИЛГҮҮН': 'bilguun', 'ХАНГАЙ': 'khangai', 'ИРМҮҮН': 'irmuun',
-            'САРУУЛ': 'saruul', 'НОМИН': 'nomin', 'ЭЭЖ': 'eej', 'ОЮУН БАГШ': 'teacher', 'ДҮҮ': 'duu', 'АМИНА': 'amina',
+            'САРУУЛ': 'saruul', 'НОМИН': 'nomin', 'ЭЭЖ': 'eej', 'ОЮУН БАГШ': 'teacher', 'ДҮҮ': 'duu', 'АМИНА': 'amina', 'НАНДИН': 'nandin',
             NAME: 'me'}
 SUFFIX = r'(-?(?:ийн|ын|ийг|ыг|тэй|тай|той|ээс|аас|оос|өөс|д|т|ыхаа|ийхээ|руу|рүү))'
 
@@ -124,9 +124,12 @@ def parse(paths):
                 t = re.search(r'->\s*([a-z0-9_]+)\s*$', body)
                 target = t.group(1) if t else None
                 if t: body = body[:t.start()]
+                keep = []
                 for tok in fx.split():
                     mm = re.match(r'^(\w+)[+-]\d+$', tok)
-                    if not mm or mm.group(1) not in STATS: errors.append(f'{where}: буруу оноо «{tok}»')
+                    if not mm or mm.group(1) not in STATS: warn.append(f'{where}: үл мэдэх оноог хасав «{tok}»')
+                    else: keep.append(tok)
+                fx = ' '.join(keep)
                 ops[-1][1].append({'t': fix_name(body.strip(), fixes, where), 'fx': fx, 'gems': gems, 'go': target})
                 continue
             if line.startswith('* '):

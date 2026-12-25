@@ -1,0 +1,849 @@
+// «Анхны хайр» — тоглоомын гол логик
+import * as St from './stage.js';
+import * as A from './audio.js';
+import { CAST, ROUTES, TRAITS, STAT_KEYS, STAT_NAME, SEASONS, FREE_CHAPTERS, BLURB } from './story.js';
+import { fetchModel, hasModel } from './chars.js';
+
+export const VERSION = '1.0.0';
+/* ---------- Бүх UI бичвэр нэг дор ---------- */
+const T = {
+  menu: 'Цэс', cont: 'Үргэлжлүүлэх', chapters: 'Бүлгүүд', wardrobe: 'Шүүгээ', store: 'Дэлгүүр', gems: 'Алмаз авах', missions: 'Өдрийн бэлэг',
+  hearts: 'Зүрхний хэмжүүр', ach: 'Амжилт', records: 'Рекорд', log: 'Өнгөрсөн яриа', settings: 'Тохиргоо', help: 'Хэрхэн тоглох',
+  feedback: 'Санал хүсэлт', back: 'Буцах', done: 'Бэлэн', start: 'Түүхийг эхлүүлэх', loading: 'Ачаалж байна...',
+  locked: 'Түгжээтэй', soon: 'Удахгүй', next: 'Дараагийн бүлэг', owned: 'Таных', notEnough: 'Алмаз хүрэлцэхгүй байна',
+  claim: 'Авах', claimed: 'Авсан', daily: 'Өдрийн бэлэг', friends: 'Найзууд', global: 'Бүгд',
+  recEmpty: 'Одоогоор рекорд алга.', recErr: 'Рекорд ачаалж чадсангүй.', retry: 'Дахин оролдох', yourLevel: 'Таны ахиц',
+  music: 'Хөгжим', sound: 'Дуу', speed: 'Бичвэрийн хурд', vib: 'Чичиргээ', auto: 'Автоматаар унших', gfx: 'Графикийн чанар',
+  on: 'Асаах', off: 'Унтраах', reset: 'Ахицыг устгах', resetQ: 'Бүх ахиц, алмаз, хувцас устна. Худалдаж авсан тасалбар хэвээр үлдэнэ. Итгэлтэй байна уу?', yes: 'Тийм', no: 'Үгүй',
+  version: 'Хувилбар', send: 'Илгээх', fbPh: 'Санал, алдаа, хүсэлтээ бичээрэй...', fbOk: 'Баярлалаа! Таны санал хадгалагдлаа.', fbEmpty: 'Эхлээд бичээрэй.',
+  chDone: 'бүлэг дууслаа', reward: 'Шагнал', toMenu: 'Цэс рүү',
+  replayQ: 'Энэ бүлгийг эхнээс нь тоглох уу? Одоогийн ахиц тухайн бүлгийн эхлэл рүү шилжинэ.', newGameQ: 'Түүхийг 1-р бүлгээс эхлүүлэх үү? Алмаз, хувцас, амжилт хэвээр үлдэнэ.',
+  again: 'Түүхийг эхнээс', faceCam: 'Нүүр', fullCam: 'Бүтэн', randomize: 'Санамсаргүй', saveFail: 'Хадгалж чадсангүй — дахин оролдоно',
+  bought: 'Худалдаж авлаа', speedOpts: ['Удаан', 'Дунд', 'Хурдан', 'Шууд'], gfxOpts: ['Хөнгөн', 'Энгийн'], level: 'бүлэг',
+  thought: 'бодол', missionsSub: 'Өдөр бүр шинэчлэгдэнэ', streakT: 'Өдөр бүр орж ирээд бэлгээ аваарай',
+  loadErr: 'Загвар ачаалж чадсангүй. Интернэтээ шалгаад дахин оролдоно уу.', name: 'Таны нэр', namePh: 'Нэрээ бичээрэй', nameErr: 'Нэрээ бичээрэй (2–12 үсэг).',
+  season: 'улирал', pass: 'Улирлын тасалбар', passOwned: 'Улирлын тасалбар таных', unlockGem: 'Зөвхөн энэ бүлгийг нээх', payNA: 'Төлбөр энэ орчинд боломжгүй байна.',
+  payFail: 'Төлбөр амжилтгүй боллоо.', payOk: 'Баярлалаа! Нээгдлээ.', soonT: 'Дараагийн бүлгийг бичиж байна', soonD: 'Шинэ бүлэг гармагц энд нээгдэнэ. Түр хүлээгээрэй!',
+  gemChoice: 'Онцгой сонголт', outfitT: 'Хувцасны мөч', outfitGo: 'Энэ хувцсаар явах', phone: 'Мессеж', hidden: '???', hint: 'Товшиж үргэлжлүүл',
+  free: 'Үнэгүй', unlocked: 'Нээгдсэн', nextLocked: 'Дараагийн бүлгийг нээх', chapterN: 'бүлэг'
+};
+const HELP = [
+  ['Түүх', 'Дэлгэцийг товшиж яриаг үргэлжлүүлнэ. Сонголт гарч ирэхэд нэгийг нь сонго — сонголт бүр хөвгүүдийн сэтгэл, найзуудын итгэл, цаашдын үйл явдлыг өөрчилнө.'],
+  ['Зүрхний хэмжүүр', 'Тэмүүлэн, Билгүүн, Хангай, Ирмүүн, Саруул — хүн бүрийн сэтгэл 0-ээс 100 хүртэл. Цэснээс «Зүрхний хэмжүүр»-ийг нээж хараарай. Өмнөх сонголтууд хожим дахин эргэж ирдэг.'],
+  ['💎 Алмаз', 'Алмазтай сонголт онцгой романтик үзэгдэл, нууц мэдээллийг нээнэ. Үндсэн түүх алмазгүйгээр ч үргэлжилнэ. Алмазыг өдрийн бэлэг, бүлэг дуусгах, даалгавраас үнэгүй цуглуулна.'],
+  ['Шүүгээ', 'Үс, нүд, арьс, хувцас, нэмэлт чимэглэлээ хүссэнээрээ өөрчил. Түүхийн «Хувцасны мөч»-д шинэ хувцас сонгох боломж гарна.'],
+  ['Бүлгүүд', 'Эхний 3 бүлэг үнэгүй. Цааш үргэлжлүүлэхийн тулд Улирлын тасалбар аваад бүх бүлгийг нээх, эсвэл алмазаар бүлэг тус бүрийг нээж болно. Өмнөх бүлгийг дахин тоглож өөр сонголт хийж болно.'],
+  ['Төлбөр', 'Төлбөрийг Юсионс түрийвчээр баталгаажуулна. Худалдан авалт таны бүртгэлд хадгалагдаж, өөр утаснаас ч нээгдэнэ.']
+];
+const ACH = [
+  ['named', 'Миний түүх', 'Дүрээ бүтээх', '🎀'], ['ch1', 'Шинэ хаалга', '1-р бүлгийг дуусгах', '🚪'], ['ch3', 'Нэргүй захидал', '3-р бүлгийг дуусгах', '✉'],
+  ['gem1', 'Онцгой мөч', 'Анхны алмазтай сонголт хийх', '💎'], ['heart50', 'Зүрх хурдсав', 'Нэг хөвгүүний сэтгэл 50 хүрэх', '💗'],
+  ['heart_all', 'Таван зүрх', 'Таван хөвгүүн бүгдийн сэтгэл 20-оос дээш', '💞'], ['style', 'Загварын од', 'Дэлгүүрээс 3 зүйл авах', '👗'],
+  ['outfit', 'Шинэ төрх', 'Хувцасны мөчид хувцсаа солих', '🪞'], ['streak', 'Үнэнч', '7 хоног дараалан орох', '📅'],
+  ['pass', 'Улирлын тасалбар', 'Улирлын тасалбар авах', '🎫'], ['s1', 'Намрын эхлэл', '1-р улирлын бэлэн бүх бүлгийг дуусгах', '🍂']
+];
+// 💎-ээр авах зүйлс
+const STORE = [
+  { id: 'bow_beret', n: 'Берет малгай', p: 30, i: '🎨' }, { id: 'bow_band', n: 'Үсний тууз', p: 20, i: '🎀' },
+  { id: 'clip', n: 'Үсний хавчаар', p: 15, i: '📎' }, { id: 'phones', n: 'Чихэвч', p: 40, i: '🎧' },
+  { id: 'scarf', n: 'Ороолт', p: 25, i: '🧣' }, { id: 'hat_beanie', n: 'Нэхмэл малгай', p: 25, i: '🧶' },
+  { id: 'col_pack', n: 'Онцгой өнгөнүүд', p: 50, i: '🌈' }, { id: 'out_autumn', n: 'Намрын пальто', p: 40, i: '🍁' },
+  { id: 'out_party', n: 'Баярын даашинз', p: 60, i: '✨' }, { id: 'out_winter', n: 'Өвлийн хувцас', p: 50, i: '❄' }
+];
+// Бодит мөнгөөр (₮) — Usions түрийвч
+const PACKS = [
+  { id: 'g60', gems: 60, price: 500, n: '60 алмаз', i: '💎' },
+  { id: 'g150', gems: 150, price: 1000, n: '150 алмаз', i: '💎💎', tag: 'Түгээмэл' },
+  { id: 'g400', gems: 400, price: 2500, n: '400 алмаз', i: '💎💎💎', tag: 'Хамгийн ашигтай' }
+];
+const PASS = { id: 'pass_s1', price: 2900, bonus: 100 };
+const CH_GEM = 60;
+const PAL = {
+  skin: ['#ffe8d8', '#f6d2b6', '#e8b896', '#c98e66', '#9a6444'],
+  hair: ['#1b1716', '#3b2a22', '#6b4630', '#a8763f', '#d8b070'], hairX: ['#f2a0c0', '#b8a0e8', '#7fb8ff', '#e8e8f0', '#c33b4a'],
+  eye: ['#2b1d16', '#5a3b22', '#3a6a4a', '#3b5d9c', '#7a5aa0', '#7d7f88'],
+  cloth: ['#f4f2ee', '#2a2d3e', '#4f6f8f', '#e8b0c0', '#9ac8a8', '#c8a0d8', '#e8c46a', '#3a3a44'], clothX: ['#ff7aa8', '#7fd0ff', '#ffd36b', '#b03a4a', '#5ac8a0'],
+  acc: ['#ff6aa0', '#ffffff', '#7fb8ff', '#ffd36b', '#b89cff', '#2a2d3e', '#c33b4a']
+};
+const OUTFITS = [
+  { id: 'uniform', n: 'Дүрэмт хувцас', col: { tops: '#f4f2ee', bottoms: '#2a2d3e', shoes: '#2a2018' } },
+  { id: 'casual', n: 'Энгийн', col: { tops: '#e8b0c0', bottoms: '#4f6f8f', shoes: '#f4f2ee' } },
+  { id: 'sport', n: 'Спорт', col: { tops: '#7fb8ff', bottoms: '#2a2d3e', shoes: '#f4f2ee' } },
+  { id: 'out_autumn', n: 'Намрын пальто', col: { tops: '#b8763f', bottoms: '#3a2a24', shoes: '#3a2418' }, own: 'out_autumn' },
+  { id: 'out_party', n: 'Баярын даашинз', col: { tops: '#ff7aa8', bottoms: '#ff7aa8', shoes: '#f4f2ee' }, own: 'out_party' },
+  { id: 'out_winter', n: 'Өвлийн хувцас', col: { tops: '#e8e8f0', bottoms: '#7fb8ff', shoes: '#e8e8f0' }, own: 'out_winter', scarf: true }
+];
+const MISSIONS = [['choices', 'Өнөөдөр 10 сонголт хий', 10, 5], ['chapter', 'Нэг бүлэг дуусга', 1, 10], ['style', 'Хувцас эсвэл төрхөө өөрчил', 1, 5]];
+const DAILY = [10, 10, 15, 15, 20, 25, 40];
+const DEF_LOOK = { body: 'fa', hair: 'fa', col: { hair: '#3b2a22', tops: '#f4f2ee', bottoms: '#2a2d3e', shoes: '#2a2018', eye: '#5a3b22' }, hat: 'none', hatCol: null, scarf: false, scarfCol: '#ff6aa0', glasses: false, height: 0.98, shoulder: 1, bow: 'ribbon', bowCol: '#ff6aa0', clip: false, phones: false };
+
+/* ---------- Usions ---------- */
+const U = () => window.Usion;
+const has = (path) => { let o = U(); for (const k of path.split('.')) { if (!o) return false; o = o[k]; } return typeof o === 'function'; };
+async function uCall(path, ...args) { if (!has(path)) return undefined; const parts = path.split('.'); let o = U(); for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]]; return o[parts.at(-1)](...args); }
+
+/* ---------- Хадгалалт ---------- */
+const LKEY = 'anhnii-hair-v1';
+const fresh = () => ({
+  v: 1, ts: 0, name: '', look: structuredClone(DEF_LOOK), created: false, gems: 40, owned: [], pass: false, unlockedCh: [], paid: [],
+  set: { music: 0.6, sfx: 0.8, speed: 1, vib: true, auto: false, gfx: 1 },
+  prog: null, snaps: {}, reached: 1, done: [], ach: {}, daily: { last: '', streak: 0 }, miss: { date: '', p: {}, got: {} },
+  stats: { gemChoices: 0, bought: 0 }, log: []
+});
+let save = fresh(), userKey = 'guest', saveTimer = null, saving = false;
+const cloud = () => has('cloud.set') ? U().cloud : has('storage.set') ? U().storage : null;
+function localKey() { return LKEY + ':' + userKey; }
+function readLocal() { try { return JSON.parse(localStorage.getItem(localKey()) || 'null'); } catch (e) { return null; } }
+function merge(s) {
+  const f = fresh();
+  return Object.assign(f, s, { set: Object.assign(f.set, s.set), stats: Object.assign(f.stats, s.stats), daily: Object.assign(f.daily, s.daily), miss: Object.assign(f.miss, s.miss), look: Object.assign(structuredClone(DEF_LOOK), s.look, { col: Object.assign({}, DEF_LOOK.col, s.look && s.look.col) }) });
+}
+async function loadSave() {
+  let loc = readLocal(), cl = null;
+  const c = cloud();
+  if (c) { try { cl = await c.get('save'); } catch (e) { cl = null; } }
+  const pick = cl && (!loc || (cl.ts || 0) >= (loc.ts || 0)) ? cl : loc;
+  save = pick ? merge(pick) : fresh();
+  // Худалдан авалтыг хоёр талаас нэгтгэнэ — хэзээ ч алдахгүй
+  for (const o of [loc, cl]) if (o) { if (o.pass) save.pass = true; save.unlockedCh = [...new Set([...save.unlockedCh, ...(o.unlockedCh || [])])]; save.paid = [...new Set([...save.paid, ...(o.paid || [])])]; }
+}
+function persist(now) {
+  save.ts = Date.now();
+  try { localStorage.setItem(localKey(), JSON.stringify(save)); } catch (e) {}
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(cloudSave, now ? 50 : 2500);
+}
+async function cloudSave() {
+  const c = cloud(); if (!c || saving) return;
+  saving = true;
+  try { await c.set('save', save); }
+  catch (e) { setTimeout(cloudSave, 8000); }
+  finally { saving = false; }
+}
+
+/* ---------- Туслах ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const R = s => String(s || '').replaceAll('{НЭР}', save.name || 'Би');
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const today = () => new Date().toISOString().slice(0, 10);
+function vibrate(ms) { if (save.set.vib && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} }
+function toast(text, cls = '') {
+  const t = document.createElement('div'); t.className = 'toast ' + cls; t.textContent = text;
+  $('#toasts').appendChild(t); setTimeout(() => t.classList.add('out'), 2200); setTimeout(() => t.remove(), 2700);
+}
+function addGems(n, why) {
+  save.gems += n; if (n > 0) { A.sfx('gem'); toast(`+${n} 💎 ${why || ''}`, 'coin'); }
+  persist(); updateHud();
+}
+function unlock(id) {
+  const a = ACH.find(x => x[0] === id); if (!a || save.ach[id]) return;
+  save.ach[id] = Date.now(); persist();
+  A.sfx('unlock'); toast(`${a[3]} ${a[1]}`, 'ach');
+  uCall('achievements.unlock', { id: 'ah_' + id, title: a[1], description: a[2], icon: a[3] })?.catch?.(() => {});
+}
+function mission(k, n = 1) {
+  if (save.miss.date !== today()) save.miss = { date: today(), p: {}, got: {} };
+  save.miss.p[k] = (save.miss.p[k] || 0) + n;
+}
+function updateHud() { const h = $('#hudGems'); if (h) h.textContent = save.gems; }
+
+/* ---------- Зохиол ---------- */
+let DATA = { chapters: [], scenes: {} };
+const chapterOf = n => DATA.chapters.find(c => c.ch === n);
+const maxCh = () => Math.max(0, ...DATA.chapters.map(c => c.ch));
+const isOpen = n => n <= FREE_CHAPTERS || save.pass || save.unlockedCh.includes(n);
+
+/* ---------- Тайз, дүрүүд ---------- */
+function setupCast() {
+  for (const [id, c] of Object.entries(CAST)) St.cast[id] = { name: c.name, look: id === 'me' ? structuredClone(save.look) : c.look, expr: c.expr, pose: c.pose };
+}
+async function syncPlayer() { St.cast.me.look = structuredClone(save.look); await St.updateLook('me', save.look); }
+const nameOf = id => id === 'me' ? save.name : (CAST[id] ? CAST[id].name : '');
+
+/* ---------- Ачаалал ---------- */
+let loadDepth = 0;
+function showLoad(on, text) {
+  loadDepth = Math.max(0, loadDepth + (on ? 1 : -1));
+  $('#loading').hidden = loadDepth <= 0;
+  if (text) $('#loadT').textContent = text;
+}
+async function ensureModels(keys) {
+  const missing = [...new Set(keys)].filter(k => !hasModel(k));
+  if (!missing.length) return;
+  showLoad(true, T.loading);
+  const prog = {};
+  try { await Promise.all(missing.map(k => fetchModel(k, (g, t) => { prog[k] = [g, t]; drawProg(prog); }))); }
+  finally { showLoad(false); }
+}
+function drawProg(prog) {
+  let g = 0, t = 0; for (const [a, b] of Object.values(prog)) { g += a; t += b || a * 1.2; }
+  $('#loadB').style.width = Math.min(100, (g / Math.max(1, t)) * 100).toFixed(0) + '%';
+  $('#loadT').textContent = `${T.loading} ${(g / 1048576).toFixed(1)} МБ`;
+}
+
+/* ---------- Түүхийн хөдөлгүүр ---------- */
+let game = null; // { ch, sc, at, st, fl, vis, titled }
+let busy = false, lineResolve = null, typing = null, skipType = false;
+const freshStats = () => Object.fromEntries(STAT_KEYS.map(k => [k, ['eej', 'enkhjin'].includes(k) ? 30 : 0]));
+function newGame(ch = 1) {
+  const snap = save.snaps[ch];
+  const st = snap ? structuredClone(snap.st) : freshStats();
+  const fl = snap ? structuredClone(snap.fl) : {};
+  game = { ch, sc: chapterOf(ch).first, at: 0, st, fl, vis: { loc: null, time: null, show: [], poses: {} }, titled: false };
+  if (!snap) save.snaps[ch] = { st: structuredClone(st), fl: structuredClone(fl) };
+  save.prog = game; persist();
+}
+function applyFx(fx) {
+  if (!fx) return;
+  for (const tok of fx.split(/\s+/).filter(Boolean)) {
+    const m = tok.match(/^(\w+)([+-]\d+)$/); if (!m) continue;
+    const k = m[1], d = +m[2];
+    game.st[k] = Math.max(0, Math.min(100, (game.st[k] || 0) + d));
+    if (ROUTES.includes(k)) { if (d > 0) { A.sfx('heart'); toast(`💗 ${STAT_NAME[k]} +${d}`, 'heart'); } else toast(`💔 ${STAT_NAME[k]} ${d}`, 'down'); }
+    else if (STAT_NAME[k] && d > 0) toast(`${STAT_NAME[k]} ▲`, 'up');
+  }
+  const hs = ROUTES.map(r => game.st[r] || 0);
+  if (Math.max(...hs) >= 50) unlock('heart50');
+  if (Math.min(...hs) >= 20) unlock('heart_all');
+}
+function cond(c) {
+  return String(c).split('&').every(p => {
+    p = p.trim().replace(/^тэмдэг\s+/, '');
+    if (p[0] === '!') return !game.fl[p.slice(1)];
+    const m = p.match(/^(\w+)\s*(>=|<=|>|<|=)\s*(\d+)$/);
+    if (m) { const v = game.st[m[1]] || 0, n = +m[3]; return m[2] === '>=' ? v >= n : m[2] === '<=' ? v <= n : m[2] === '>' ? v > n : m[2] === '<' ? v < n : v === n; }
+    return !!game.fl[p];
+  });
+}
+// Гол дүр (охин) тайзан дээр байнга харагдана — хувцас, төрх нь үргэлж ил
+const withMe = ids => { ids = ids.filter(Boolean).filter(i => i !== 'me'); return ids.length >= 3 ? ids : ['me', ...ids]; };
+async function applyVis() {
+  const v = game.vis;
+  if (v.loc) St.setLoc(v.loc, v.time);
+  const ids = withMe(v.show);
+  await ensureModels(St.modelsFor(ids));
+  showLoad(true);
+  try { await St.show(ids, v.poses); } finally { showLoad(false); }
+  for (const [id, p] of Object.entries(v.poses || {})) St.setPose(id, p);
+  St.snapCam();
+}
+let runId = 0;
+async function runStory() {
+  const my = ++runId; busy = true; const dead = () => my !== runId;
+  try {
+    closePhone();
+    await applyVis(); if (dead()) return;
+    if (!game.titled) { game.titled = true; const c = chapterOf(game.ch); await titleCard(`${c.season}-р ${T.season} · ${c.ch}-р ${T.chapterN}`, c.title); if (dead()) return; }
+    let sc = DATA.scenes[game.sc];
+    let i = game.at;
+    for (;;) {
+      if (!sc || i >= sc.length) { console.warn('story end', game.sc); break; }
+      const op = sc[i]; const k = op[0];
+      game.at = i;
+      if (k !== 'chat') closePhone();
+      if (k === 'go') { game.sc = op[1]; game.at = 0; sc = DATA.scenes[game.sc]; i = 0; continue; }
+      if (k === 'if') { if (cond(op[1])) { game.sc = op[2]; game.at = 0; sc = DATA.scenes[game.sc]; i = 0; continue; } i++; continue; }
+      if (k === 'loc') { game.vis.loc = op[1]; game.vis.time = op[2]; St.setLoc(op[1], op[2]); St.snapCam(); i++; continue; }
+      if (k === 'show') { game.vis.show = op.slice(1); game.vis.poses = {}; await applyVis(); if (dead()) return; i++; continue; }
+      if (k === 'music') { A.setMood(op[1]); i++; continue; }
+      if (k === 'flag') { game.fl[op[1]] = true; i++; continue; }
+      if (k === 'n' || k === 'th' || k === 'say') {
+        save.prog = game; persist();
+        const who = k === 'say' ? op[1] : k, text = k === 'say' ? op[2] : op[1];
+        if (k === 'say' && op[4]) { game.vis.poses[op[1]] = op[4]; St.setPose(op[1], op[4]); }
+        await say(who, R(text), k === 'say' ? op[3] : null); if (dead()) return;
+        logLine(who, R(text));
+        i++; continue;
+      }
+      if (k === 'chat') {
+        save.prog = game; persist();
+        await chatMsg(op[1], R(op[2])); if (dead()) return;
+        logLine('chat:' + op[1], R(op[2]));
+        i++; continue;
+      }
+      if (k === 'outfit') {
+        save.prog = game; persist();
+        $('#dlg').hidden = true; St.speak(null);
+        const before = JSON.stringify(save.look);
+        await openCreator('outfit', R(op[1])); if (dead()) return;
+        if (JSON.stringify(save.look) !== before) { unlock('outfit'); mission('style'); }
+        await applyVis(); if (dead()) return;
+        i++; continue;
+      }
+      if (k === 'ch') {
+        save.prog = game; persist();
+        const pick = await choose(op[1]); if (dead()) return;
+        mission('choices'); applyFx(pick.fx); logLine('me', '» ' + R(pick.t));
+        if (pick.go) { game.sc = pick.go; game.at = 0; sc = DATA.scenes[game.sc]; i = 0; } else i++;
+        continue;
+      }
+      if (k === 'endch') { await endChapter(game.ch); break; }
+      i++;
+    }
+  } catch (e) {
+    console.error(e); toast(T.loadErr, 'down');
+  } finally { if (my === runId) busy = false; }
+}
+function logLine(k, text) {
+  const nm = k === 'n' ? '' : k === 'th' ? save.name + ' (' + T.thought + ')' : k.startsWith('chat:') ? '📱 ' + R(k.slice(5)) : nameOf(k);
+  save.log.push([nm, text]); if (save.log.length > 80) save.log.splice(0, save.log.length - 80);
+}
+
+/* ---- яриа ---- */
+const CPS = [24, 42, 80, 9999];
+let sayId = 0;
+function say(who, text, expr) {
+  const sid = ++sayId;
+  return new Promise(async res => {
+    const dlg = $('#dlg'), nm = $('#nm'), tx = $('#tx');
+    dlg.hidden = false; dlg.className = 'dlg ' + (who === 'n' ? 'narr' : who === 'th' ? 'thought' : 'speech');
+    const cid = who === 'th' ? 'me' : who;
+    if (CAST[cid]) { nm.hidden = false; nm.textContent = nameOf(cid); nm.style.setProperty('--c', CAST[cid].color); }
+    else nm.hidden = true;
+    const speaker = CAST[cid] ? cid : null;
+    St.speak(speaker);
+    for (const id of withMe(game.vis.show)) St.setExpr(id, null);
+    if (speaker && expr && expr !== 'neutral') St.setExpr(speaker, expr);
+    St.talking(who !== 'th' && who !== 'n');
+    const speed = CPS[save.set.speed];
+    tx.textContent = '';
+    skipType = false;
+    const chars = [...text];
+    let shown = 0;
+    const t0 = performance.now();
+    await new Promise(done => {
+      typing = () => { skipType = true; };
+      const tick = () => {
+        if (sid !== sayId) { done(); return; }
+        if (skipType || speed > 1000) shown = chars.length;
+        else shown = Math.min(chars.length, Math.floor((performance.now() - t0) / 1000 * speed));
+        tx.textContent = chars.slice(0, shown).join('');
+        if (shown >= chars.length) { typing = null; done(); return; }
+        requestAnimationFrame(tick);
+      };
+      tick();
+    });
+    St.talking(false);
+    $('#nx').hidden = false;
+    let autoT = null;
+    if (save.set.auto) autoT = setTimeout(() => lineResolve && lineResolve(), 1200 + chars.length * 35);
+    lineResolve = () => { clearTimeout(autoT); lineResolve = null; $('#nx').hidden = true; A.sfx('page'); res(); };
+  });
+}
+/* ---- утасны мессеж ---- */
+let phoneWho = null;
+function chatMsg(who, text) {
+  return new Promise(res => {
+    $('#dlg').hidden = true; St.speak(null);
+    const ph = $('#phone'), list = $('#phList');
+    const mine = who === '{НЭР}';
+    const contact = mine ? (phoneWho || T.phone) : R(who);
+    if (!mine && contact !== phoneWho) { phoneWho = contact; list.innerHTML = ''; $('#phName').textContent = contact; }
+    if (ph.hidden) { ph.hidden = false; if (!phoneWho) $('#phName').textContent = T.phone; }
+    const b = document.createElement('div'); b.className = 'bub ' + (mine ? 'me' : 'them'); b.textContent = text;
+    list.appendChild(b); list.scrollTop = list.scrollHeight;
+    A.sfx('msg'); if (!mine) vibrate(30);
+    lineResolve = () => { lineResolve = null; res(); };
+  });
+}
+function closePhone() { const ph = $('#phone'); if (ph && !ph.hidden) { ph.hidden = true; $('#phList').innerHTML = ''; phoneWho = null; } }
+
+function tapAdvance() {
+  A.unlock();
+  if (!$('#scr').hidden || !$('#creator').hidden) return;
+  if (typing) { typing(); return; }
+  if (lineResolve) lineResolve();
+}
+function choose(list) {
+  return new Promise(res => {
+    const box = $('#chs'); $('#dlg').hidden = true; St.speak(null);
+    const render = () => {
+      box.innerHTML = list.map((c, i) => `<button type="button" class="choice ${c.gems ? 'gem' : ''}" data-i="${i}">${c.gems ? `<span class="gtag">💎 ${c.gems}</span>` : ''}${esc(R(c.t))}</button>`).join('') + `<div class="gbal">💎 ${save.gems}</div>`;
+      box.hidden = false;
+      box.querySelectorAll('button').forEach(b => b.addEventListener('click', async e => {
+        e.stopPropagation(); A.unlock();
+        const c = list[+b.dataset.i];
+        if (c.gems) {
+          if (save.gems < c.gems) { A.sfx('click'); toast(T.notEnough, 'down'); box.hidden = true; await openScreen('gems'); render(); return; }
+          save.gems -= c.gems; save.stats.gemChoices++; unlock('gem1'); A.sfx('gem'); updateHud();
+        } else A.sfx('choose');
+        box.hidden = true; box.innerHTML = '';
+        res(c);
+      }));
+    };
+    render();
+  });
+}
+async function titleCard(small, big) {
+  $('#dlg').hidden = true;
+  const el = $('#title'); el.querySelector('small').textContent = small; el.querySelector('b').textContent = big;
+  el.hidden = false; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); A.sfx('title');
+  await wait(2600); el.hidden = true;
+}
+
+/* ---- бүлгийн төгсгөл ---- */
+async function endChapter(n) {
+  $('#dlg').hidden = true; St.speak(null); closePhone();
+  const first = !save.done.includes(n);
+  if (first) save.done.push(n);
+  const reward = first ? 10 : 0;
+  if (n === 1) unlock('ch1'); if (n === 3) unlock('ch3');
+  mission('chapter');
+  const before = save.snaps[n] ? save.snaps[n].st : freshStats();
+  const delta = ROUTES.map(r => [r, (game.st[r] || 0) - (before[r] || 0)]);
+  const next = n + 1;
+  save.reached = Math.max(save.reached, next);
+  save.snaps[next] = { st: structuredClone(game.st), fl: structuredClone(game.fl) };
+  const st = structuredClone(game.st);
+  if (chapterOf(next)) { game = { ch: next, sc: chapterOf(next).first, at: 0, st: game.st, fl: game.fl, vis: { loc: null, time: null, show: [], poses: {} }, titled: false }; save.prog = game; }
+  else { save.prog = { pending: next, st: game.st, fl: game.fl }; game = null; }
+  if (DATA.chapters.filter(c => c.season === 1).every(c => save.done.includes(c.ch)) && maxCh() >= 10) unlock('s1');
+  if (reward) addGems(reward, '');
+  persist(true);
+  submitLevel();
+  A.setMood('romantic');
+  await openScreen('chend', { n, reward, delta, st });
+}
+function submitLevel() {
+  const lvl = Math.max(1, Math.min(save.reached, maxCh() + 1), ...save.done);
+  uCall('leaderboard.submit', lvl, { hearts: game ? Math.max(...ROUTES.map(r => game.st[r] || 0)) : 0 })?.catch?.(() => {});
+}
+// Дараагийн бүлэг рүү: нээлттэй бол шууд, үгүй бол төлбөрийн дэлгэц
+async function goNext() {
+  if (!game && save.prog && save.prog.pending) {
+    const n = save.prog.pending;
+    if (!chapterOf(n)) { await openScreen('soon'); return false; }
+    game = { ch: n, sc: chapterOf(n).first, at: 0, st: save.prog.st, fl: save.prog.fl, vis: { loc: null, time: null, show: [], poses: {} }, titled: false };
+    save.prog = game;
+  }
+  if (!game) { openScreen('chapters'); return false; }
+  if (!isOpen(game.ch)) { const ok = await openScreen('pay', { n: game.ch }); if (!ok) return false; }
+  closeAll(); runStory(); return true;
+}
+
+/* ---------- Төлбөр ---------- */
+async function pay(amount, reason, key) {
+  const w = U() && U().wallet;
+  if (!w) throw { code: 'UNSUPPORTED' };
+  let can = false; try { can = typeof w.canPay === 'function' && !!w.canPay(); } catch (e) {}
+  if (can) { await w.pay(amount, reason, { idempotencyKey: key }); return true; }
+  if (typeof w.requestPayment === 'function') { await w.requestPayment(amount, reason, { idempotencyKey: key, autoSettle: true }); return true; }
+  throw { code: 'UNSUPPORTED' };
+}
+const canSell = () => { const w = U() && U().wallet; if (!w) return false; try { if (typeof w.canPay === 'function' && w.canPay()) return true; } catch (e) {} return typeof w.requestPayment === 'function'; };
+async function buyReal(kind, item) {
+  const key = `${kind}-${userKey}-${(crypto.randomUUID && crypto.randomUUID()) || Date.now() + '-' + Math.random()}`;
+  const reason = kind === 'pass' ? '«Анхны хайр» 1-р улирлын тасалбар' : `«Анхны хайр» ${item.n}`;
+  const amount = kind === 'pass' ? PASS.price : item.price;
+  try {
+    await pay(amount, reason, key);
+  } catch (e) {
+    if (e && e.code === 'CANCELLED') return false;
+    toast(e && e.code === 'UNSUPPORTED' ? T.payNA : T.payFail, 'down'); return false;
+  }
+  // Төлөгдсөн — заавал хүргэнэ
+  save.paid.push(key);
+  if (kind === 'pass') { save.pass = true; save.gems += PASS.bonus; unlock('pass'); }
+  else save.gems += item.gems;
+  persist(true); updateHud(); A.sfx('unlock'); toast(T.payOk, 'ach');
+  return true;
+}
+
+/* ---------- Дэлгэцүүд ---------- */
+let screenStack = [];
+function openScreen(name, data) {
+  return new Promise(res => { screenStack.push({ name, data, res }); renderScreen(); });
+}
+function closeScreen(val) {
+  const top = screenStack.pop(); if (top) top.res(val);
+  if (screenStack.length) renderScreen(); else { $('#scr').hidden = true; $('#scr').innerHTML = ''; uCall('setHeaderTitle', ''); uCall('releaseBackButton'); }
+}
+function claimBack() { uCall('claimBackButton', () => { const top = screenStack.at(-1); if (top && top.name !== 'chend') closeScreen(); else claimBack(); }); }
+const titles = { menu: T.menu, chapters: T.chapters, store: T.store, gems: T.gems, missions: T.missions, hearts: T.hearts, ach: T.ach, records: T.records, log: T.log, settings: T.settings, help: T.help, feedback: T.feedback, pay: T.pass, soon: T.soon };
+function renderScreen() {
+  const top = screenStack.at(-1); const el = $('#scr');
+  el.hidden = false; el.className = 'scr scr-' + top.name;
+  uCall('setHeaderTitle', titles[top.name] || ''); claimBack();
+  const head = (t) => `<header><button type="button" class="ib" data-act="back" aria-label="${T.back}">‹</button><h1>${esc(t)}</h1><button type="button" class="coins" data-go="gems">💎 ${save.gems}</button></header>`;
+  let h = '';
+  const d = top.data || {};
+  switch (top.name) {
+    case 'menu': {
+      const items = [['cont', '▶', T.cont], ['chapters', '📖', T.chapters], ['hearts', '💗', T.hearts], ['wardrobe', '👗', T.wardrobe], ['store', '🛍', T.store], ['gems', '💎', T.gems],
+        ['missions', '🎁', T.missions], ['ach', '🏅', T.ach], ['records', '🏆', T.records], ['log', '💬', T.log], ['settings', '⚙', T.settings], ['help', '❓', T.help], ['feedback', '✉', T.feedback]];
+      h = head(T.menu) + `<div class="menu-grid">${items.map(([k, i, l]) => `<button type="button" class="mcard ${k === 'cont' ? 'wide' : ''}" data-go="${k}"><span>${i}</span>${l}</button>`).join('')}</div>${dailyBanner()}`;
+      break;
+    }
+    case 'chapters':
+      h = head(T.chapters) + SEASONS.map(s => {
+        const list = [];
+        for (let k = 1; k <= s.planned; k++) {
+          const n = (s.n - 1) * 10 + k, c = chapterOf(n);
+          const reached = n <= save.reached, open = isOpen(n), dn = save.done.includes(n);
+          if (!c) { list.push(`<div class="row ch soon"><b style="--sc:${s.color}">${n}</b><div><strong>${T.soon}</strong><small>${esc(BLURB[n] || T.soonD)}</small></div><i>⏳</i></div>`); continue; }
+          const playable = reached && open;
+          list.push(`<button type="button" class="row ch ${playable ? '' : 'lock'}" data-ch="${n}"><b style="--sc:${s.color}">${n}</b><div><strong>${esc(c.title)}</strong><small>${esc(BLURB[n] || '')}</small></div><i>${dn ? '✓' : !open ? '🔒' : reached ? '▶' : '·'}</i></button>`);
+        }
+        return `<h2 class="sub" style="color:${s.color}">${s.n}-р ${T.season}: ${esc(s.title)}</h2><div class="list">${list.join('')}</div>`;
+      }).join('') + `<button type="button" class="btn ghost" data-act="newgame">${T.again}</button>`;
+      break;
+    case 'hearts': {
+      const st = (game && game.st) || (save.prog && save.prog.st) || freshStats();
+      h = head(T.hearts) + `<div class="hearts">${ROUTES.map(r => {
+        const hid = r === 'saruul' && !(st[r] > 0) && save.reached < 3, v = st[r] || 0;
+        return `<div class="hrow"><span class="hn" style="color:${CAST[r].color}">${hid ? T.hidden : CAST[r].name}</span><i class="hb"><b style="width:${hid ? 0 : v}%;background:${CAST[r].color}"></b></i><em>${hid ? '?' : v}</em></div>`;
+      }).join('')}</div><h2 class="sub">${esc(save.name)}</h2>${statBars(st)}<p class="note">${esc(HELP[1][1])}</p>`;
+      break;
+    }
+    case 'store':
+      h = head(T.store) + `<div class="store-grid">${STORE.map(it => {
+        const own = save.owned.includes(it.id);
+        return `<div class="item ${own ? 'own' : ''}"><span class="ic">${it.i}</span><b>${esc(it.n)}</b>${own ? `<em>${T.owned}</em>` : `<button type="button" class="btn sm" data-buy="${it.id}">💎 ${it.p}</button>`}</div>`;
+      }).join('')}</div><p class="note">${T.wardrobe}: 🔒 → ${T.store}</p>`;
+      break;
+    case 'gems': {
+      const sell = canSell();
+      h = head(T.gems) + `${passCard()}<div class="store-grid packs">${PACKS.map(p => `<div class="item pack">${p.tag ? `<small class="tag">${p.tag}</small>` : ''}<span class="ic">${p.i}</span><b>${p.n}</b><button type="button" class="btn sm" data-pack="${p.id}" ${sell ? '' : 'disabled'}>${p.price}₮</button></div>`).join('')}</div>
+        ${sell ? '' : `<p class="note">${T.payNA}</p>`}<p class="note">${esc(HELP[2][1])}</p><p class="note">${esc(HELP[5][1])}</p>`;
+      break;
+    }
+    case 'pay': {
+      const c = chapterOf(d.n), avail = DATA.chapters.filter(x => x.ch > FREE_CHAPTERS && x.season === 1).map(x => x.ch);
+      h = `<div class="result paywall"><small>${d.n}-р ${T.chapterN}</small><h1>${esc(c.title)}</h1><p class="ed">${esc(BLURB[d.n] || '')}</p>
+        ${passCard()}
+        <button type="button" class="btn ghost gemunlock" data-act="unlockgem" data-n="${d.n}">${T.unlockGem} · 💎 ${CH_GEM} <small>(танд 💎 ${save.gems})</small></button>
+        <p class="note">Одоо бэлэн: ${avail.length ? avail[0] + '–' + avail.at(-1) + '-р бүлэг' : '—'}. 1-р улирлын дараагийн бүлгүүд гармагц тасалбартай хүнд нэмэлт төлбөргүй нээгдэнэ.</p>
+        <button type="button" class="btn ghost" data-act="back">${T.toMenu}</button></div>`;
+      break;
+    }
+    case 'soon':
+      h = `<div class="result"><small>${T.soon}</small><div class="eic">✍</div><h1>${T.soonT}</h1><p class="ed">${T.soonD}</p><button type="button" class="btn ghost" data-act="back">${T.back}</button></div>`;
+      break;
+    case 'missions': {
+      if (save.miss.date !== today()) save.miss = { date: today(), p: {}, got: {} };
+      const can = save.daily.last !== today();
+      h = head(T.missions) + `<div class="daily"><h2>${T.daily}</h2><div class="days">${DAILY.map((v, i) => { const s = can ? save.daily.streak % 7 : (save.daily.streak - 1) % 7; return `<div class="day ${i < s || (!can && i === s) ? 'got' : i === s && can ? 'now' : ''}"><small>${i + 1}</small>💎${v}</div>`; }).join('')}</div>
+        <button type="button" class="btn" data-act="daily" ${can ? '' : 'disabled'}>${can ? T.claim : T.claimed}</button><p class="note">${T.streakT}</p></div>
+        <h2 class="sub">Даалгавар <small>${T.missionsSub}</small></h2><div class="list">${MISSIONS.map(([k, l, need, rw]) => {
+          const p = Math.min(need, save.miss.p[k] || 0), got = save.miss.got[k];
+          return `<div class="row ms"><div><strong>${esc(l)}</strong><small>${p}/${need} · 💎 ${rw}</small><i class="bar"><span style="width:${p / need * 100}%"></span></i></div>${got ? `<em>✓</em>` : `<button type="button" class="btn sm" data-ms="${k}" ${p >= need ? '' : 'disabled'}>${T.claim}</button>`}</div>`;
+        }).join('')}</div>`;
+      break;
+    }
+    case 'ach':
+      h = head(T.ach) + `<p class="note">${Object.keys(save.ach).length} / ${ACH.length}</p><div class="list">${ACH.map(([id, t, ds, ic]) => `<div class="row ac ${save.ach[id] ? 'got' : ''}"><span class="ic">${save.ach[id] ? ic : '🔒'}</span><div><strong>${esc(t)}</strong><small>${esc(ds)}</small></div></div>`).join('')}</div>`;
+      break;
+    case 'records':
+      h = head(T.records) + recordsHtml();
+      break;
+    case 'log':
+      h = head(T.log) + `<div class="log selectable">${save.log.slice().reverse().map(([n, t]) => `<p>${n ? `<b>${esc(n)}</b>` : ''}${esc(t)}</p>`).join('') || `<p class="note">—</p>`}</div>`;
+      break;
+    case 'settings': {
+      const s = save.set;
+      h = head(T.settings) + `<div class="set">
+        <label>${T.music}<input type="range" min="0" max="100" value="${Math.round(s.music * 100)}" data-set="music"></label>
+        <label>${T.sound}<input type="range" min="0" max="100" value="${Math.round(s.sfx * 100)}" data-set="sfx"></label>
+        <div class="opt"><span>${T.speed}</span><div class="seg">${T.speedOpts.map((o, i) => `<button type="button" data-sp="${i}" aria-pressed="${s.speed === i}">${o}</button>`).join('')}</div></div>
+        <div class="opt"><span>${T.vib}</span><div class="seg"><button type="button" data-vib="1" aria-pressed="${s.vib}">${T.on}</button><button type="button" data-vib="0" aria-pressed="${!s.vib}">${T.off}</button></div></div>
+        <div class="opt"><span>${T.auto}</span><div class="seg"><button type="button" data-auto="1" aria-pressed="${s.auto}">${T.on}</button><button type="button" data-auto="0" aria-pressed="${!s.auto}">${T.off}</button></div></div>
+        <div class="opt"><span>${T.gfx}</span><div class="seg">${T.gfxOpts.map((o, i) => `<button type="button" data-gfx="${i}" aria-pressed="${s.gfx === i}">${o}</button>`).join('')}</div></div>
+        <button type="button" class="btn danger" data-act="reset">${T.reset}</button>
+        <p class="ver">${T.version} ${VERSION}</p></div>`;
+      break;
+    }
+    case 'help':
+      h = head(T.help) + `<div class="help selectable">${HELP.map(([a, b]) => `<h2>${a}</h2><p>${b}</p>`).join('')}</div>`;
+      break;
+    case 'feedback':
+      h = head(T.feedback) + `<div class="fb"><textarea id="fbT" maxlength="800" placeholder="${T.fbPh}"></textarea><button type="button" class="btn" data-act="fb">${T.send}</button></div>`;
+      break;
+    case 'confirm':
+      h = `<div class="confirm"><p>${esc(d.q)}</p><div class="row2"><button type="button" class="btn" data-act="yes">${T.yes}</button><button type="button" class="btn ghost" data-act="no">${T.no}</button></div></div>`;
+      break;
+    case 'chend': {
+      const c = chapterOf(d.n), nx = chapterOf(d.n + 1);
+      const deltas = d.delta.filter(([, v]) => v).map(([r, v]) => `<span class="dl" style="--c:${CAST[r].color}">${v > 0 ? '💗' : '💔'} ${CAST[r].name} ${v > 0 ? '+' : ''}${v}</span>`).join('');
+      const nextBtn = nx ? (isOpen(d.n + 1) ? `<button type="button" class="btn big" data-act="next">${T.next}: ${esc(nx.title)}</button>` : `<button type="button" class="btn big gold" data-act="next">🔒 ${T.nextLocked}: ${esc(nx.title)}</button>`) : `<p class="note">${T.soonD}</p>`;
+      h = `<div class="result"><small>${d.n}-р ${T.chDone}</small><h1>${esc(c.title)}</h1><div class="deltas">${deltas}</div>
+        <div class="hearts mini">${ROUTES.filter(r => !(r === 'saruul' && !(d.st[r] > 0))).map(r => `<div class="hrow"><span class="hn" style="color:${CAST[r].color}">${CAST[r].name}</span><i class="hb"><b style="width:${d.st[r] || 0}%;background:${CAST[r].color}"></b></i><em>${d.st[r] || 0}</em></div>`).join('')}</div>
+        ${d.reward ? `<p class="rw">${T.reward}: <b>+${d.reward} 💎</b></p>` : ''}
+        ${nx ? `<p class="tease">${esc(BLURB[d.n + 1] || '')}</p>` : ''}
+        ${nextBtn}
+        <button type="button" class="btn ghost" data-act="tomenu">${T.toMenu}</button></div>`;
+      break;
+    }
+  }
+  el.innerHTML = h;
+  if (top.name === 'records') loadRecords();
+}
+function passCard() {
+  if (save.pass) return `<div class="passcard own"><b>🎫 ${T.passOwned}</b></div>`;
+  return `<div class="passcard"><b>🎫 ${T.pass}</b><p>1-р улирлын 4-өөс хойших бүх бүлэг нээгдэнэ + бэлэгт 💎 ${PASS.bonus}</p><button type="button" class="btn big gold" data-act="buypass" ${canSell() ? '' : 'disabled'}>${PASS.price}₮</button>${canSell() ? '' : `<p class="note">${T.payNA}</p>`}</div>`;
+}
+function statBars(st) {
+  return `<div class="stats">${TRAITS.map(([k, n, c]) => `<div class="st"><span>${n}</span><i><b style="width:${st[k] || 0}%;background:${c}"></b></i></div>`).join('')}</div>`;
+}
+function dailyBanner() {
+  if (save.daily.last === today()) return '';
+  return `<button type="button" class="daily-b" data-go="missions">🎁 ${T.daily}: 💎 ${DAILY[save.daily.streak % 7]}</button>`;
+}
+
+/* ---- рекорд ---- */
+let recTab = 'friends';
+function recordsHtml() {
+  return `<div class="recs"><div class="seg tabs"><button type="button" data-rt="friends" aria-pressed="${recTab === 'friends'}">${T.friends}</button><button type="button" data-rt="global" aria-pressed="${recTab === 'global'}">${T.global}</button></div>
+    <p class="note">${T.yourLevel}: ${Math.max(save.reached, 1)}-р ${T.level}</p><div class="rec-list" id="recList"><div class="spin"></div></div></div>`;
+}
+async function loadRecords() {
+  const box = $('#recList'); if (!box) return;
+  if (!has('leaderboard.top')) { box.innerHTML = `<p class="note">${T.recEmpty}</p>`; return; }
+  box.innerHTML = '<div class="spin"></div>';
+  try {
+    const rows = recTab === 'friends' ? await U().leaderboard.friends({ limit: 20 }) : await U().leaderboard.top({ limit: 10 });
+    const list = Array.isArray(rows) ? rows : (rows && rows.entries) || [];
+    if (!$('#recList')) return;
+    if (!list.length) { box.innerHTML = `<p class="note">${T.recEmpty}</p>`; return; }
+    box.innerHTML = '';
+    for (const e of list) {
+      const r = document.createElement(e.is_me ? 'div' : 'button');
+      r.className = 'rec' + (e.is_me ? ' me' : '');
+      if (!e.is_me) { r.type = 'button'; r.setAttribute('aria-label', e.name || ''); r.addEventListener('click', () => uCall('user.openProfile', e.user_id)); }
+      r.innerHTML = `<b>${e.rank}</b>${e.avatar ? `<img src="${esc(e.avatar)}" alt="" draggable="false">` : '<span class="av"></span>'}<span class="nm">${esc(e.name || '—')}</span><em>${e.score}-р ${T.level}</em>`;
+      box.appendChild(r);
+    }
+  } catch (err) {
+    if (!$('#recList')) return;
+    box.innerHTML = `<p class="note">${T.recErr}</p><button type="button" class="btn sm" data-act="recretry">${T.retry}</button>`;
+  }
+}
+
+/* ---- дэлгэцийн товшилтууд ---- */
+async function onScreenClick(e) {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  A.unlock(); A.sfx('click');
+  const d = b.dataset;
+  if (d.act === 'back') { closeScreen(false); return; }
+  if (d.go) {
+    if (d.go === 'cont') { if (busy && game) { closeAll(); return; } await goNext(); return; }
+    if (d.go === 'wardrobe') { closeAll(); await openCreator('wardrobe'); if (game && !busy) runStory(); return; }
+    openScreen(d.go); return;
+  }
+  if (d.rt) { recTab = d.rt; renderScreen(); return; }
+  if (d.act === 'recretry') { loadRecords(); return; }
+  if (d.ch) {
+    const n = +d.ch;
+    if (n > save.reached) { toast(T.locked, 'down'); return; }
+    if (!isOpen(n)) { const ok = await openScreen('pay', { n }); if (!ok) return; }
+    const ok = save.prog && game && game.ch === n ? true : await openScreen('confirm', { q: T.replayQ }); if (!ok) return;
+    if (!(game && game.ch === n)) newGame(n);
+    closeAll(); runStory(); return;
+  }
+  if (d.act === 'newgame') { const ok = await openScreen('confirm', { q: T.newGameQ }); if (!ok) return; save.snaps = { 1: save.snaps[1] }; newGame(1); closeAll(); runStory(); return; }
+  if (d.buy) {
+    const it = STORE.find(x => x.id === d.buy);
+    if (save.gems < it.p) { toast(T.notEnough, 'down'); openScreen('gems'); return; }
+    save.gems -= it.p; save.owned.push(it.id); save.stats.bought++; if (save.stats.bought >= 3) unlock('style');
+    toast(T.bought + ': ' + it.n, 'coin'); A.sfx('gem'); persist(); renderScreen(); return;
+  }
+  if (d.pack) { const p = PACKS.find(x => x.id === d.pack); if (await buyReal('pack', p)) renderScreen(); return; }
+  if (d.act === 'buypass') {
+    if (await buyReal('pass')) { const top = screenStack.at(-1); if (top.name === 'pay') closeScreen(true); else renderScreen(); }
+    return;
+  }
+  if (d.act === 'unlockgem') {
+    const n = +d.n;
+    if (save.gems < CH_GEM) { toast(T.notEnough, 'down'); openScreen('gems'); return; }
+    save.gems -= CH_GEM; save.unlockedCh.push(n); persist(true); A.sfx('unlock'); toast(T.payOk, 'ach'); closeScreen(true); return;
+  }
+  if (d.act === 'daily') {
+    if (save.daily.last === today()) return;
+    const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+    save.daily.streak = save.daily.last === y ? save.daily.streak + 1 : 1;
+    save.daily.last = today();
+    addGems(DAILY[(save.daily.streak - 1) % 7], T.daily);
+    if (save.daily.streak >= 7) unlock('streak');
+    renderScreen(); return;
+  }
+  if (d.ms) { const m = MISSIONS.find(x => x[0] === d.ms); if (save.miss.got[d.ms]) return; save.miss.got[d.ms] = 1; addGems(m[3], ''); renderScreen(); return; }
+  if (d.sp !== undefined) { save.set.speed = +d.sp; persist(); renderScreen(); return; }
+  if (d.vib !== undefined) { save.set.vib = d.vib === '1'; persist(); renderScreen(); if (save.set.vib) vibrate(40); return; }
+  if (d.auto !== undefined) { save.set.auto = d.auto === '1'; persist(); renderScreen(); return; }
+  if (d.gfx !== undefined) { save.set.gfx = +d.gfx; St.setQuality(save.set.gfx ? 1 : 0.7); persist(); renderScreen(); return; }
+  if (d.act === 'reset') {
+    const ok = await openScreen('confirm', { q: T.resetQ }); if (!ok) return;
+    const keep = { set: save.set, pass: save.pass, unlockedCh: save.unlockedCh, paid: save.paid };
+    save = Object.assign(fresh(), keep); persist(true); await cloudSave(); location.reload(); return;
+  }
+  if (d.act === 'fb') {
+    const v = $('#fbT').value.trim(); if (!v) { toast(T.fbEmpty, 'down'); return; }
+    try {
+      if (has('cloud.shared.incr')) { const n = await U().cloud.shared.incr('fb_count'); await U().cloud.shared.set('fb/' + (n % 150), { t: Date.now(), v: VERSION, m: v.slice(0, 800) }); }
+      else { const l = JSON.parse(localStorage.getItem('anhnii-fb') || '[]'); l.push({ t: Date.now(), m: v }); localStorage.setItem('anhnii-fb', JSON.stringify(l.slice(-20))); }
+      toast(T.fbOk, 'up'); closeScreen();
+    } catch (err) { toast(T.saveFail, 'down'); }
+    return;
+  }
+  if (d.act === 'yes') { closeScreen(true); return; }
+  if (d.act === 'no') { closeScreen(false); return; }
+  if (d.act === 'next') { closeScreen(); await goNext(); return; }
+  if (d.act === 'tomenu') { closeScreen(); openScreen('menu'); return; }
+}
+function onScreenInput(e) {
+  const k = e.target.dataset.set; if (!k) return;
+  save.set[k] = +e.target.value / 100; A.setVol(save.set.music, save.set.sfx); persist();
+}
+function closeAll() { while (screenStack.length) { const t = screenStack.pop(); t.res(false); } $('#scr').hidden = true; $('#scr').innerHTML = ''; uCall('releaseBackButton'); uCall('setHeaderTitle', ''); }
+
+/* ---------- Шүүгээ (дүр бүтээх) ---------- */
+let crTab = 'body', crFace = false;
+// mode: 'first' | 'wardrobe' | 'outfit'
+function openCreator(mode, prompt) {
+  return new Promise(async res => {
+    const el = $('#creator'); el.hidden = false; $('#dlg').hidden = true; $('#chs').hidden = true; closePhone();
+    const prevLoc = game && game.vis.loc;
+    if (mode !== 'outfit' || !prevLoc) St.setLoc('bedroom', 'day');
+    crTab = mode === 'first' ? 'name' : mode === 'outfit' ? 'cloth' : (crTab === 'name' ? 'body' : crTab);
+    await ensureModels(St.modelsFor(['me']));
+    showLoad(true); try { await St.show(['me']); } finally { showLoad(false); }
+    St.creatorMode('me', crFace); St.snapCam();
+    uCall('setHeaderTitle', mode === 'outfit' ? T.outfitT : T.wardrobe);
+    const finish = async () => {
+      if (mode === 'first') {
+        const v = (save.name || '').trim();
+        if (v.length < 2) { crTab = 'name'; renderCreator(mode, prompt); toast(T.nameErr, 'down'); return; }
+        unlock('named');
+      }
+      el.hidden = true; el.innerHTML = ''; save.created = true; persist(true); uCall('releaseBackButton'); uCall('setHeaderTitle', '');
+      if (mode === 'wardrobe') mission('style');
+      res();
+    };
+    if (mode !== 'first') uCall('claimBackButton', () => finish());
+    el.onclick = async (e) => {
+      const b = e.target.closest('button'); if (!b || b.disabled) return; A.unlock(); A.sfx('click');
+      const d = b.dataset;
+      if (d.tab) { crTab = d.tab; renderCreator(mode, prompt); return; }
+      if (d.act === 'done') { finish(); return; }
+      if (d.act === 'cam') { crFace = !crFace; St.creatorMode('me', crFace); renderCreator(mode, prompt); return; }
+      if (d.act === 'rand') { randomLook(); showLoad(true); try { await ensureModels(St.modelsFor(['me'])); await syncPlayer(); } finally { showLoad(false); } renderCreator(mode, prompt); return; }
+      if (d.act === 'shop') { await openScreen('store'); renderCreator(mode, prompt); return; }
+      if (d.c) { const g = d.c, v = d.v || null; if (['hatCol', 'scarfCol', 'bowCol'].includes(g)) save.look[g] = v; else save.look.col[g] = v; await syncPlayer(); persist(); renderCreator(mode, prompt); return; }
+      if (d.o) { const o = OUTFITS.find(x => x.id === d.o); Object.assign(save.look.col, o.col); if (o.scarf && save.owned.includes('scarf')) save.look.scarf = true; save.look.outfit = o.id; await syncPlayer(); persist(); renderCreator(mode, prompt); return; }
+      if (d.k) {
+        const k = d.k, v = d.v, L = save.look;
+        if (k === 'body') { L.body = v; if (L.hair === 'fa' || L.hair === 'fb') { /* үс хэвээр */ } }
+        else if (k === 'hair') L.hair = v;
+        else if (k === 'hat') L.hat = v;
+        else if (k === 'bow') L.bow = v;
+        else if (['scarf', 'glasses', 'clip', 'phones'].includes(k)) L[k] = v === 'on';
+        showLoad(true); try { await ensureModels(St.modelsFor(['me']).concat([L.body, L.hair].filter(x => x !== 'buzz'))); await syncPlayer(); } finally { showLoad(false); }
+        if (k === 'body') St.creatorMode('me', crFace);
+        persist(); renderCreator(mode, prompt); return;
+      }
+    };
+    el.oninput = (e) => {
+      if (e.target.id === 'nameIn') { save.name = e.target.value.replace(/[<>{}]/g, '').slice(0, 12); return; }
+      const id = e.target.dataset.r; if (!id) return;
+      save.look[id] = +e.target.value / 100; e.target.parentElement.querySelector('.val').textContent = e.target.value + '%';
+      const c = St.charOf('me'); if (c) { c.look[id] = save.look[id]; c.applyBuild(); }
+    };
+    el.onchange = (e) => { if (e.target.dataset.r) { persist(); St.creatorMode('me', crFace); } if (e.target.id === 'nameIn') persist(); };
+    el.onkeydown = (e) => { if (e.target.id === 'nameIn' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
+    renderCreator(mode, prompt);
+  });
+}
+function randomLook() {
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const L = save.look, own = id => save.owned.includes(id), xc = own('col_pack');
+  L.body = 'fa'; L.hair = pick(['fa', 'fb']);
+  const pal = xc ? PAL.cloth.concat(PAL.clothX) : PAL.cloth;
+  L.col = { skin: pick([null, ...PAL.skin]), hair: pick(xc ? PAL.hair.concat(PAL.hairX) : PAL.hair), eye: pick(PAL.eye), tops: pick(pal), bottoms: pick(pal), shoes: pick(pal) };
+  L.bow = pick(['none', 'ribbon', ...(own('bow_beret') ? ['beret'] : []), ...(own('bow_band') ? ['band'] : [])]); L.bowCol = pick(PAL.acc);
+  L.height = Math.round(93 + Math.random() * 10) / 100;
+}
+function renderCreator(mode, prompt) {
+  const L = save.look, own = id => save.owned.includes(id), xc = own('col_pack');
+  const tabs = (mode === 'first' ? [['name', 'Нэр']] : []).concat([['body', 'Бие'], ['hair', 'Үс'], ['face', 'Нүүр'], ['cloth', 'Хувцас'], ['acc', 'Чимэглэл']]);
+  const chips = (k, list, cur) => `<div class="chips">${list.map(([v, l, lock]) => `<button type="button" ${lock ? 'disabled' : ''} data-k="${k}" data-v="${v}" aria-pressed="${cur === v}">${esc(l)}${lock ? ' 🔒' : ''}</button>`).join('')}</div>`;
+  const sw = (g, pal, orig = true) => { const cur = ['hatCol', 'scarfCol', 'bowCol'].includes(g) ? L[g] : L.col[g]; return `<div class="sw">${orig ? `<button type="button" class="orig" data-c="${g}" data-v="" aria-pressed="${!cur}" aria-label="Анхны өнгө"></button>` : ''}${pal.map(c => `<button type="button" data-c="${g}" data-v="${c}" style="--c:${c}" aria-pressed="${cur === c}" aria-label="Өнгө"></button>`).join('')}</div>`; };
+  const G = (t, x) => `<div class="grp"><h2>${t}</h2>${x}</div>`;
+  const pal = xc ? PAL.cloth.concat(PAL.clothX) : PAL.cloth;
+  let h = '';
+  if (crTab === 'name') h = G(T.name, `<input id="nameIn" class="name-in" type="text" maxlength="12" autocomplete="off" placeholder="${T.namePh}" value="${esc(save.name)}">`) + `<p class="note">Түүхэнд бүх хүн чамайг энэ нэрээр дуудна.</p>`;
+  if (crTab === 'body') h = G(`Өндөр <span class="val">${Math.round(L.height * 100)}%</span>`, `<input type="range" min="90" max="104" value="${Math.round(L.height * 100)}" data-r="height" aria-label="Өндөр">`)
+    + G('Арьсны өнгө', sw('skin', PAL.skin));
+  if (crTab === 'hair') h = G('Үсний загвар', chips('hair', [['fa', 'Мөрөн дээрх'], ['fb', 'Урт гэзэг'], ['m', 'Богино']], L.hair)) + G('Үсний өнгө', sw('hair', xc ? PAL.hair.concat(PAL.hairX) : PAL.hair)) + (xc ? '' : `<p class="note">🌈 Ягаан, ногоон цэнхэр өнгө — ${T.store}</p>`);
+  if (crTab === 'face') h = G('Нүдний өнгө', sw('eye', PAL.eye)) + G('Нүдний шил', chips('glasses', [['off', 'Байхгүй'], ['on', 'Зүүх']], L.glasses ? 'on' : 'off'));
+  if (crTab === 'cloth') h = G('Бэлэн хувцас', `<div class="chips">${OUTFITS.map(o => { const lock = o.own && !own(o.own); return `<button type="button" ${lock ? 'disabled' : ''} data-o="${o.id}" aria-pressed="${L.outfit === o.id}">${esc(o.n)}${lock ? ' 🔒' : ''}</button>`; }).join('')}</div>`)
+    + G('Цамц', sw('tops', pal)) + G('Банзал / өмд', sw('bottoms', pal)) + G('Гутал', sw('shoes', pal));
+  if (crTab === 'acc') h = G('Үсний чимэг', chips('bow', [['none', 'Байхгүй'], ['ribbon', 'Зангиа'], ['band', 'Тууз', !own('bow_band')], ['beret', 'Берет', !own('bow_beret')]], L.bow) + (L.bow !== 'none' ? sw('bowCol', PAL.acc, false) : ''))
+    + G('Хавчаар', chips('clip', [['off', 'Байхгүй'], ['on', 'Зүүх', !own('clip')]], L.clip ? 'on' : 'off'))
+    + G('Чихэвч', chips('phones', [['off', 'Байхгүй'], ['on', 'Зүүх', !own('phones')]], L.phones ? 'on' : 'off'))
+    + G('Малгай', chips('hat', [['none', 'Байхгүй'], ['beanie', 'Нэхмэл', !own('hat_beanie')]], L.hat) + (L.hat !== 'none' ? sw('hatCol', PAL.acc) : ''))
+    + G('Ороолт', chips('scarf', [['off', 'Байхгүй'], ['on', 'Ороох', !own('scarf')]], L.scarf ? 'on' : 'off') + (L.scarf ? sw('scarfCol', PAL.acc, false) : ''));
+  const shopBtn = crTab !== 'name' && crTab !== 'body' ? `<button type="button" class="btn ghost sm shop" data-act="shop">🛍 ${T.store} · 💎 ${save.gems}</button>` : '';
+  $('#creator').innerHTML = `${prompt ? `<div class="cr-prompt">🪞 ${esc(prompt)}</div>` : ''}<div class="cr-top"><button type="button" class="ib" data-act="cam" aria-label="Камер">${crFace ? T.fullCam : T.faceCam}</button><button type="button" class="ib" data-act="rand">${T.randomize}</button></div>
+    <div class="cr-panel"><div class="tabs">${tabs.map(([k, l]) => `<button type="button" data-tab="${k}" aria-pressed="${crTab === k}">${l}</button>`).join('')}</div><div class="cr-body">${h}${shopBtn}</div>
+    <button type="button" class="btn big" data-act="done">${mode === 'first' ? T.start : mode === 'outfit' ? T.outfitGo : T.done}</button></div>`;
+}
+// чирж эргүүлэх
+let dragX = null;
+function setupDrag() {
+  const cv = $('#cv');
+  cv.addEventListener('pointerdown', e => { if (!$('#creator').hidden) dragX = e.clientX; });
+  addEventListener('pointermove', e => { if (dragX !== null) { St.spin('me', (e.clientX - dragX) * 0.01); dragX = e.clientX; } });
+  addEventListener('pointerup', () => { dragX = null; });
+}
+
+/* ---------- Эхлэл ---------- */
+let booted = false;
+async function boot(cfg) {
+  if (booted) return; booted = true;
+  const uid = (has('user.getId') && U().user.getId()) || (cfg && cfg.userId) || 'guest';
+  userKey = String(uid);
+  try { DATA = await (await fetch('data/season1.json')).json(); } catch (e) { $('#loadT').textContent = T.loadErr; $('#loading').hidden = false; return; }
+  await loadSave();
+  if (!save.name && has('user.getName')) { const n = U().user.getName(); if (n && /^[\u0400-\u04FF\s-]{2,12}$/.test(n.trim())) save.name = n.trim().split(/\s+/)[0]; }
+  A.setVol(save.set.music, save.set.sfx);
+  setupCast();
+  St.init($('#cv'));
+  St.setQuality(save.set.gfx ? 1 : 0.7);
+  setupDrag();
+  $('#stageTap').addEventListener('click', tapAdvance);
+  $('#phone').addEventListener('click', tapAdvance);
+  addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && $('#scr').hidden && $('#creator').hidden) { e.preventDefault(); tapAdvance(); } });
+  $('#bMenu').addEventListener('click', e => { e.stopPropagation(); A.unlock(); A.sfx('click'); if (screenStack.length || !$('#creator').hidden) return; openScreen('menu'); });
+  $('#hud').addEventListener('click', e => { e.stopPropagation(); A.unlock(); A.sfx('click'); if (screenStack.length || !$('#creator').hidden) return; openScreen('gems'); });
+  $('#scr').addEventListener('click', onScreenClick);
+  $('#scr').addEventListener('input', onScreenInput);
+  document.addEventListener('pointerdown', () => A.unlock(), { passive: true });
+  updateHud();
+  showLoad(true, T.loading);
+  try {
+    const p = {};
+    save.look.body = 'fa';
+    await Promise.all(['fa', 'm'].map(k => fetchModel(k, (g, t) => { p[k] = [g, t]; drawProg(p); })));
+  } catch (e) { $('#loadT').textContent = T.loadErr; return; }
+  showLoad(false);
+  $('#boot').hidden = true;
+  if (save.prog && save.prog.sc && DATA.scenes[save.prog.sc]) game = save.prog;
+  submitLevel();
+  if (!save.created) { A.setMood('happy'); await openCreator('first'); }
+  setupCast();
+  if (!game && !(save.prog && save.prog.pending)) newGame(1);
+  // бусад загваруудыг урьдчилан татах
+  setTimeout(() => St.prefetch(['fa', 'fb', 'm'].filter(k => !hasModel(k))).catch(() => {}), 1500);
+  if (!game) { openScreen('menu'); return; }
+  if (!isOpen(game.ch)) { openScreen('menu'); await goNext(); return; }
+  runStory();
+}
+function start() {
+  const u = U();
+  if (u && typeof u.init === 'function') {
+    try { u.init(cfg => boot(cfg)); } catch (e) { boot(null); }
+    setTimeout(() => boot(null), 4000);
+  } else boot(null);
+}
+window.__ah = { save: () => save, game: () => game, St, tap: tapAdvance, busy: () => busy, line: () => !!lineResolve, typing: () => !!typing, data: () => DATA };
+start();
