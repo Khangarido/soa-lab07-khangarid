@@ -554,6 +554,37 @@ export class Char {
       g.userData.kind = kind; this.root.add(g); this.prop = g;
     }
   }
+  // Гарын IK: гарын алгыг заасан цэг (ханан дээр, хацар, гар) рүү хүргэнэ
+  applyIK(dt) {
+    const hum = this.vrm.humanoid, I = this._ik || (this._ik = { v: Array.from({ length: 8 }, () => new THREE.Vector3()), q: new THREE.Quaternion(), q2: new THREE.Quaternion() });
+    const [S, E, Hh, T, d1, d2, pole, tmp] = I.v;
+    this.ikW = Math.min(1, (this.ikW || 0) + dt * 2.5); if (this.snapPose) this.ikW = 1;
+    const k = this.ikW * this.ikW * (3 - 2 * this.ikW);
+    for (const side of ['left', 'right']) {
+      let tgt = this.ik[side]; if (!tgt) continue; if (typeof tgt === 'function') tgt = tgt(); if (!tgt) continue;
+      const up = hum.getNormalizedBoneNode(side + 'UpperArm'), lo = hum.getNormalizedBoneNode(side + 'LowerArm'), ha = hum.getNormalizedBoneNode(side + 'Hand'); if (!up || !lo || !ha) continue;
+      up.parent.updateWorldMatrix(true, false); up.updateWorldMatrix(false, true);
+      up.getWorldPosition(S); lo.getWorldPosition(E); ha.getWorldPosition(Hh);
+      const a = S.distanceTo(E), b = E.distanceTo(Hh);
+      T.copy(tgt); const dv = tmp.subVectors(T, S); let d = dv.length(); d = Math.max(0.05, Math.min(a + b - 0.002, d)); dv.normalize();
+      // тохой доош, гадагш, бага зэрэг хойш
+      const sideV = new THREE.Vector3(side === 'left' ? 1 : -1, 0, 0).applyQuaternion(this.root.getWorldQuaternion(I.q));
+      const back = new THREE.Vector3(0, 0, -1).applyQuaternion(I.q);
+      pole.set(0, -1, 0).addScaledVector(sideV, 0.6).addScaledVector(back, 0.35); pole.addScaledVector(dv, -pole.dot(dv)).normalize();
+      const al = Math.acos(Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d))));
+      d1.copy(dv).multiplyScalar(Math.cos(al)).addScaledVector(pole, Math.sin(al)).normalize();
+      E.copy(S).addScaledVector(d1, a); d2.subVectors(T, E).normalize();
+      // дээд гар
+      up.parent.getWorldQuaternion(I.q); const r1 = lo.position.clone().normalize();
+      I.q2.setFromUnitVectors(r1, d1.clone().applyQuaternion(I.q.clone().invert())); up.quaternion.slerp(I.q2, k);
+      up.updateWorldMatrix(false, true);
+      // доод гар
+      up.getWorldQuaternion(I.q); const r2 = ha.position.clone().normalize();
+      lo.getWorldPosition(E); d2.subVectors(T, E).normalize();
+      I.q2.setFromUnitVectors(r2, d2.applyQuaternion(I.q.clone().invert())); lo.quaternion.slerp(I.q2, k);
+      lo.updateWorldMatrix(false, true);
+    }
+  }
   // эд зүйлийг гарын алган дээр байрлуулж, нүүр рүү нь харуулна
   placeProp() {
     const g = this.prop; if (!g || !g.userData.kind || !this.vrm) return;
@@ -583,6 +614,11 @@ export class Char {
     for (const n of BONES) {
       const b = hum.getNormalizedBoneNode(n); if (!b) continue;
       let [x, y, z] = P[n] || [0, 0, 0];
+      if ((n === 'head' || n === 'neck') && this.headAt) {
+        // толгойгоо харж буй хүн рүүгээ эргүүлнэ
+        const tg = typeof this.headAt === 'function' ? this.headAt() : this.headAt;
+        if (tg) { const lp = this.root.worldToLocal(tg.clone()), hy = 1.4 * (this.look.height || 1); const yaw = Math.max(-1, Math.min(1, Math.atan2(lp.x, lp.z))), pit = Math.max(-0.6, Math.min(0.6, Math.atan2(lp.y - hy, Math.hypot(lp.x, lp.z)))); const sh = n === 'head' ? 0.6 : 0.4; x += pit * sh * (pit < 0 ? 0.55 : 1); y += yaw * sh; }
+      }
       if (n === 'chest') x += Math.sin(t * 1.6) * 0.025;
       if (n === 'spine') { z += Math.sin(t * 0.8) * 0.02; x -= this.recoil * 0.5; }
       if (n === 'head') { y += Math.sin(t * 0.5) * 0.04; x -= this.recoil * 0.4; }
@@ -663,6 +699,7 @@ export class Char {
       this.mouth = (this.mouth || 0) + (mouth - (this.mouth || 0)) * Math.min(1, dt * 20);
       em.setValue('aa', this.mouth);
     }
+    if (this.ik) this.applyIK(dt);
     if (this.vrm.lookAt) this.vrm.lookAt.target = this.lookTarget;
     this.vrm.update(dt);
     this.placeProp();

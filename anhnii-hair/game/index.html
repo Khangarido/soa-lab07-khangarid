@@ -275,8 +275,34 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .board-ov{position:fixed;inset:0;z-index:29;background:rgba(20,30,26,.8);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px}
 .board-wrap{width:min(96vw,900px);border-radius:10px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.5)}.board-wrap canvas{display:block;width:100%;touch-action:none}
 .dd-pad .btn.ghost{color:#2a2236;border-color:rgba(42,34,54,.3)}
-@media (min-width:900px) and (orientation:landscape){.dd-say,.dd-pad{align-self:flex-end;max-width:520px}}
+.dd-big{position:relative;padding:14px 48px 14px 18px;font-size:17px;line-height:1.45;box-shadow:0 8px 28px rgba(0,0,0,.35);animation:up .25s ease}
+.dd-big b{font-size:15px}
+.dd-x{position:absolute;top:4px;right:4px;width:44px;height:44px;border:0;background:none;color:#8a7a90;font-size:18px}
+.dd-ch{display:flex;flex-direction:column;gap:8px;max-width:640px;width:100%;align-self:center;margin-bottom:4px}
+.dd-ch .btn{min-height:48px;font-size:16px;background:rgba(255,240,247,.96);color:#4a2240;border:2px solid #ff9ec4;border-radius:14px;animation:up .3s ease both}
+.dd-ch .btn:nth-child(2){animation-delay:.08s}.dd-ch .btn:nth-child(3){animation-delay:.16s}
+.dd-ch .btn.gold{background:linear-gradient(#ffd56b,#ffb03a);border-color:#ffb03a;color:#3a2410}
+.dd-ch .btn.ghost{background:rgba(255,255,255,.85)}
+.dr-night .dr-vig{background:radial-gradient(ellipse at center,transparent 45%,rgba(30,40,110,.5) 100%)}
+.dr-night .dr-parts i{color:#dfe6ff;text-shadow:0 0 10px rgba(140,170,255,.95)}
+@media (min-width:900px) and (orientation:landscape){.dd-say,.dd-pad,.dd-ch{align-self:flex-end;max-width:520px}}
 .board-ov .row2{width:min(96vw,420px)}
+
+#drama{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+#drama .dr-bar{position:absolute;left:0;right:0;height:0;background:#0a0610;transition:height .8s ease}
+#drama .dr-bar.t{top:0}#drama .dr-bar.b{bottom:0}
+#drama.on .dr-bar{height:7vh}
+#drama .dr-vig{position:absolute;inset:0;opacity:0;transition:opacity 1s}
+#drama.on .dr-vig{opacity:1}
+.dr-pink .dr-vig{background:radial-gradient(ellipse at center,transparent 45%,rgba(255,120,170,.38) 100%)}
+.dr-rain .dr-vig{background:radial-gradient(ellipse at center,transparent 40%,rgba(40,60,110,.5) 100%),linear-gradient(rgba(60,80,130,.18),rgba(60,80,130,.18))}
+.dr-sunset .dr-vig{background:radial-gradient(ellipse at 50% 30%,rgba(255,200,120,.12),rgba(255,120,60,.42) 100%),linear-gradient(rgba(255,150,80,.16),rgba(255,90,120,.12))}
+#drama .dr-vig.pulse{animation:drpulse .5s ease-out}
+@keyframes drpulse{0%{filter:brightness(1)}20%{filter:brightness(1.6) saturate(1.3)}100%{filter:brightness(1)}}
+#drama .dr-rain{position:absolute;inset:0;width:100%;height:100%}
+#drama .dr-parts i{position:absolute;bottom:8vh;font-style:normal;color:#fff;text-shadow:0 0 8px rgba(255,120,170,.9);opacity:0;animation:drfloat 4s ease-in forwards}
+.dr-sunset .dr-parts i{color:#ffe0a0;text-shadow:0 0 8px rgba(255,170,80,.9)}
+@keyframes drfloat{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:.9}100%{transform:translateY(-70vh) translateX(20px) scale(1.1);opacity:0}}
 </style>
 <script type="importmap">
 { "imports": {
@@ -300,6 +326,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 <div id="title" hidden><small></small><b></b></div>
 <section id="scr" class="scr" hidden></section>
 <div id="creator" hidden></div>
+<div id="drama" hidden></div>
 <div id="roam" hidden></div>
 <div id="boot"><h1>АНХНЫ ХАЙР</h1><p>ШИНЭ ХОТ · ШИНЭ СУРГУУЛЬ · ТАВАН ЗҮРХ</p></div>
 <div id="loading" hidden><div class="bar"><i id="loadB"></i></div><p id="loadT">Ачаалж байна...</p></div>

@@ -1,7 +1,8 @@
-// Гол дүрийн утас: Мессеж, Камер (сэлфи → Юсионс), Мийү муур, Хамт зурах болзоо
+// Гол дүрийн утас: Мессеж, Камер (сэлфи → Юсионс), Мийү муур, Болзоо
 import * as THREE from 'three';
 import * as St from './stage.js';
 import * as Roam from './roam.js';
+import * as Drama from './drama.js';
 
 let C = null;                 // main.js-ээс өгөх холбоос
 const $ = q => document.querySelector(q);
@@ -63,7 +64,7 @@ function render() {
       <button type="button" data-p="msgs"><i style="background:#5ad18a">💬</i>Мессеж${u ? `<em>${u}</em>` : ''}</button>
       <button type="button" data-p="camera"><i style="background:#6a7aff">📷</i>Камер</button>
       <button type="button" data-p="cat"><i style="background:#ffb0c8">🐱</i>${esc((s.cat && s.cat.name) || 'Мийү')}</button>
-      <button type="button" data-p="draw"><i style="background:#ffc46b">🎨</i>Хамт зурах</button>
+      <button type="button" data-p="draw"><i style="background:#ff8fb8">💞</i>Болзоо</button>
     </div><p class="p2-note">Зураг авбал серверт хадгалахгүй, зөвхөн хүсвэл Юсионс дээр нийтэлнэ.</p>`);
   } else if (app === 'msgs') {
     const who = [...new Set(unlocked().map(t => t.who))];
@@ -114,7 +115,8 @@ async function onClick(e) {
     return;
   }
   if (app === 'cat') return catClick(d, b);
-  if (app === 'draw' && d.date) return drawDate(d.date);
+  if (app === 'draw' && d.boy) { C.A.sfx('click'); return renderDrawPick(d.boy); }
+  if (app === 'draw' && d.place) return realDate(d.who, d.place);
 }
 
 /* ================= Юсионс руу нийтлэх ================= */
@@ -328,87 +330,98 @@ function catClick(d, b) {
 }
 function moveYarn() { const y = el.querySelector('.yarn'); if (!y) return; y.style.left = (8 + Math.random() * 70) + '%'; y.style.top = (10 + Math.random() * 60) + '%'; }
 
-/* ================= Хамт зурах болзоо ================= */
-const DATE_ART = {
-  temuulen: { say: ['…Би од зурна. Шөнө дээвэр дээрээс харагддаг тэр од.', 'Чиний зураг илүү гоё юм аа.', 'Энэ сарыг чамд зориуллаа.'], col: '#3a4a8a', art: [['star', 0.75, 0.22, 0.09], ['moon', 0.86, 0.15, 0.06], ['star', 0.62, 0.12, 0.05]] },
-  bilguun: { say: ['Нар зурчихъя! Чамайг шиг гэрэлтэй ☀', 'Ха, сагсан бөмбөг ч нэмье!', 'Хоёулаа их уран юм аа!'], col: '#e8902a', art: [['sun', 0.8, 0.2, 0.08], ['ball', 0.18, 0.78, 0.07], ['heart', 0.5, 0.86, 0.05]] },
-  khangai: { say: ['Би цэцэг зурна. Номын хуудсан дунд хатаасан шиг.', 'Энэ навчийг харж байна уу? Нарийн ажил.', 'Зураг зурахад ч гэсэн тооцоо хэрэгтэй.'], col: '#3a8a5a', art: [['flower', 0.2, 0.25, 0.07], ['flower', 0.82, 0.72, 0.06], ['heart', 0.5, 0.15, 0.04]] },
-  irmuun: { say: ['Нотууд… дуу зурж болдог юм шүү.', 'Энэ аяыг чи сонсох уу?', '…Чамтай зурах сайхан юм.'], col: '#7a5ab8', art: [['note', 0.2, 0.2, 0.07], ['note', 0.82, 0.3, 0.06], ['note', 0.7, 0.82, 0.05]] },
-  saruul: { say: ['Муур зурна. Бага байхдаа нэг муур байсан юм.', 'Чи ч бас муур дуртай юу?', 'Энэ зураг… танил санагдаж байна.'], col: '#3a6a8a', art: [['cat', 0.8, 0.75, 0.09], ['heart', 0.2, 0.2, 0.05]] }
+/* ================= Болзоо: кафе, парк, шөнийн тэнгэр ================= */
+const DATE_BOYS = ['temuulen', 'bilguun', 'khangai', 'irmuun', 'saruul'];
+const PLACES = {
+  cafe: { name: '☕ Кафе', loc: 'cafe', time: 'indoor', need: 1 },
+  park: { name: '🌳 Намрын парк', loc: 'park', time: 'dusk', need: 2 },
+  sky: { name: '🌌 Шөнийн тэнгэр', loc: 'roof', time: 'night', need: 4 }
 };
-function renderDrawPick() {
+// хөвгүүн бүрийн зан төрх
+const FLAV = {
+  temuulen: { hi: '…Ирчихлээ. Хоцорсонгүй шүү, би л эрт ирсэн юм.', bye: 'Дараа бас… хоёулаа ингэж байя. Зөвхөн хоёулаа.' },
+  bilguun: { hi: 'Ээ, чи ирлээ! Өнөөдөр бүх юм гоё болно доо, амлая!', bye: 'Өнөөдөр миний хамгийн сайхан өдөр байлаа. Үнэн шүү!' },
+  khangai: { hi: 'Яг цагтаа ирлээ. Би… 15 минутын өмнө ирчихсэн. Санаандгүй.', bye: 'Тооцоонд ороогүй ганц зүйл бол чи байлаа. Баярлалаа.' },
+  irmuun: { hi: 'Чамайг хүлээж байхдаа шинэ ая бодогдчихлоо.', bye: 'Өнөөдрийн ая… чиний нэртэй болно.' },
+  saruul: { hi: '…Чи үнэхээр ирчихлээ. Ирэхгүй байх гэж бодсон юм.', bye: 'Чамтай байхад би өөрийнхөөрөө байж чадаж байна.' }
+};
+// агшин бүр: [драм, хөвгүүний үг, [хариулт, 💗]...]
+const BEATS = {
+  cafe: [
+    ['stare', 'Чамд какао авчихлаа. Хөөсөн дээр нь зүрх зуруулсан… Битгий инээгээрэй.', [['Ийм хөөрхөн юм анх удаа харлаа 🥹', 3], ['Чи ичиж байна уу? Хацар чинь улайчихсан', 2], ['Баярлалаа', 1]]],
+    ['headpat', 'Уруул дээр чинь хөөс наалдчихсан байна. …Хөдлөхгүй бай.', [['(нүдээ аниад хүлээх)', 3], ['Ө-өөрөө арчина!', 2], ['Ха, чи ч бас наалдчихсан', 1]]],
+    ['handhold', 'Гадаа хүйтэн байна. Гар чинь хөрчихөөгүй биз дээ? …Нааш нь.', [['(гарыг нь чанга атгах)', 3], ['Чиний гар дулаахан юм', 2], ['Би бээлийтэй шүү', 0]]]
+  ],
+  park: [
+    ['handhold', 'Навч унаж байна. Барьж авбал хүсэл биелдэг гэдэг… Хамт барья.', [['Хүслээ хэлэхгүй, нууц!', 3], ['Чиний хүсэл юу вэ?', 2], ['Тэр чинь домог шүү дээ', 0]]],
+    ['stare', 'Үсэнд чинь навч наалдчихсан… Үгүй ээ, хөдлөхгүй. Ийм хөөрхөн харагдаж байна.', [['…Ингэж харахаа боль, ичлээ', 3], ['Чи ч бас хөөрхөн шүү', 2], ['Аваад өгөөч', 1]]],
+    ['cheektouch', 'Нар жаргаж байна. Энэ мөчийг мартахгүй байх гэж хичээж байна.', [['(хацарт нь зөөлөн хүрэх)', 3], ['Би ч мартахгүй', 2], ['Зураг авах уу?', 1]]]
+  ],
+  sky: [
+    ['stars', 'Хотын гэрлээс дээгүүр од харагдаж байна. Чамд үзүүлэх гэж хүлээсэн юм.', [['Хамгийн гоё од нь энд байна (чам руу харах)', 3], ['Ямар гоё юм бэ…', 2], ['Хүйтэн байна шүү', 0]]],
+    ['stare', 'Од харвахад хүсэл хэлдэг гэсэн. …Би аль хэдийн хэлчихлээ.', [['Ямар хүсэл вэ? Чамтай холбоотой юу?', 3], ['Би ч гэсэн хэлсэн', 2], ['Од харваагүй шүү дээ', 0]]],
+    ['kabedon', 'Явахгүй байгаач. …Арай жаахан. Ганцхан минут.', [['(толгой дохиж, ойртох)', 3], ['Би хаашаа ч явахгүй', 2], ['Гэрийнхэн хүлээж байгаа', 0]]]
+  ]
+};
+function renderDrawPick(pickBoy) {
   const s = S(), rs = s.roam || {}; const done = (s.dates && s.dates[today()]) || [];
-  if (Roam.isRunning()) { el.innerHTML = shell('🎨 Хамт зурах', `<p class="p2-note">Сургуулиас гарсны дараа паркад урих боломжтой. 🌳</p>`); el.onclick = onClick; return; }
-  const boys = Object.keys(DATE_ART).filter(id => id !== 'saruul' || reached() >= 3);
-  el.innerHTML = shell('🎨 Хамт зурах', `<p class="p2-note">Хэнийг паркад хамт зураг зурахыг урих вэ?</p><div class="p2-list">${boys.map(id => `<button type="button" data-date="${id}"><span class="av" style="background:${(C.CAST[id] || {}).color}">${esc(nameOf(id)[0])}</span><span class="tx"><b>${esc(nameOf(id))}</b><small>💗 ${((rs.bond || {})[id]) || 0}${done.includes(id) ? ' · өнөөдөр зурсан ✓' : ''}</small></span></button>`).join('')}</div>`);
+  if (Roam.isRunning()) { el.innerHTML = shell('💞 Болзоо', `<p class="p2-note">Сургуулиас гарсны дараа болзоонд урих боломжтой.</p>`); el.onclick = onClick; return; }
+  const boys = DATE_BOYS.filter(id => id !== 'saruul' || reached() >= 3);
+  if (!pickBoy) {
+    el.innerHTML = shell('💞 Болзоо', `<p class="p2-note">Хэнийг болзоонд урих вэ? 💗</p><div class="p2-list">${boys.map(id => `<button type="button" data-boy="${id}"><span class="av" style="background:${(C.CAST[id] || {}).color}">${esc(nameOf(id)[0])}</span><span class="tx"><b>${esc(nameOf(id))}</b><small>💗 ${((rs.bond || {})[id]) || 0}${done.includes(id) ? ' · өнөөдөр болзсон ✓' : ''}</small></span></button>`).join('')}</div>`);
+  } else {
+    el.innerHTML = shell('💞 ' + esc(nameOf(pickBoy)), `<p class="p2-note">Хаана уулзах вэ?</p><div class="p2-list">${Object.entries(PLACES).map(([k, P]) => { const ok = reached() >= P.need; return `<button type="button" data-place="${k}" data-who="${pickBoy}" ${ok ? '' : 'disabled'}><span class="av" style="background:#ffb3cf">${P.name.split(' ')[0]}</span><span class="tx"><b>${esc(P.name.slice(P.name.indexOf(' ') + 1))}</b><small>${ok ? '3 зүрх догдлох агшин' : `🔒 ${P.need}-р бүлгээс`}</small></span></button>`; }).join('')}</div>`);
+  }
   el.onclick = onClick;
 }
-function drawShape(g, kind, x, y, r, col, prog = 1) {
-  g.save(); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = Math.max(3, r * 0.12); g.lineCap = g.lineJoin = 'round';
-  g.beginPath();
-  if (kind === 'star') { for (let i = 0; i <= 10 * prog; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.stroke(); }
-  else if (kind === 'moon') { g.arc(x, y, r, 0.6, 0.6 + Math.PI * 1.6 * prog); g.stroke(); }
-  else if (kind === 'sun') { g.arc(x, y, r * 0.6, 0, Math.PI * 2 * prog); g.stroke(); for (let i = 0; i < 8 * prog; i++) { const a = i * Math.PI / 4; g.moveTo(x + Math.cos(a) * r * 0.8, y + Math.sin(a) * r * 0.8); g.lineTo(x + Math.cos(a) * r * 1.2, y + Math.sin(a) * r * 1.2); } g.stroke(); }
-  else if (kind === 'ball') { g.arc(x, y, r, 0, Math.PI * 2 * prog); g.moveTo(x - r, y); g.lineTo(x - r + 2 * r * prog, y); g.stroke(); }
-  else if (kind === 'heart') { g.moveTo(x, y + r); g.bezierCurveTo(x - r * 1.8, y - r * 0.3, x - r * 0.6, y - r * 1.5, x, y - r * 0.4); if (prog > 0.5) g.bezierCurveTo(x + r * 0.6, y - r * 1.5, x + r * 1.8, y - r * 0.3, x, y + r); g.stroke(); }
-  else if (kind === 'flower') { for (let i = 0; i < 5 * prog; i++) { const a = i * 1.2566; g.moveTo(x + Math.cos(a) * r * 0.9, y + Math.sin(a) * r * 0.9); g.arc(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, r * 0.38, a, a + Math.PI * 2); } g.moveTo(x, y + r * 0.4); g.lineTo(x, y + r * 0.4 + r * 1.6 * prog); g.stroke(); }
-  else if (kind === 'note') { g.ellipse(x, y + r * 0.8, r * 0.38, r * 0.28, -0.4, 0, Math.PI * 2); g.fill(); g.beginPath(); g.moveTo(x + r * 0.34, y + r * 0.7); g.lineTo(x + r * 0.34, y + r * 0.7 - r * 1.6 * prog); if (prog > 0.7) g.quadraticCurveTo(x + r * 0.9, y - r * 0.6, x + r * 0.8, y - r * 0.1); g.stroke(); }
-  else if (kind === 'cat') { g.arc(x, y, r * 0.7, 0, Math.PI * 2 * prog); if (prog > 0.5) { g.moveTo(x - r * 0.6, y - r * 0.3); g.lineTo(x - r * 0.55, y - r * 1.05); g.lineTo(x - r * 0.15, y - r * 0.68); g.moveTo(x + r * 0.6, y - r * 0.3); g.lineTo(x + r * 0.55, y - r * 1.05); g.lineTo(x + r * 0.15, y - r * 0.68); } g.stroke(); if (prog > 0.8) { g.beginPath(); g.arc(x - r * 0.25, y, r * 0.08, 0, 7); g.arc(x + r * 0.25, y, r * 0.08, 0, 7); g.fill(); } }
-  g.restore();
-}
-async function drawDate(who) {
+async function realDate(who, place) {
   close(true);
-  const de = $('#dateDraw'); de.hidden = false;
+  const P = PLACES[place], F = FLAV[who], Bs = BEATS[place];
+  const de = $('#dateDraw'); de.hidden = false; de.innerHTML = '';
   const hide = ['#dlg', '#chs', '#hud', '#bMenu', '#bPhone'].map(q => $(q)).filter(Boolean), was = hide.map(e => e.style.visibility); hide.forEach(e => { e.style.visibility = 'hidden'; });
   C.showLoad(true);
-  try { St.setLoc('park', 'day'); await C.ensureModels(St.modelsFor(['me', who])); await St.show(['me', who]); St.setPose('me', 'sit'); St.setPose(who, 'sit'); St.snapCam(); }
+  try { St.setLoc(P.loc, P.time); await C.ensureModels(St.modelsFor(['me', who])); await St.show(['me', who]); St.snapCam(); }
   finally { C.showLoad(false); }
-  const A = DATE_ART[who]; let color = '#ff6aa0', size = 6, erase = false, step = 0;
-  de.innerHTML = `<div class="dd-say"><b style="color:${(C.CAST[who] || {}).color}">${esc(nameOf(who))}</b><p>${esc(A.say[0])}</p></div>
-    <div class="dd-pad"><canvas width="720" height="520"></canvas>
-      <div class="dd-tools">${['#2a2236', '#ff6aa0', '#ff9a3a', '#ffd34a', '#5ac87a', '#5aa8ff', '#9a6ae8'].map(c => `<button type="button" data-col="${c}" style="--c:${c}" aria-label="Өнгө" aria-pressed="${c === color}"></button>`).join('')}
-      <button type="button" class="ib" data-t="size" aria-label="Зузаан">●</button><button type="button" class="ib" data-t="erase" aria-label="Баллуур">🧽</button><button type="button" class="ib" data-t="clear" aria-label="Цэвэрлэх">🗑</button></div>
-      <div class="row2"><button type="button" class="btn gold" data-t="done">Дуусгах 💗</button><button type="button" class="btn ghost" data-t="quit">Гарах</button></div></div>`;
-  const cv = de.querySelector('canvas'), g = cv.getContext('2d');
-  g.fillStyle = '#fffdf6'; g.fillRect(0, 0, cv.width, cv.height);
-  g.strokeStyle = 'rgba(120,160,220,.18)'; for (let y = 40; y < cv.height; y += 40) { g.beginPath(); g.moveTo(0, y); g.lineTo(cv.width, y); g.stroke(); }
-  let drawing = false, lx = 0, ly = 0;
-  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * cv.width, (e.clientY - r.top) / r.height * cv.height]; };
-  cv.onpointerdown = e => { drawing = true; [lx, ly] = pos(e); cv.setPointerCapture(e.pointerId); C.A.unlock(); };
-  cv.onpointermove = e => { if (!drawing) return; const [x, y] = pos(e); g.strokeStyle = erase ? '#fffdf6' : color; g.lineWidth = erase ? 26 : size; g.lineCap = 'round'; g.beginPath(); g.moveTo(lx, ly); g.lineTo(x, y); g.stroke(); lx = x; ly = y; };
-  cv.onpointerup = cv.onpointercancel = () => { drawing = false; };
-  // хөвгүүн ээлжлэн зурна
-  const partner = setInterval(() => {
-    if (step >= A.art.length) return;
-    const [k, x, y, r] = A.art[step]; let p = 0;
-    const anim = setInterval(() => { p = Math.min(1, p + 0.08); if (p >= 1) { clearInterval(anim); drawShape(g, k, x * cv.width, y * cv.height, r * cv.width, A.col, 1); } }, 60);
-    setTimeout(() => drawShape(g, k, x * cv.width, y * cv.height, r * cv.width, A.col, 1), 900);
-    de.querySelector('.dd-say p').textContent = A.say[Math.min(step, A.say.length - 1)];
-    St.setPose(who, step % 2 ? 'write' : 'sit'); step++;
-  }, 4200);
-  await new Promise(done => {
-    de.onclick = async e => {
-      const b = e.target.closest('button'); if (!b) return; C.A.sfx('click');
-      if (b.dataset.col) { color = b.dataset.col; erase = false; de.querySelectorAll('[data-col]').forEach(x => x.setAttribute('aria-pressed', x === b)); return; }
-      const t = b.dataset.t;
-      if (t === 'size') { size = size === 6 ? 14 : size === 14 ? 3 : 6; b.textContent = size === 14 ? '⬤' : size === 3 ? '·' : '●'; return; }
-      if (t === 'erase') { erase = !erase; b.setAttribute('aria-pressed', erase); return; }
-      if (t === 'clear') { g.fillStyle = '#fffdf6'; g.fillRect(0, 0, cv.width, cv.height); return; }
-      if (t === 'quit') return done();
-      if (t === 'done') {
-        const s = S(); s.dates = s.dates || {}; const d = today(); s.dates = { [d]: (s.dates[d] || []) };
-        if (!s.dates[d].includes(who)) { s.dates[d].push(who); bond(who, 3); s.gems += 3; C.toast(`💗 ${nameOf(who)} +3 · 💎 +3`, 'heart'); C.A.sfx('unlock'); C.updateHud(); }
-        C.persist();
-        de.querySelector('.dd-say p').textContent = 'Хоёулаа хамтдаа зурсан зураг… Хадгалъя гэж бодож байна. 🙂';
-        St.setPose(who, 'shy');
-        const canFeed = !!(U() && U().canShareToFeed && U().canShareToFeed('image'));
-        de.querySelector('.dd-pad .row2').innerHTML = `${canFeed ? `<button type="button" class="btn gold" data-t="post">📰 Нийтлэх</button>` : ''}<button type="button" class="btn ghost" data-t="quit">Дуусгах</button>`;
-        return;
-      }
-      if (t === 'post') { const out = document.createElement('canvas'); out.width = cv.width; out.height = Math.round(cv.width * 1.25); const og = out.getContext('2d'); og.fillStyle = '#fffdf6'; og.fillRect(0, 0, out.width, out.height); og.drawImage(cv, 0, 0); await brand(out); b.disabled = true; await postImage('feed', out.toDataURL('image/jpeg', 0.88), '🎨💗'); b.disabled = false; return; }
-    };
+  const col = (C.CAST[who] || {}).color, nm = esc(nameOf(who));
+  let gained = 0, quit = false;
+  const sayBox = (txt, mine) => { de.innerHTML = `<div class="dd-say dd-big">${mine ? '' : `<b style="color:${col}">${nm}</b>`}<p>${esc(txt)}</p><button type="button" class="dd-x" data-t="quit" aria-label="Гарах">✕</button></div>`; };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const tapNext = () => new Promise(r => { de.onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.t === 'quit') { quit = true; return r(); } r(); }; });
+  const ask = opts => new Promise(r => {
+    de.insertAdjacentHTML('beforeend', `<div class="dd-ch">${opts.map((o, i) => `<button type="button" class="btn" data-i="${i}">${esc(o[0])}</button>`).join('')}</div>`);
+    de.onclick = e => { const b = e.target.closest('button'); if (!b) return; C.A.sfx('click'); if (b.dataset.t === 'quit') { quit = true; return r(null); } if (b.dataset.i != null) r(opts[+b.dataset.i]); };
   });
-  clearInterval(partner); de.onclick = null; de.innerHTML = ''; de.hidden = true; hide.forEach((e, i) => { e.style.visibility = was[i]; });
+  Drama.start('stare', ['me', who]); St.speak(who); sayBox(F.hi); await tapNext();
+  for (const [kind, line, opts] of Bs) {
+    if (quit) break;
+    Drama.start(kind, ['me', who]); St.speak(null); await wait(900);
+    St.speak(who); sayBox(line); const pick = await ask(opts); if (!pick) break;
+    St.speak('me'); sayBox(pick[0], true); gained += pick[1];
+    if (pick[1] >= 3) { C.A.sfx('unlock'); C.toast('💓 Зүрх догдлов!', 'heart'); }
+    await wait(1400);
+  }
+  if (!quit) {
+    St.speak(who); sayBox(F.bye);
+    const s = S(); s.dates = s.dates || {}; const d = today(); s.dates = { [d]: (s.dates[d] || []) };
+    const first = !s.dates[d].includes(who);
+    bond(who, Math.max(1, gained));
+    if (first) { s.dates[d].push(who); s.gems += 3; }
+    C.toast(`💗 ${nameOf(who)} +${Math.max(1, gained)}${first ? ' · 💎 +3' : ''}`, 'heart'); C.updateHud(); C.persist();
+    const canFeed = !!(U() && U().canShareToFeed && U().canShareToFeed('image'));
+    de.insertAdjacentHTML('beforeend', `<div class="dd-ch">${canFeed ? '<button type="button" class="btn gold" data-t="post">📸 Хамтын зураг нийтлэх</button>' : ''}<button type="button" class="btn ghost" data-t="end">Болзоог дуусгах 💗</button></div>`);
+    await new Promise(r => {
+      de.onclick = async e => {
+        const b = e.target.closest('button'); if (!b) return; C.A.sfx('click');
+        if (b.dataset.t === 'end' || b.dataset.t === 'quit') return r();
+        if (b.dataset.t === 'post') {
+          de.style.visibility = 'hidden'; await new Promise(q => requestAnimationFrame(() => requestAnimationFrame(q)));
+          const cv = St.snapshot(1080); de.style.visibility = '';
+          await brand(cv); b.disabled = true; await postImage('feed', cv.toDataURL('image/jpeg', 0.88), '💞'); b.disabled = false;
+        }
+      };
+    });
+  }
+  Drama.stop(true); de.onclick = null; de.innerHTML = ''; de.hidden = true; hide.forEach((e, i) => { e.style.visibility = was[i]; });
   await C.restoreScene();
   const r = onClose; onClose = null; if (r) r();
 }

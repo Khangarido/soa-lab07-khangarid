@@ -182,6 +182,7 @@ export function onUpdate(fn) { hooks.push(fn); return () => { hooks = hooks.filt
 const portrait = () => camera.aspect < 0.8;
 function aim() {
   camSpeed = 3;
+  if (mode === 'drama' && dramaAim) { dramaAim(speaker); return; }
   if (mode !== 'vn') return;
   const a = camera.aspect, tf = Math.tan(THREE.MathUtils.degToRad(15));
   if (speaker) {
@@ -239,6 +240,9 @@ export function creatorMode(id, face) {
   camSpeed = 4;
 }
 export function getMode() { return mode; }
+export function getScene() { return scene; }
+let dramaAim = null;
+export function dramaMode(fn) { dramaAim = fn; mode = fn ? 'drama' : 'vn'; if (!fn) aim(); else fn(speaker); }
 export function spin(id, dy) { const c = charOf(id); if (c) c.root.rotation.y += dy; }
 
 function frame() {

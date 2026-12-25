@@ -95,6 +95,7 @@ function sched() {
 export function sfx(name) {
   if (!ctx) return; const t = ctx.currentTime;
   switch (name) {
+    case 'beat': kick(t, 0.55, sfxGain); kick(t + 0.17, 0.38, sfxGain); break;
     case 'click': tone(t, 880, 0.06, 'square', 0.05, sfxGain, 0.002, 3000); break;
     case 'choose': tone(t, 660, 0.08, 'triangle', 0.12, sfxGain); tone(t + 0.06, 990, 0.12, 'triangle', 0.1, sfxGain); break;
     case 'hit': noise(t, 0.18, 0.5, 900, 'lowpass', sfxGain); kick(t, 0.7, sfxGain); break;

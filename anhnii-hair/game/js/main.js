@@ -5,8 +5,9 @@ import { CAST, ROUTES, TRAITS, STAT_KEYS, STAT_NAME, SEASONS, FREE_CHAPTERS, BLU
 import { fetchModel, hasModel } from './chars.js';
 import * as Roam from './roam.js';
 import * as Phone from './phone.js';
+import * as Drama from './drama.js';
 
-export const VERSION = '1.5.0';
+export const VERSION = '1.6.0';
 /* ---------- Бүх UI бичвэр нэг дор ---------- */
 const T = {
   menu: 'Цэс', cont: 'Үргэлжлүүлэх', chapters: 'Бүлгүүд', wardrobe: 'Шүүгээ', store: 'Чимэглэл', roam: 'Сургуулиар алхах', boutique: 'Хувцасны бутик', bqTry: 'Дарж өмсөж үзээрэй — чирж эргүүлнэ', bqBuy: 'Авах', bqWear: 'Өмсөх', bqOut: 'Гарах', bqWorn: 'Шинэ хувцсаа өмслөө', gems: 'Алмаз авах', missions: 'Өдрийн бэлэг',
@@ -188,8 +189,8 @@ async function restoreScene() { if (game) await applyVis(); else St.setLoc('gate
 function updatePhoneDot() { const b = $('#bPhone'); if (b) b.classList.toggle('dot', Phone.unread() > 0); }
 async function openMyPhone() {
   const hide = ['#dlg', '#chs', '#hud', '#bMenu', '#bPhone'].map(q => $(q)).filter(Boolean); const was = hide.map(e => e.style.visibility);
-  hide.forEach(e => { e.style.visibility = 'hidden'; }); closePhone();
-  try { await Phone.open(); } finally { hide.forEach((e, i) => { e.style.visibility = was[i]; }); updatePhoneDot(); }
+  hide.forEach(e => { e.style.visibility = 'hidden'; }); closePhone(); Drama.stop(true);
+  try { await Phone.open(); } finally { hide.forEach((e, i) => { e.style.visibility = was[i]; }); updatePhoneDot(); if (game && game.vis.drama && !Drama.active()) await applyDrama(); }
 }
 function updateHud() { const h = $('#hudGems'); if (h) h.textContent = save.gems; }
 
@@ -263,6 +264,15 @@ function cond(c) {
 }
 // Гол дүр (охин) тайзан дээр байнга харагдана — хувцас, төрх нь үргэлж ил
 const withMe = ids => { ids = ids.filter(Boolean).filter(i => i !== 'me'); return ids.length >= 3 ? ids : ['me', ...ids]; };
+async function applyDrama() {
+  const d = game && game.vis.drama; if (!d) return;
+  const [kind, a, b] = d, ids = [a, b].filter(Boolean);
+  const showIds = withMe(game.vis.show || []); for (const id of ids) if (!showIds.includes(id)) showIds.push(id);
+  await ensureModels(St.modelsFor(showIds)); await St.show(showIds, game.vis.poses);
+  // үзэгдэлд оролцохгүй хүмүүсийг түр нууна
+  for (const id of showIds) if (!ids.includes(id)) { const c = St.charOf(id); if (c) c.root.removeFromParent(); }
+  Drama.start(kind, ids);
+}
 async function applyVis() {
   const v = game.vis;
   if (v.loc) St.setLoc(v.loc, v.time);
@@ -272,6 +282,7 @@ async function applyVis() {
   try { await St.show(ids, v.poses); } finally { showLoad(false); }
   for (const [id, p] of Object.entries(v.poses || {})) St.setPose(id, p);
   St.snapCam();
+  if (v.drama) { await applyDrama(); St.snapCam(); } else Drama.stop(true);
 }
 // Өгүүлэмжийн үйл үгээр тайзан дээрх дүрүүдийг хөдөлгөнө: «алхаж», «сууж», «индүүдэж», «толгой дохив» гэх мэт
 const ACTIONS = [
@@ -335,15 +346,16 @@ async function runStory() {
       if (k !== 'chat') closePhone();
       if (k === 'go') { game.sc = op[1]; game.at = 0; sc = DATA.scenes[game.sc]; i = 0; continue; }
       if (k === 'if') { if (cond(op[1])) { game.sc = op[2]; game.at = 0; sc = DATA.scenes[game.sc]; i = 0; continue; } i++; continue; }
-      if (k === 'loc') { game.vis.loc = op[1]; game.vis.time = op[2]; St.setLoc(op[1], op[2]); St.snapCam(); i++; continue; }
-      if (k === 'show') { game.vis.show = op.slice(1); game.vis.poses = {}; await applyVis(); if (dead()) return; i++; continue; }
+      if (k === 'drama') { if (op[1] === 'end') { game.vis.drama = null; Drama.stop(); } else { game.vis.drama = [op[1], op[2] || 'me', op[3]]; await applyDrama(); } i++; continue; }
+      if (k === 'loc') { if (game.vis.drama) { game.vis.drama = null; Drama.stop(true); } game.vis.loc = op[1]; game.vis.time = op[2]; St.setLoc(op[1], op[2]); St.snapCam(); i++; continue; }
+      if (k === 'show') { if (game.vis.drama) { game.vis.drama = null; Drama.stop(true); } game.vis.show = op.slice(1); game.vis.poses = {}; await applyVis(); if (dead()) return; i++; continue; }
       if (k === 'music') { A.setMood(op[1]); i++; continue; }
       if (k === 'flag') { game.fl[op[1]] = true; i++; continue; }
       if (k === 'n' || k === 'th' || k === 'say') {
         save.prog = game; persist();
         const who = k === 'say' ? op[1] : k, text = k === 'say' ? op[2] : op[1];
         if (k === 'say' && op[4]) { game.vis.poses[op[1]] = op[4]; St.setPose(op[1], op[4]); }
-        if (k === 'n' || k === 'th') autoPose(R(text), k);
+        if ((k === 'n' || k === 'th') && !Drama.active()) autoPose(R(text), k);
         await say(who, R(text), k === 'say' ? op[3] : null); if (dead()) return;
         logLine(who, R(text));
         i++; continue;
@@ -723,7 +735,7 @@ async function onScreenClick(e) {
     if (d.go === 'cont') { if (busy && game) { closeAll(); return; } await goNext(); return; }
     if (d.go === 'phone') { closeAll(); await openMyPhone(); return; }
     if (d.go === 'wardrobe') { closeAll(); await openCreator('wardrobe'); if (game && !busy) runStory(); return; }
-    if (d.go === 'roam') { closeAll(); closePhone(); const hideEls = ['#dlg', '#chs', '#hud', '#bMenu', '#bPhone'].map(q => $(q)).filter(Boolean); const was = hideEls.map(e => e.style.visibility); hideEls.forEach(e => { e.style.visibility = 'hidden'; }); try { await Roam.start({ save: () => save, CAST, persist, toast, updateHud, A, ensureModels, showLoad, uCall, openPhone: () => Phone.open() }); } finally { hideEls.forEach((e, i) => { e.style.visibility = was[i]; }); } if (game) { if (!busy) runStory(); else applyVis(); } else St.setLoc('gate', 'day'); return; }
+    if (d.go === 'roam') { closeAll(); closePhone(); Drama.stop(true); const hideEls = ['#dlg', '#chs', '#hud', '#bMenu', '#bPhone'].map(q => $(q)).filter(Boolean); const was = hideEls.map(e => e.style.visibility); hideEls.forEach(e => { e.style.visibility = 'hidden'; }); try { await Roam.start({ save: () => save, CAST, persist, toast, updateHud, A, ensureModels, showLoad, uCall, openPhone: () => Phone.open() }); } finally { hideEls.forEach((e, i) => { e.style.visibility = was[i]; }); } if (game) { if (!busy) runStory(); else applyVis(); } else St.setLoc('gate', 'day'); return; }
     if (d.go === 'boutique') { closeAll(); await openBoutique(); if (game) { if (!busy) runStory(); else applyVis(); } return; }
     openScreen(d.go); return;
   }
@@ -794,7 +806,7 @@ let crTab = 'body', crFace = false;
 // mode: 'first' | 'wardrobe' | 'outfit'
 function openCreator(mode, prompt) {
   return new Promise(async res => {
-    const el = $('#creator'); el.hidden = false; $('#dlg').hidden = true; $('#chs').hidden = true; closePhone();
+    const el = $('#creator'); el.hidden = false; $('#dlg').hidden = true; $('#chs').hidden = true; closePhone(); Drama.stop(true);
     const prevLoc = game && game.vis.loc;
     if (mode !== 'outfit' || !prevLoc || St.isSchool(prevLoc)) St.setLoc('bedroom', 'day');
     crTab = mode === 'first' ? 'name' : mode === 'outfit' ? 'cloth' : (crTab === 'name' ? 'body' : crTab);
@@ -852,7 +864,7 @@ function openCreator(mode, prompt) {
 let bqCat = 'set';
 function openBoutique() {
   return new Promise(async res => {
-    const el = $('#creator'); el.hidden = false; $('#dlg').hidden = true; $('#chs').hidden = true; closePhone();
+    const el = $('#creator'); el.hidden = false; $('#dlg').hidden = true; $('#chs').hidden = true; closePhone(); Drama.stop(true);
     const base = structuredClone(save.look); let tryId = null;
     St.setLoc('boutique', 'day');
     await ensureModels(St.modelsFor(['me']));
@@ -948,6 +960,7 @@ async function boot(cfg) {
   $('#stageTap').addEventListener('click', tapAdvance);
   $('#phone').addEventListener('click', tapAdvance);
   addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && $('#scr').hidden && $('#creator').hidden) { e.preventDefault(); tapAdvance(); } });
+  Drama.init(A);
   Phone.init({ save: () => save, CAST, persist, toast, updateHud, A, ensureModels, showLoad, uCall, buyReal, canSell, restoreScene, updatePhoneDot });
   $('#bPhone').addEventListener('click', e => { e.stopPropagation(); A.unlock(); A.sfx('click'); if (screenStack.length || !$('#creator').hidden) return; openMyPhone(); });
   updatePhoneDot();
@@ -988,5 +1001,5 @@ function start() {
     setTimeout(() => boot(null), 4000);
   } else boot(null);
 }
-window.__ah = { Roam, ensure: ensureModels, save: () => save, game: () => game, St, tap: tapAdvance, busy: () => busy, line: () => !!lineResolve, typing: () => !!typing, data: () => DATA };
+window.__ah = { Roam, Drama, ensure: ensureModels, save: () => save, game: () => game, St, tap: tapAdvance, busy: () => busy, line: () => !!lineResolve, typing: () => !!typing, data: () => DATA };
 start();
