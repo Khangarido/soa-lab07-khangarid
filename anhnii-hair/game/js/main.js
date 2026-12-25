@@ -11,7 +11,7 @@ import * as Anim from './anim.js';
 import { BOUTIQUE, BQ_CATS, wearItem, DEF_LOOK } from './shop.js';
 import { POSES } from './chars.js';
 
-export const VERSION = '1.8.0';
+export const VERSION = '1.9.0';
 /* ---------- Бүх UI бичвэр нэг дор ---------- */
 const T = {
   menu: 'Цэс', cont: 'Үргэлжлүүлэх', chapters: 'Бүлгүүд', wardrobe: 'Шүүгээ', store: 'Чимэглэл', roam: 'Сургуулиар алхах', boutique: 'Хувцасны бутик', bqTry: 'Дарж өмсөж үзээрэй — чирж эргүүлнэ', bqBuy: 'Авах', bqWear: 'Өмсөх', bqOut: 'Гарах', bqWorn: 'Шинэ хувцсаа өмслөө', gems: 'Алмаз авах', missions: 'Өдрийн бэлэг',
@@ -248,8 +248,11 @@ function applyContent(ct) {
   St.setUniform({});
   for (const [k, p] of Object.entries(ct.poses || {})) POSES[k] = structuredClone(p);
   if (ct.map) Roam.setBaseMap(ct.map);
+  St.setWardrobe(ct.wardrobe);
   if (Array.isArray(ct.boutique)) for (const it of ct.boutique) { const i = BOUTIQUE.findIndex(x => x.id === it.id); if (i >= 0) BOUTIQUE[i] = Object.assign(BOUTIQUE[i], it); else BOUTIQUE.push(it); }
 }
+// энэ мөрөнд хувцас солих дүрэм байгаа эсэх
+function wearRuled(sc, i) { const R = CONTENT.wardrobe && CONTENT.wardrobe.rules; return !!(R && R.line && R.line[sc] && R.line[sc][i]); }
 async function applyAnim(an) {
   const ids = an.cast || Object.keys((an.keys[0] || {}).c || {});
   await ensureModels(St.modelsFor(ids));
@@ -340,6 +343,8 @@ async function runStory() {
       if (k === 'go') { game.sc = op[1]; game.at = 0; sc = DATA.scenes[game.sc]; i = 0; continue; }
       if (k === 'if') { if (cond(op[1])) { game.sc = op[2]; game.at = 0; sc = DATA.scenes[game.sc]; i = 0; continue; } i++; continue; }
       if ((k === 'loc' || k === 'show' || k === 'drama') && Anim.active()) Anim.stop();
+      St.setWearCtx(game.sc, i);
+      if ((k === 'n' || k === 'th' || k === 'say') && wearRuled(game.sc, i)) { await St.redressAll(); if (dead()) return; }
       if (k === 'drama') { if (op[1] === 'end') { game.vis.drama = null; Drama.stop(); } else { game.vis.drama = [op[1], op[2] || 'me', op[3]]; await applyDrama(); } i++; continue; }
       if (k === 'loc') { if (game.vis.drama) { game.vis.drama = null; Drama.stop(true); } game.vis.loc = op[1]; game.vis.time = op[2]; St.setLoc(op[1], op[2]); St.snapCam(); i++; continue; }
       if (k === 'show') { if (game.vis.drama) { game.vis.drama = null; Drama.stop(true); } game.vis.show = op.slice(1); game.vis.poses = {}; await applyVis(); if (dead()) return; i++; continue; }
@@ -833,7 +838,7 @@ function openCreator(mode, prompt) {
       if (d.c) { const g = d.c, v = d.v || null; if (['hatCol', 'scarfCol', 'bowCol'].includes(g)) save.look[g] = v; else { save.look.col[g] = v; if (save.look.pat) delete save.look.pat[g]; } await syncPlayer(); persist(); renderCreator(mode, prompt); return; }
       if (d.bq) { wearItem(save.look, BOUTIQUE.find(x => x.id === d.bq)); await syncPlayer(); persist(); renderCreator(mode, prompt); return; }
       if (d.act === 'boutique') { el.hidden = true; await openBoutique(); el.hidden = false; St.setLoc('bedroom', 'day'); await St.show(['me']); St.creatorMode('me', crFace); St.snapCam(); renderCreator(mode, prompt); return; }
-      if (d.o) { const o = OUTFITS.find(x => x.id === d.o); Object.assign(save.look.col, o.col); save.look.pat = {}; save.look.col2 = {}; if (o.scarf && save.owned.includes('scarf')) save.look.scarf = true; save.look.outfit = o.id; await syncPlayer(); persist(); renderCreator(mode, prompt); return; }
+      if (d.o) { const o = OUTFITS.find(x => x.id === d.o); Object.assign(save.look.col, o.col); delete save.look.wear; save.look.pat = {}; save.look.col2 = {}; if (o.scarf && save.owned.includes('scarf')) save.look.scarf = true; save.look.outfit = o.id; await syncPlayer(); persist(); renderCreator(mode, prompt); return; }
       if (d.k) {
         const k = d.k, v = d.v, L = save.look;
         if (k === 'body') { L.body = v; if (L.hair === 'fa' || L.hair === 'fb') { /* үс хэвээр */ } }

@@ -35,6 +35,7 @@ export function wearItem(L, it) {
   if (it.scarf) { L.scarf = true; L.scarfCol = it.scarf; }
   if (it.hat) { L.hat = it.hat[0]; L.hatCol = it.hat[1]; }
   if (it.bow) { L.bow = it.bow[0]; L.bowCol = it.bow[1]; }
+  if (it.wear) L.wear = structuredClone(it.wear); else delete L.wear;
   L.outfit = it.id;
 }
 // гол дүрийн анхны төрх

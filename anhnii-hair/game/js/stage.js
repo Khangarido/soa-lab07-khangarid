@@ -1,5 +1,6 @@
 // Тайз: рендер, камер, дүрүүдийг байрлуулах, горимууд
 import * as THREE from 'three';
+import { pickOutfit, lookFlags, HEROINE_KINDS } from './garments.js';
 import { Char, fetchModel, hasModel } from './chars.js';
 import { buildLocation, skyFor } from './locations.js';
 
@@ -128,7 +129,20 @@ export const isSchool = id => SCHOOL.includes(id);
 export const UNIFORM_DEF = { blazer: '#1c2648', skirt: '#6c6e74', pants: '#6c6e74', shoes: '#141418', tie1: '#1e2a5a', tie2: '#b0303a', emblem: '#e8c860', skirtLen: 1, gymTop: '#eef2f6', gymBottom: '#1e2a4a' };
 export const UNIFORM = Object.assign({}, UNIFORM_DEF);
 export function setUniform(u) { Object.assign(UNIFORM, UNIFORM_DEF, u || {}); }
+// Хувцасны шүүгээ (Студиос): иж бүрдэл, хэзээ юу өмсөх дүрэм
+let WARD = null, wctx = {};
+export function setWardrobe(w) { WARD = w && w.outfits ? w : null; }
+export function getWardrobe() { return WARD; }
+export function setWearCtx(sc, i) { wctx = { sc, i }; }
 export function uniformLook(id, look, locId = curLoc) {
+  if (look && WARD) {
+    const [o, why] = pickOutfit(WARD, id, { loc: locId, sc: wctx.sc, i: wctx.i });
+    if (o && (id !== 'me' || why === 'line' || why === 'scene' || HEROINE_KINDS.includes(o.kind))) {
+      const L = Object.assign({}, look, lookFlags(o.items)); L.wear = o.items; L.skirt = null; L.tie = false; L.outfitId = o.id;
+      return L;
+    }
+  }
+  if (look && look.wear) return look;
   if (!look || !SCHOOL.includes(locId) || !STUDENTS.includes(id)) return look;
   const girl = (look.body || 'm') !== 'm', L = Object.assign({}, look), U = UNIFORM;
   const gym = locId === 'gym';

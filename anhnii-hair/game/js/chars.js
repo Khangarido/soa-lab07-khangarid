@@ -1,5 +1,6 @@
 // Дүрүүд: VRoid загвар ачаалах, өнгө, үс, дагалдах хэрэгсэл, байрлал, хувирал
 import * as THREE from 'three';
+import { buildWear, disposeWear, setDeps as setWearDeps } from './garments.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '../lib/three-vrm.module.min.js';
 
@@ -146,6 +147,7 @@ function grayOf(tex, boost = false) {
 
 /* ---- дагалдах ---- */
 const grad = (() => { const d = new Uint8Array([90, 180, 255]); const t = new THREE.DataTexture(d, 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
+setWearDeps({ grad, drawPattern: (g, w, h, pat, c1, c2) => drawPattern(g, w, h, pat, c1, c2) });
 let _scr = null;
 function phoneScreenTex() {
   if (_scr) return _scr;
@@ -300,10 +302,21 @@ export class Char {
     const L = this.look;
     for (const m of this.baseMeshes) {
       const n = matOf(m).name || '';
-      m.visible = !(/HAIR/.test(n) && L.hair !== L.body);
+      m.visible = !(/HAIR/.test(n) && L.hair !== L.body) && !(L.wear && /CLOTH/.test(n));
     }
     for (const g of Object.keys(COLOR_RX)) this.applyColor(g);
-    this.buildAcc(); this.applyBuild();
+    this.buildAcc(); this.applyWear(); this.applyBuild();
+  }
+  // каталогийн хувцас (garments.js)
+  applyWear() {
+    const key = this.look.wear ? JSON.stringify(this.look.wear) : '';
+    if (key === this.wearKey) return;
+    disposeWear(this.wearMeshes); this.wearMeshes = []; this.wearKey = key;
+    if (!key) return;
+    const body = this.baseMeshes.find(m => /Body_00_SKIN/.test(matOf(m).name || ''));
+    if (!body) return;
+    this.wearMeshes = buildWear(this, this.look.wear);
+    for (const m of this.wearMeshes) body.parent.add(m);
   }
   meshes() { const a = []; this.vrm.scene.traverse(o => { if (o.isSkinnedMesh) a.push(o); }); return a; }
   applyColor(group) {
@@ -460,8 +473,8 @@ export class Char {
       g.position.set(0, low + (top - low) * 0.42, front + r * 0.16);
       head.add(g); this.acc.glasses = g;
     }
-    this.buildSkirt(L.skirt, L.skirtLen || 1);
-    if (L.tie) this.buildTie(L.tie === true ? ['#1e2a5a', '#b0303a'] : L.tie);
+    if (!L.wear) this.buildSkirt(L.skirt, L.skirtLen || 1);
+    if (L.tie && !L.wear) this.buildTie(L.tie === true ? ['#1e2a5a', '#b0303a'] : L.tie);
     if (L.earring) { // мөнгөлөг ээмэг
       const g = new THREE.Group(); const mt = new THREE.MeshBasicMaterial({ color: 0xd8dce4 });
       for (const sx of L.earring === 'one' ? [1] : [-1, 1]) {
@@ -755,6 +768,7 @@ export class Char {
     if (this.slot) { this.vrm.scene.updateMatrixWorld(true); this.slot.inst.springBoneManager?.update(dt); }
   }
   dispose() {
+    disposeWear(this.wearMeshes);
     this.unGraft();
     if (this.vrm) { VRMUtils.deepDispose(this.vrm.scene); }
     this.root.removeFromParent();
