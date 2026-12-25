@@ -1,6 +1,6 @@
 // 👗 Хувцас солих өрөө: хувцас бүр зурагтай хавтан, дарахад шууд өмсөнө, өнгө/хээ/даавуу/хэмжээ, иж бүрдэл хадгалах,
 // сэдэвтэй загварын сорил (ангийнхан одоор үнэлнэ).
-import { CATALOG, CATS, PARAMS, FABRICS, PREMIUM_FAB, byId, resolve, lookFlags, patCanvas } from './garments.js';
+import { CATALOG, CATS, PARAMS, FABRICS, PREMIUM_FAB, byId, resolve, lookFlags, patCanvas, inDressRoom } from './garments.js';
 
 const PATS = [['', 'Энгийн'], ['dots', 'Цэгтэй'], ['plaid', 'Алаг'], ['stripe', 'Судалтай'], ['hearts', 'Зүрхтэй'], ['floral', 'Цэцэгтэй'], ['stars', 'Одтой'], ['check', 'Дөрвөлжин']];
 const SW = ['#ffffff', '#f4ece0', '#e8dcc8', '#c8b088', '#8a6a4a', '#5a3a24', '#1a1a22', '#3a3a44', '#8a8a96', '#c8c8d0',
@@ -153,7 +153,7 @@ export function open(opt = {}) {
     };
     const timeLeft = () => S.limit ? Math.max(0, S.limit - Math.floor((Date.now() - S.t0) / 1000)) : 0;
     const render = () => {
-      const list = S.cat === 'mine' ? null : CATALOG.filter(x => x.cat === S.cat);
+      const list = S.cat === 'mine' ? null : CATALOG.filter(x => x.cat === S.cat && inDressRoom(x));
       const mine = save.outfits || [];
       el.innerHTML = `<header class="dz-h"><button type="button" class="dz-ib" data-a="done" aria-label="Буцах">‹</button>
           <div class="dz-ti">${S.theme ? `<small>Сэдэв</small><b>${esc(THEMES[S.theme].n)}</b>` : '<b>👗 Хувцас солих өрөө</b>'}</div>
@@ -281,4 +281,4 @@ body.dz-open #bMenu,body.dz-open #hud,body.dz-open #bPhone,body.dz-open #dlg{dis
 `;
   document.head.appendChild(st);
 }
-export const catalogSize = () => CATALOG.length;
+export const catalogSize = () => CATALOG.filter(inDressRoom).length;

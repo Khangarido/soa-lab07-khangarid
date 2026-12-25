@@ -145,12 +145,35 @@ export const CATALOG = [
   T('hairclip', 'Үсний хавчаар', 'acc', 'look', {}, ['#ffd36b', '#fff', '#fff'], { look: { clip: true } })
 ];
 export const byId = id => CATALOG.find(x => x.id === id);
+/* ---------- 👚 Хувцасны сан (студид засна) ----------
+   lib = { items: [{ id, base, n, p, c, pat, ps, fab, x, pr, who: 'all'|'girls'|'boys', show }] }
+   id нь үндсэн хувцасны id бол тэр хувцсыг засна, үгүй бол base-ээс шинэ хувцас үүсгэнэ. */
+const PRISTINE = structuredClone(CATALOG);
+export const isBuiltin = id => PRISTINE.some(x => x.id === id);
+export const pristine = id => PRISTINE.find(x => x.id === id);
+export function applyLibrary(lib) {
+  CATALOG.length = 0; for (const b of PRISTINE) CATALOG.push(structuredClone(b));
+  for (const it of (lib && lib.items) || []) {
+    const own = byId(it.id), base = own || byId(it.base); if (!base) continue;
+    const b = own || Object.assign(structuredClone(base), { id: it.id });
+    if (!own) { const bi = CATALOG.indexOf(byId(it.base)); CATALOG.splice(bi + 1, 0, b); }
+    if (it.n) b.n = String(it.n).slice(0, 40);
+    if (it.p) b.p = Object.assign({}, b.p, it.p);
+    if (it.c) b.c = [0, 1, 2].map(i => hex6(it.c[i] || b.c[i]));
+    if (it.x) b.x = Object.assign({}, b.x, it.x);
+    for (const k of ['pat', 'ps', 'fab']) if (it[k] != null) b[k] = it[k];
+    b.x = Object.assign({}, b.x, { pr: +it.pr || 0, who: it.who || b.x.who || 'all', show: it.show !== false, user: own ? 0 : 1 });
+  }
+}
+// хэн өмсөж болох вэ: girl = true бол охин
+export const wearable = (b, girl) => { const w = b.x.who || 'all'; return w === 'all' || (girl ? w === 'girls' : w === 'boys'); };
+export const inDressRoom = b => b.x.show !== false && wearable(b, true);
 const FAB_DEF = { sweater: 'knit', turtleneck: 'knit', cardigan: 'knit', long_cardigan: 'knit', jeans: 'denim', denim_jacket: 'denim', blazer: 'wool', coat: 'wool', vest: 'wool', slacks: 'wool', school_skirt: 'wool', pleated: 'wool', puffer: 'quilt', bomber: 'cotton', boots: 'leather', long_boots: 'leather', loafers: 'leather', mary_jane: 'leather', belt: 'leather', party: 'satin', long_dress: 'satin', nightgown: 'satin', gloves: 'knit', tights: 'chiffon', leggings: 'cotton', cargo: 'cotton', wide: 'cotton' };
 function defFab(b) { return FAB_DEF[b.id] || b.x.fab || 'cotton'; }
 // хувцасны бүрэн тохиргоо (каталогийн анхны утга + засвар)
 export function resolve(it) {
   const b = byId(it.g); if (!b) return null;
-  return { ...b, fab: it.fab || b.fab || defFab(b), c: [0, 1, 2].map(i => (it.c && it.c[i]) || b.c[i]), pat: it.pat ?? b.pat ?? '', ps: it.ps ?? 1, p: Object.assign({ len: 0.5, sleeve: 0.3, neck: 0.2, neckW: 0.3, fit: 0.35, sleeveFit: 0.5, cuff: 0, open: 0, rise: 0.5, flare: 0.2, pleats: 0, height: 0.1, sole: 0.5, skirtLen: 0.4, thick: 0.3, layer: 0 }, b.p, it.p || {}), x: Object.assign({}, b.x, it.x || {}) };
+  return { ...b, fab: it.fab || b.fab || defFab(b), c: [0, 1, 2].map(i => (it.c && it.c[i]) || b.c[i]), pat: it.pat ?? b.pat ?? '', ps: it.ps ?? b.ps ?? 1, p: Object.assign({ len: 0.5, sleeve: 0.3, neck: 0.2, neckW: 0.3, fit: 0.35, sleeveFit: 0.5, cuff: 0, open: 0, rise: 0.5, flare: 0.2, pleats: 0, height: 0.1, sole: 0.5, skirtLen: 0.4, thick: 0.3, layer: 0 }, b.p, it.p || {}), x: Object.assign({}, b.x, it.x || {}) };
 }
 // иж бүрдлийн төрхийн нэмэлт (малгай, шил гэх мэт)
 export function lookFlags(items) {

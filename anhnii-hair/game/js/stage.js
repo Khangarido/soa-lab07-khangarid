@@ -135,6 +135,7 @@ export function setWardrobe(w) { WARD = w && w.outfits ? w : null; }
 export function getWardrobe() { return WARD; }
 export function setWearCtx(sc, i) { wctx = { sc, i }; }
 export function uniformLook(id, look, locId = curLoc) {
+  if (look && look.keepWear) return look; // студийн урьдчилан харах
   if (look && WARD) {
     const [o, why] = pickOutfit(WARD, id, { loc: locId, sc: wctx.sc, i: wctx.i });
     if (o && (id !== 'me' || why === 'line' || why === 'scene' || HEROINE_KINDS.includes(o.kind))) {

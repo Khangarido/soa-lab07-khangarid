@@ -12,8 +12,9 @@ import { BOUTIQUE, BQ_CATS, wearItem, DEF_LOOK } from './shop.js';
 import { POSES } from './chars.js';
 import { FACE_PRESETS, bdv } from './body.js';
 import * as Dress from './dressup.js';
+import { applyLibrary } from './garments.js';
 
-export const VERSION = '1.11.0';
+export const VERSION = '1.12.0';
 /* ---------- Бүх UI бичвэр нэг дор ---------- */
 const T = {
   menu: 'Цэс', cont: 'Үргэлжлүүлэх', chapters: 'Бүлгүүд', wardrobe: 'Шүүгээ', store: 'Чимэглэл', roam: 'Сургуулиар алхах', boutique: 'Хувцасны бутик', bqTry: 'Дарж өмсөж үзээрэй — чирж эргүүлнэ', bqBuy: 'Авах', bqWear: 'Өмсөх', bqOut: 'Гарах', bqWorn: 'Шинэ хувцсаа өмслөө', gems: 'Алмаз авах', missions: 'Өдрийн бэлэг',
@@ -69,7 +70,7 @@ const PACKS = [
   { id: 'g150', gems: 150, price: 1000, n: '150 алмаз', i: '💎💎', tag: 'Түгээмэл' },
   { id: 'g400', gems: 400, price: 2500, n: '400 алмаз', i: '💎💎💎', tag: 'Хамгийн ашигтай' }
 ];
-const PASS = { id: 'pass_s1', price: 14900, bonus: 100 };
+const PASS = { id: 'pass_s1', price: 9900, bonus: 100 };
 const CH_PRICE = 2470;
 const PAL = {
   skin: ['#ffe8d8', '#f6d2b6', '#e8b896', '#c98e66', '#9a6444'],
@@ -252,6 +253,7 @@ function applyContent(ct) {
   St.setUniform({});
   for (const [k, p] of Object.entries(ct.poses || {})) POSES[k] = structuredClone(p);
   if (ct.map) Roam.setBaseMap(ct.map);
+  applyLibrary(ct.library);
   St.setWardrobe(ct.wardrobe);
   if (Array.isArray(ct.boutique)) for (const it of ct.boutique) { const i = BOUTIQUE.findIndex(x => x.id === it.id); if (i >= 0) BOUTIQUE[i] = Object.assign(BOUTIQUE[i], it); else BOUTIQUE.push(it); }
 }
