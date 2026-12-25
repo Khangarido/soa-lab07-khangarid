@@ -29,10 +29,12 @@ export function init(cv) {
   scene.add(hemi, sun, fill, camTarget);
   clock = { last: performance.now(), elapsedTime: 0, getDelta() { const n = performance.now(), d = (n - this.last) / 1000; this.last = n; this.elapsedTime += d; return d; } };
   resize(); addEventListener('resize', resize);
+  if (canvas.dataset && canvas.dataset.fit != null && window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
   renderer.setAnimationLoop(frame);
 }
 function resize() {
-  const w = innerWidth, h = innerHeight;
+  const el = renderer.domElement, fit = el.dataset.fit != null;
+  const w = fit ? el.clientWidth || innerWidth : innerWidth, h = fit ? el.clientHeight || innerHeight : innerHeight;
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, w < 700 ? 1.5 : 2) * S.quality);
   renderer.setSize(w, h, false);
   camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix();

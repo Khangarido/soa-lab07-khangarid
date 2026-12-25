@@ -7,8 +7,11 @@ import * as Roam from './roam.js';
 import * as Phone from './phone.js';
 import * as Drama from './drama.js';
 import * as Editor from './editor.js';
+import * as Anim from './anim.js';
+import { BOUTIQUE, BQ_CATS, wearItem, DEF_LOOK } from './shop.js';
+import { POSES } from './chars.js';
 
-export const VERSION = '1.7.1';
+export const VERSION = '1.8.0';
 /* ---------- Бүх UI бичвэр нэг дор ---------- */
 const T = {
   menu: 'Цэс', cont: 'Үргэлжлүүлэх', chapters: 'Бүлгүүд', wardrobe: 'Шүүгээ', store: 'Чимэглэл', roam: 'Сургуулиар алхах', boutique: 'Хувцасны бутик', bqTry: 'Дарж өмсөж үзээрэй — чирж эргүүлнэ', bqBuy: 'Авах', bqWear: 'Өмсөх', bqOut: 'Гарах', bqWorn: 'Шинэ хувцсаа өмслөө', gems: 'Алмаз авах', missions: 'Өдрийн бэлэг',
@@ -53,45 +56,8 @@ const STORE = [
   { id: 'scarf', n: 'Ороолт', p: 25, i: '🧣' }, { id: 'hat_beanie', n: 'Нэхмэл малгай', p: 25, i: '🧶' },
   { id: 'col_pack', n: 'Онцгой өнгөнүүд', p: 50, i: '🌈' }
 ];
-// Хувцасны бутик — бодит мөнгөөр (₮), өмсөж үзээд авна
-const BQ_CATS = [['set', 'Иж бүрдэл'], ['tops', 'Цамц'], ['bottoms', 'Банзал'], ['shoes', 'Гутал']];
-const BOUTIQUE = [
-  { id: 'set_school', cat: 'set', n: 'Дүрэмт хувцас Люкс', price: 1500, i: '🎓', tops: ['#f4f2ee'], bottoms: ['#2a3a6a', 'plaid', '#c33b4a'], shoes: ['#2a2018'], bow: ['ribbon', '#c33b4a'] },
-  { id: 'set_autumn', cat: 'set', n: 'Намрын пальто', price: 1900, i: '🍁', tops: ['#b8763f', 'knit', '#6a4a2a'], bottoms: ['#3a2a24', 'check', '#b8763f'], shoes: ['#3a2418'], scarf: '#e8b04a' },
-  { id: 'set_winter', cat: 'set', n: 'Өвлийн цагаан', price: 2470, i: '❄', tops: ['#eef0f6', 'knit', '#a8c8e8'], bottoms: ['#7fb8ff'], shoes: ['#e8e8f0'], scarf: '#7fb8ff', hat: ['beanie', '#eef0f6'] },
-  { id: 'set_party', cat: 'set', n: 'Баярын даашинз', price: 2970, i: '✨', tops: ['#ff7aa8', 'stars', '#ffffff'], bottoms: ['#ff7aa8', 'stars', '#ffffff'], shoes: ['#d8b060'], bow: ['band', '#ffffff'] },
-  { id: 'set_princess', cat: 'set', n: 'Гүнжийн даашинз', price: 4900, i: '👑', tops: ['#f8d8e8', 'royal', '#c9a227'], bottoms: ['#f8d8e8', 'royal', '#c9a227'], shoes: ['#d8b060'], bow: ['beret', '#f8d8e8'] },
-  { id: 't_dots', cat: 'tops', n: 'Цэгэн цамц', price: 500, i: '⚪', tops: ['#ffffff', 'dots', '#ff6aa0'] },
-  { id: 't_pinkplaid', cat: 'tops', n: 'Ягаан алаг', price: 500, i: '🩷', tops: ['#e86a9a', 'plaid', '#ffffff'] },
-  { id: 't_stripe', cat: 'tops', n: 'Далайн судал', price: 500, i: '⚓', tops: ['#24304a', 'stripe', '#ffffff'] },
-  { id: 't_hearts', cat: 'tops', n: 'Зүрхэн кардиган', price: 900, i: '💗', tops: ['#ffd0e0', 'hearts', '#e8407a'] },
-  { id: 't_floral', cat: 'tops', n: 'Цэцэгтэй цамц', price: 900, i: '🌸', tops: ['#9ac8e8', 'floral', '#ffffff'] },
-  { id: 't_knit', cat: 'tops', n: 'Нэхмэл свитер', price: 900, i: '🧶', tops: ['#c8a070', 'knit', '#6a4a2a'] },
-  { id: 't_stars', cat: 'tops', n: 'Одот шөнө', price: 1500, i: '⭐', tops: ['#1a2040', 'stars', '#ffd36b'] },
-  { id: 't_royal', cat: 'tops', n: 'Алтан хээ', price: 2470, i: '💛', tops: ['#f4e8d0', 'royal', '#c9a227'] },
-  { id: 'b_black', cat: 'bottoms', n: 'Хар банзал', price: 500, i: '🖤', bottoms: ['#1a1a22'] },
-  { id: 'b_plaid', cat: 'bottoms', n: 'Алаг банзал', price: 500, i: '🟪', bottoms: ['#2a2d3e', 'plaid', '#c8a0d8'] },
-  { id: 'b_pinkcheck', cat: 'bottoms', n: 'Ягаан дөрвөлжин', price: 700, i: '🎀', bottoms: ['#ffb0c8', 'check', '#ffffff'] },
-  { id: 'b_denim', cat: 'bottoms', n: 'Жинсэн банзал', price: 700, i: '👖', bottoms: ['#3a5a8a', 'denim', '#a8c0e0'] },
-  { id: 'b_hearts', cat: 'bottoms', n: 'Зүрхэн банзал', price: 900, i: '💕', bottoms: ['#ffffff', 'hearts', '#ff6aa0'] },
-  { id: 's_white', cat: 'shoes', n: 'Цагаан пүүз', price: 500, i: '👟', shoes: ['#f4f2ee'] },
-  { id: 's_red', cat: 'shoes', n: 'Улаан туфль', price: 700, i: '👠', shoes: ['#c33b4a'] },
-  { id: 's_pink', cat: 'shoes', n: 'Ягаан туфль', price: 700, i: '🩰', shoes: ['#ff9ec4'] },
-  { id: 's_gold', cat: 'shoes', n: 'Алтан туфль', price: 1500, i: '✨', shoes: ['#d8b060'] }
-];
 // хуучин 💎 хувцас авсан хүнд бутикийн ижил хувцас өгнө
 const LEGACY = { out_autumn: 'set_autumn', out_party: 'set_party', out_winter: 'set_winter' };
-function wearItem(L, it) {
-  L.pat = Object.assign({}, L.pat); L.col2 = Object.assign({}, L.col2); L.col = Object.assign({}, L.col);
-  for (const g of ['tops', 'bottoms', 'shoes']) {
-    if (!it[g]) continue; const [c, pat, c2] = it[g];
-    L.col[g] = c; if (pat) { L.pat[g] = pat; L.col2[g] = c2; } else { delete L.pat[g]; delete L.col2[g]; }
-  }
-  if (it.scarf) { L.scarf = true; L.scarfCol = it.scarf; }
-  if (it.hat) { L.hat = it.hat[0]; L.hatCol = it.hat[1]; }
-  if (it.bow) { L.bow = it.bow[0]; L.bowCol = it.bow[1]; }
-  L.outfit = it.id;
-}
 const ownBq = id => save.owned.includes(id) || Object.entries(LEGACY).some(([o, b]) => b === id && save.owned.includes(o));
 // Бодит мөнгөөр (₮) — Usions түрийвч
 const PACKS = [
@@ -115,7 +81,6 @@ const OUTFITS = [
 ];
 const MISSIONS = [['choices', 'Өнөөдөр 10 сонголт хий', 10, 5], ['chapter', 'Нэг бүлэг дуусга', 1, 10], ['style', 'Хувцас эсвэл төрхөө өөрчил', 1, 5]];
 const DAILY = [10, 10, 15, 15, 20, 25, 40];
-const DEF_LOOK = { body: 'fa', hair: 'fa', col: { hair: '#3b2a22', tops: '#f4f2ee', bottoms: '#2a2d3e', shoes: '#2a2018', eye: '#5a3b22' }, hat: 'none', hatCol: null, scarf: false, scarfCol: '#ff6aa0', glasses: false, height: 0.98, shoulder: 1, bow: 'ribbon', bowCol: '#ff6aa0', clip: false, phones: false, pat: {}, col2: {} };
 
 /* ---------- Usions ---------- */
 const U = () => window.Usion;
@@ -194,13 +159,13 @@ async function withHidden(fn) {
   try { return await fn(); } finally { hideEls.forEach((e, i) => { e.style.visibility = was[i]; }); }
 }
 async function openRoam(edit) {
-  closePhone(); Drama.stop(true);
+  closePhone(); Drama.stop(true); Anim.stop();
   await withHidden(() => Roam.start({ save: () => save, CAST, persist, toast, updateHud, A, ensureModels, showLoad, uCall, openPhone: () => Phone.open(), edit }));
   if (game) { if (!busy) runStory(); else applyVis(); } else St.setLoc('gate', 'day');
 }
 async function openMyPhone() {
   const hide = ['#dlg', '#chs', '#hud', '#bMenu', '#bPhone'].map(q => $(q)).filter(Boolean); const was = hide.map(e => e.style.visibility);
-  hide.forEach(e => { e.style.visibility = 'hidden'; }); closePhone(); Drama.stop(true);
+  hide.forEach(e => { e.style.visibility = 'hidden'; }); closePhone(); Drama.stop(true); Anim.stop();
   try { await Phone.open(); } finally { hide.forEach((e, i) => { e.style.visibility = was[i]; }); updatePhoneDot(); if (game && game.vis.drama && !Drama.active()) await applyDrama(); }
 }
 function updateHud() { const h = $('#hudGems'); if (h) h.textContent = save.gems; }
@@ -275,6 +240,23 @@ function cond(c) {
 }
 // Гол дүр (охин) тайзан дээр байнга харагдана — хувцас, төрх нь үргэлж ил
 const withMe = ids => { ids = ids.filter(Boolean).filter(i => i !== 'me'); return ids.length >= 3 ? ids : ['me', ...ids]; };
+// Студиос гаргасан нийтлэг агуулга (бүх тоглогчид)
+function applyContent(ct) {
+  if (!ct || typeof ct !== 'object') return;
+  for (const [id, d] of Object.entries(ct.cast || {})) if (CAST[id] && CAST[id].look) { const L = CAST[id].look; Object.assign(L, structuredClone(d), { col: Object.assign({}, L.col, d.col) }); }
+  if (ct.uniform) Object.assign(St.UNIFORM_DEF, ct.uniform);
+  St.setUniform({});
+  for (const [k, p] of Object.entries(ct.poses || {})) POSES[k] = structuredClone(p);
+  if (ct.map) Roam.setBaseMap(ct.map);
+  if (Array.isArray(ct.boutique)) for (const it of ct.boutique) { const i = BOUTIQUE.findIndex(x => x.id === it.id); if (i >= 0) BOUTIQUE[i] = Object.assign(BOUTIQUE[i], it); else BOUTIQUE.push(it); }
+}
+async function applyAnim(an) {
+  const ids = an.cast || Object.keys((an.keys[0] || {}).c || {});
+  await ensureModels(St.modelsFor(ids));
+  const cur = St.shownIds();
+  if (ids.length !== cur.length || ids.some(id => !cur.includes(id))) await St.show(ids);
+  await Anim.play(an);
+}
 async function applyDrama() {
   const d = game && game.vis.drama; if (!d) return;
   const [kind, a, b] = d, ids = [a, b].filter(Boolean);
@@ -357,6 +339,7 @@ async function runStory() {
       if (k !== 'chat') closePhone();
       if (k === 'go') { game.sc = op[1]; game.at = 0; sc = DATA.scenes[game.sc]; i = 0; continue; }
       if (k === 'if') { if (cond(op[1])) { game.sc = op[2]; game.at = 0; sc = DATA.scenes[game.sc]; i = 0; continue; } i++; continue; }
+      if ((k === 'loc' || k === 'show' || k === 'drama') && Anim.active()) Anim.stop();
       if (k === 'drama') { if (op[1] === 'end') { game.vis.drama = null; Drama.stop(); } else { game.vis.drama = [op[1], op[2] || 'me', op[3]]; await applyDrama(); } i++; continue; }
       if (k === 'loc') { if (game.vis.drama) { game.vis.drama = null; Drama.stop(true); } game.vis.loc = op[1]; game.vis.time = op[2]; St.setLoc(op[1], op[2]); St.snapCam(); i++; continue; }
       if (k === 'show') { if (game.vis.drama) { game.vis.drama = null; Drama.stop(true); } game.vis.show = op.slice(1); game.vis.poses = {}; await applyVis(); if (dead()) return; i++; continue; }
@@ -366,7 +349,9 @@ async function runStory() {
         save.prog = game; persist();
         const who = k === 'say' ? op[1] : k, text = k === 'say' ? op[2] : op[1];
         if (k === 'say' && op[4]) { game.vis.poses[op[1]] = op[4]; St.setPose(op[1], op[4]); }
-        if ((k === 'n' || k === 'th') && !Drama.active()) autoPose(R(text), k);
+        const an = CONTENT.anim && CONTENT.anim[game.sc] && CONTENT.anim[game.sc][i];
+        if (an && an.keys && an.keys.length) { await applyAnim(an); if (dead()) return; }
+        else if ((k === 'n' || k === 'th') && !Drama.active() && !Anim.active()) autoPose(R(text), k);
         await say(who, R(text), k === 'say' ? op[3] : null); if (dead()) return;
         logLine(who, R(text));
         i++; continue;
@@ -747,7 +732,7 @@ async function onScreenClick(e) {
     if (d.go === 'phone') { closeAll(); await openMyPhone(); return; }
     if (d.go === 'wardrobe') { closeAll(); await openCreator('wardrobe'); if (game && !busy) runStory(); return; }
     if (d.go === 'roam') { closeAll(); await openRoam(false); return; }
-    if (d.go === 'studio') { closeAll(); closePhone(); Drama.stop(true); const r = await withHidden(() => Editor.open()); if (r === 'map') { await openRoam(true); return; } await restoreScene(); return; }
+    if (d.go === 'studio') { closeAll(); closePhone(); Drama.stop(true); Anim.stop(); const r = await withHidden(() => Editor.open()); if (r === 'map') { await openRoam(true); return; } await restoreScene(); return; }
     if (d.go === 'boutique') { closeAll(); await openBoutique(); if (game) { if (!busy) runStory(); else applyVis(); } return; }
     openScreen(d.go); return;
   }
@@ -965,6 +950,8 @@ async function boot(cfg) {
   await loadSave();
   if (!save.name && has('user.getName')) { const n = U().user.getName(); if (n && /^[\u0400-\u04FF\s-]{2,12}$/.test(n.trim())) save.name = n.trim().split(/\s+/)[0]; }
   A.setVol(save.set.music, save.set.sfx);
+  try { CONTENT = (contentP && await contentP) || {}; } catch (e) { CONTENT = {}; }
+  applyContent(CONTENT);
   setupCast();
   Editor.init({ save: () => save, CAST, persist, toast, A, ensureModels, showLoad, uCall });
   St.init($('#cv'));
@@ -1004,15 +991,17 @@ async function boot(cfg) {
   if (!isOpen(game.ch)) { openScreen('menu'); await goNext(); return; }
   runStory();
 }
-let dataP = null;
+let dataP = null, contentP = null;
+let CONTENT = {};
 function start() {
   // Юсионсыг хүлээх зуур загвар, зохиолыг зэрэг татаж эхэлнэ
   fetchModel('fa').catch(() => {}); dataP = fetch('data/season1.json').then(r => r.json()).catch(() => null);
+  contentP = fetch('data/content.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
   const u = U();
   if (u && typeof u.init === 'function') {
     try { u.init(cfg => boot(cfg)); } catch (e) { boot(null); }
     setTimeout(() => boot(null), 4000);
   } else boot(null);
 }
-window.__ah = { Roam, Drama, ensure: ensureModels, save: () => save, game: () => game, St, tap: tapAdvance, busy: () => busy, line: () => !!lineResolve, typing: () => !!typing, data: () => DATA };
+window.__ah = { Roam, Drama, Anim, content: () => CONTENT, ensure: ensureModels, save: () => save, game: () => game, St, tap: tapAdvance, busy: () => busy, line: () => !!lineResolve, typing: () => !!typing, data: () => DATA };
 start();

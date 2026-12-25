@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>«Анхны хайр» Студи</title>
+<style>
+@font-face{font-family:Rubik;font-weight:400;font-display:swap;src:url(../fonts/rubik-cyrillic-400-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Rubik;font-weight:400;font-display:swap;src:url(../fonts/rubik-cyrillic-ext-400-normal.woff2) format('woff2');unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
+@font-face{font-family:Rubik;font-weight:400;font-display:swap;src:url(../fonts/rubik-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+20AE,U+2190-21FF,U+25A0-25FF}
+@font-face{font-family:Rubik;font-weight:600;font-display:swap;src:url(../fonts/rubik-cyrillic-600-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Rubik;font-weight:600;font-display:swap;src:url(../fonts/rubik-cyrillic-ext-600-normal.woff2) format('woff2');unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
+@font-face{font-family:Rubik;font-weight:600;font-display:swap;src:url(../fonts/rubik-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+20AE,U+2190-21FF,U+25A0-25FF}
+@font-face{font-family:Rubik;font-weight:800;font-display:swap;src:url(../fonts/rubik-cyrillic-800-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Rubik;font-weight:800;font-display:swap;src:url(../fonts/rubik-cyrillic-ext-800-normal.woff2) format('woff2');unicode-range:U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F}
+@font-face{font-family:Rubik;font-weight:800;font-display:swap;src:url(../fonts/rubik-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+20AE,U+2190-21FF,U+25A0-25FF}
+:root{--pink:#ff7aa8;--line:#f3c2d6;--ink:#2a2236;--soft:#6a5a70;--bg:#fff7fb}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:Rubik,system-ui,sans-serif;font-size:15px;color:var(--ink);background:#1a1420;overflow:hidden}
+button,select,input,textarea{font:inherit}
+button{cursor:pointer}
+#app{display:grid;height:100%;grid-template-rows:auto 1fr auto;grid-template-columns:300px minmax(0,1fr) 360px;grid-template-areas:"head head head" "left view right" "left time right"}
+header{grid-area:head;display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg);border-bottom:2px solid var(--line);flex-wrap:wrap}
+header h1{font-size:17px;margin:0 8px 0 2px;white-space:nowrap}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button,.chip{min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--line);background:#fff;color:#4a2240}
+.tabs [aria-pressed=true],.chip[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#fff}
+.sp{flex:1}
+.btn{min-height:44px;padding:0 14px;border-radius:14px;border:2px solid var(--line);background:#fff;color:#4a2240}
+.btn.gold{background:linear-gradient(#ffd56b,#ffb03a);border-color:#ffb03a;color:#3a2410;font-weight:700}
+.btn.pink{background:var(--pink);border-color:var(--pink);color:#fff;font-weight:700}
+.btn.danger{border-color:#e88;color:#a22}
+.btn:disabled{opacity:.45}
+#left{grid-area:left;min-width:0;background:var(--bg);overflow:auto;border-right:2px solid var(--line);padding:8px}
+#right{grid-area:right;min-width:0;background:var(--bg);overflow:auto;border-left:2px solid var(--line);padding:8px}
+#view{grid-area:view;position:relative;display:flex;flex-direction:column;min-height:0}
+#stage{position:relative;flex:1;min-height:0;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#say{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;width:min(720px,calc(100% - 20px));background:rgba(20,12,28,.82);color:#fff;border-radius:14px;padding:10px 14px;font-size:16px;pointer-events:none}
+#say b{color:#ffb3cf;display:block;font-size:14px}
+#pframe{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);aspect-ratio:390/844;border:3px dashed rgba(255,122,168,.9);box-shadow:0 0 0 2000px rgba(20,12,28,.35);pointer-events:none}
+#vtools{position:absolute;top:8px;left:8px;display:flex;gap:6px;flex-wrap:wrap}
+#vtools .btn{background:rgba(255,255,255,.92)}
+#vtools [aria-pressed=true]{background:var(--pink);color:#fff;border-color:var(--pink)}
+#time{grid-area:time;min-width:0;background:var(--bg);border-top:2px solid var(--line);padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.keys{display:flex;gap:6px;overflow-x:auto;align-items:center}
+.keys .chip{flex:none}
+.row{display:flex;align-items:center;gap:8px;min-height:44px}
+.row>span{flex:1;min-width:0}
+.row b.v{color:#c0407a;margin-left:4px}
+input[type=range]{flex:1.4;accent-color:var(--pink);min-height:44px;min-width:0}
+input[type=color]{width:56px;height:44px;border:2px solid var(--line);border-radius:12px;background:#fff;padding:2px}
+input[type=number],input[type=text],select{min-height:44px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);padding:0 8px;min-width:0}
+h3{font-size:15px;margin:12px 0 6px;color:#8a3a62}
+.note{color:var(--soft);line-height:1.45;margin:4px 0}
+.lines{display:flex;flex-direction:column;gap:4px}
+.ln{display:block;width:100%;text-align:left;border:2px solid transparent;border-radius:12px;background:#fff;padding:8px 10px;min-height:44px;color:var(--ink)}
+.ln small{display:block;color:#a05a80;font-weight:700;font-size:13px}
+.ln[aria-current=true]{border-color:var(--pink);background:#ffe8f1}
+.ln.done::after{content:' ✓';color:#2a9a5a;font-weight:800}
+.op{color:#9a8aa0;font-size:13px;padding:2px 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips .chip{padding:0 10px;border-radius:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+textarea{width:100%;min-height:90px;border:2px solid var(--line);border-radius:12px;padding:8px;font:13px/1.4 monospace}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#2a2236;color:#fff;padding:10px 16px;border-radius:14px;z-index:50;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.on{opacity:1}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(20,12,28,.7);color:#fff;font-size:17px;z-index:60}
+#mtabs{display:none}
+[hidden]{display:none!important}
+@media (max-width:900px){
+  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 40vh auto auto 1fr;grid-template-areas:"head" "view" "time" "mtabs" "panel"}
+  header{padding:6px 8px;gap:6px}
+  header h1{display:none}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none}
+  .tabs button{flex:none}
+  header .sp{display:none}
+  header .btn{flex:1;justify-content:center}
+  #saved{width:100%;order:9;font-size:13px;margin:0}
+  #time .row{flex-wrap:nowrap!important;overflow-x:auto}
+  #time .row .btn{flex:none}
+  #time .sp{display:none}
+  #say{font-size:15px;padding:6px 10px;bottom:6px}
+  #mtabs{grid-area:mtabs;display:flex;gap:6px;padding:6px 8px;background:var(--bg);border-top:2px solid var(--line)}
+  #mtabs button{flex:1}
+  #left,#right{grid-area:panel;border:0}
+  #app[data-m=left] #right,#app[data-m=right] #left{display:none}
+  #time{padding:6px 8px;gap:4px}
+  header h1{font-size:15px}
+}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://usions.com/vendor/three/0.185.1/build/three.module.min.js",
+  "three/addons/": "https://usions.com/vendor/three/0.185.1/examples/jsm/"
+} }
+</script>
+<script type="module" src="studio.js"></script>
+</head>
+<body>
+<div id="app" data-m="left">
+  <header>
+    <h1>🎬 «Анхны хайр» Студи</h1>
+    <div class="tabs" id="tabs"></div>
+    <span class="sp"></span>
+    <span class="note" id="saved"></span>
+    <button type="button" class="btn gold" id="bExport">📤 Гаргах</button>
+    <label class="btn" style="display:flex;align-items:center">📥 Оруулах<input type="file" id="fImport" accept="application/json,.json" hidden></label>
+  </header>
+  <div id="left"></div>
+  <div id="view">
+    <div id="stage"><canvas id="cv" data-fit></canvas><div id="pframe" hidden></div><div id="vtools"></div><div id="say" hidden></div></div>
+  </div>
+  <div id="time"></div>
+  <div id="mtabs"><button type="button" class="btn" data-m="left">📜 Жагсаалт</button><button type="button" class="btn" data-m="right">🎛 Засвар</button></div>
+  <div id="right"></div>
+</div>
+<div id="toast"></div>
+<div id="load">Ачаалж байна…</div>
+</body>
+</html>

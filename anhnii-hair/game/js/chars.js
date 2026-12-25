@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '../lib/three-vrm.module.min.js';
 
-export const MODELS = { m: 'models/m.glb', fa: 'models/fa.glb', fb: 'models/fb.glb' };
+const MU = f => new URL('../models/' + f, import.meta.url).href;
+export const MODELS = { m: MU('m.glb'), fa: MU('fa.glb'), fb: MU('fb.glb') };
 const COLOR_RX = { hair: /HAIR/, skin: /SKIN/, eye: /EyeIris/, tops: /Tops/, bottoms: /Bottoms/, shoes: /Shoes/ };
 const GRAY = { hair: 1, eye: 1, tops: 1, bottoms: 1, shoes: 1 };
 const isCore = n => /^J_(Bip|Adj)_/.test(n);
@@ -172,7 +173,7 @@ export function guitarMesh() {
 }
 
 /* ---- байрлал ---- */
-export { BONES, FINGERS };
+export { BONES, FINGERS, EXMAP };
 export const POSES = {
   idle: { leftUpperArm: [0, 0, 1.32], rightUpperArm: [0, 0, -1.32], leftLowerArm: [0, -0.15, 0], rightLowerArm: [0, 0.15, 0] },
   pocket: { leftUpperArm: [0, -0.3, 1.3], rightUpperArm: [0, 0.3, -1.3], leftLowerArm: [0, -0.7, 0], rightLowerArm: [0, 0.7, 0], spine: [0.05, 0, 0], head: [0.05, 0.12, 0] },
@@ -725,7 +726,7 @@ export class Char {
     const em = this.vrm.expressionManager;
     if (em) {
       for (const k of EXPR) {
-        const tgt = (EXMAP[this.expr] || {})[k] || 0;
+        const tgt = ((this.expr && typeof this.expr === 'object') ? this.expr : (EXMAP[this.expr] || {}))[k] || 0;
         this.ew[k] = (this.ew[k] || 0) + (tgt - (this.ew[k] || 0)) * Math.min(1, dt * 8);
         em.setValue(k, this.ew[k]);
       }
@@ -733,11 +734,12 @@ export class Char {
       if (this.blinkT < 0) { this.blinkV = 1; this.blinkT = 2 + Math.random() * 3; }
       this.blinkV = Math.max(0, this.blinkV - dt * 7);
       const closed = (this.ew.happy || 0) + (this.ew.relaxed || 0) > 0.7;
-      em.setValue('blink', closed ? 0 : Math.sin(this.blinkV * Math.PI));
-      if (this.acc.blush) { const tb = this.expr === 'shy' ? 0.75 : 0; this.blushV = (this.blushV || 0) + (tb - (this.blushV || 0)) * Math.min(1, dt * 4); this.acc.blush.children.forEach(c => { c.material.opacity = this.blushV; }); this.acc.blush.visible = this.blushV > 0.02; }
+      const ex = this.expr && typeof this.expr === 'object' ? this.expr : null;
+      em.setValue('blink', ex && ex.blink != null ? ex.blink : closed ? 0 : Math.sin(this.blinkV * Math.PI));
+      if (this.acc.blush) { const tb = ex ? (ex.blush || 0) : this.expr === 'shy' ? 0.75 : 0; this.blushV = (this.blushV || 0) + (tb - (this.blushV || 0)) * Math.min(1, dt * 4); this.acc.blush.children.forEach(c => { c.material.opacity = this.blushV; }); this.acc.blush.visible = this.blushV > 0.02; }
       const mouth = this.talk > 0 ? Math.abs(Math.sin(t * 16)) * 0.55 * (this.expr === 'happy' ? 0.4 : 1) : 0;
       this.mouth = (this.mouth || 0) + (mouth - (this.mouth || 0)) * Math.min(1, dt * 20);
-      em.setValue('aa', this.mouth);
+      em.setValue('aa', Math.max(this.mouth, ex && ex.aa || 0));
     }
     if (this.ik) this.applyIK(dt);
     if (this.vrm.lookAt) this.vrm.lookAt.target = this.lookTarget;

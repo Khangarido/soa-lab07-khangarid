@@ -531,7 +531,15 @@ function fixCol(o) {
   if (!o.visible) { cols[o.userData.col] = [1e4, 1e4, 1e4, 1e4]; return; }
   const bb = new THREE.Box3().setFromObject(o); cols[o.userData.col] = [bb.min.x, bb.min.z, bb.max.x, bb.max.z, bb.max.y];
 }
+let baseMap = null;
+export function setBaseMap(m) { baseMap = m; }
+export { buildAdd as _buildAdd, place as _place, ADD_TYPES };
+export function getG() { return G; }
 function applyMapMods() {
+  if (baseMap) {
+    for (const [i, e] of Object.entries(baseMap.edits || {})) { const o = G.children[+i]; if (o && +i < baseCount) place(o, e); }
+    (baseMap.add || []).forEach(a => { const o = buildAdd(a); o.userData.add = false; o.userData.baseAdd = true; place(o, a); });
+  }
   const m = mapMods();
   for (const [i, e] of Object.entries(m.edits)) { const o = G.children[+i]; if (o && +i < baseCount) place(o, e); }
   m.add.forEach((a, j) => { const o = buildAdd(a); o.userData.ai = j; place(o, a); });
@@ -565,7 +573,7 @@ function pickAt(x, y) {
   const hits = ray.intersectObjects(G.children, true).filter(h => h.object.visible);
   for (const h of hits) {
     let o = h.object; while (o.parent && o.parent !== G) o = o.parent;
-    if (o.parent !== G) continue;
+    if (o.parent !== G || o.userData.baseAdd) continue;
     const bb = new THREE.Box3().setFromObject(o), sz = bb.getSize(new THREE.Vector3());
     if (sz.x > 30 || sz.z > 30) continue;           // том шал, газрыг алгасна
     ctx.A.sfx('click'); select(o === selObj ? null : o); return;
