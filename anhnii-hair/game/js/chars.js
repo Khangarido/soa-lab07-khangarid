@@ -155,6 +155,15 @@ export const POSES = {
   run: { leftUpperArm: [0, 0, 1.25], rightUpperArm: [0, 0, -1.25], leftLowerArm: [0, -1.2, 0], rightLowerArm: [0, 1.2, 0], spine: [0.2, 0, 0] },
   think: { leftUpperArm: [0, -0.5, 1.2], rightUpperArm: [0, 0.9, -1.0], leftLowerArm: [0, -1.6, 0], rightLowerArm: [0, 2.3, 0], head: [0.08, -0.12, 0.08] },
   shy: { leftUpperArm: [0, 0.35, 1.3], rightUpperArm: [0, -0.35, -1.3], leftLowerArm: [0, -0.9, 0], rightLowerArm: [0, 0.9, 0], spine: [0.06, 0, 0], head: [0.22, 0.15, 0.06] },
+  work: { leftUpperArm: [0.2, -0.7, 0.95], rightUpperArm: [0.2, 0.7, -0.95], leftLowerArm: [0, -1.1, 0], rightLowerArm: [0, 1.1, 0], spine: [0.15, 0, 0], head: [0.35, 0, 0] },
+  read: { leftUpperArm: [0.1, -0.55, 1.05], rightUpperArm: [0.1, 0.55, -1.05], leftLowerArm: [0, -1.65, 0], rightLowerArm: [0, 1.65, 0], head: [0.38, 0, 0] },
+  write: { leftUpperArm: [0.1, -0.5, 1.05], rightUpperArm: [0.2, 0.75, -0.85], leftLowerArm: [0, -1.3, 0], rightLowerArm: [0, 1.2, 0], spine: [0.12, 0, 0], head: [0.42, 0, 0] },
+  clap: { leftUpperArm: [0, -0.85, 0.85], rightUpperArm: [0, 0.85, -0.85], leftLowerArm: [0, -1.5, 0], rightLowerArm: [0, 1.5, 0] },
+  stretch: { leftUpperArm: [0, 0, -1.2], rightUpperArm: [0, 0, 1.2], leftLowerArm: [0, -0.3, 0], rightLowerArm: [0, 0.3, 0], spine: [-0.12, 0, 0], head: [-0.2, 0, 0] },
+  bow: { leftUpperArm: [0, 0, 1.35], rightUpperArm: [0, 0, -1.35], spine: [0.45, 0, 0], chest: [0.12, 0, 0], head: [0.2, 0, 0] },
+  nod: { leftUpperArm: [0, 0, 1.32], rightUpperArm: [0, 0, -1.32], leftLowerArm: [0, -0.15, 0], rightLowerArm: [0, 0.15, 0] },
+  shake: { leftUpperArm: [0, 0, 1.32], rightUpperArm: [0, 0, -1.32], leftLowerArm: [0, -0.15, 0], rightLowerArm: [0, 0.15, 0] },
+  lookaround: { leftUpperArm: [0, 0, 1.32], rightUpperArm: [0, 0, -1.32], leftLowerArm: [0, -0.15, 0], rightLowerArm: [0, 0.15, 0] },
   walk: { leftUpperArm: [0, 0, 1.3], rightUpperArm: [0, 0, -1.3], leftLowerArm: [0, -0.25, 0], rightLowerArm: [0, 0.25, 0] },
   sit: { leftUpperArm: [0, -0.25, 1.3], rightUpperArm: [0, 0.25, -1.3], leftLowerArm: [0, -0.6, 0], rightLowerArm: [0, 0.6, 0], leftUpperLeg: [1.5, 0, 0.06], rightUpperLeg: [1.5, 0, -0.06], leftLowerLeg: [-1.5, 0, 0], rightLowerLeg: [-1.5, 0, 0] },
   phone: { leftUpperArm: [0, 0, 1.22], rightUpperArm: [0, -0.4, -1.0], rightLowerArm: [0, 2.4, 0], head: [0.05, 0.1, 0] }
@@ -282,6 +291,25 @@ export class Char {
       }
     }
   }
+  buildTie([c1, c2]) {
+    const v = this.vrm, chest = v.humanoid.getRawBoneNode('upperChest') || v.humanoid.getRawBoneNode('chest'), neck = v.humanoid.getRawBoneNode('neck');
+    if (!chest || !neck) return;
+    v.scene.updateMatrixWorld(true);
+    // цамцны урд талын гадаргуу (Tops) хүзүүний доор хэр урагш байгааг хэмжинэ
+    const np = v.scene.worldToLocal(neck.getWorldPosition(new THREE.Vector3()));
+    const tops = this.baseMeshes.find(m => /Tops/.test(matOf(m).name || ''));
+    let fz = np.z - 0.1;
+    if (tops) { const pos = tops.geometry.attributes.position, w = new THREE.Vector3(); let mn = Infinity; for (let i = 0; i < pos.count; i++) { w.fromBufferAttribute(pos, i); if (Math.abs(w.x) < 0.03 && w.y < np.y - 0.06 && w.y > np.y - 0.3 && w.z < mn) mn = w.z; } if (mn < Infinity) fz = mn - 0.008; }
+    const stripe = (() => { const cv = document.createElement('canvas'); cv.width = 32; cv.height = 128; const g = cv.getContext('2d'); g.fillStyle = c1; g.fillRect(0, 0, 32, 128); g.strokeStyle = c2; g.lineWidth = 5; for (let y = -40; y < 160; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(32, y + 14); g.stroke(); } const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+    const mt = new THREE.MeshToonMaterial({ map: stripe });
+    const g = new THREE.Group();
+    const knot = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.028, 0.02), mt); knot.position.set(0, np.y - 0.075, fz + 0.02); g.add(knot);
+    const blade = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.015, 0.2, 4, 1), mt); blade.rotation.y = Math.PI / 4; blade.scale.set(1, 1, 0.25); blade.position.set(0, np.y - 0.19, fz + 0.0); g.add(blade);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.03, 4), mt); tip.rotation.set(Math.PI, Math.PI / 4, 0); tip.scale.set(1, 1, 0.25); tip.position.set(0, np.y - 0.305, fz); g.add(tip);
+    // сургуулийн сүлд (зүүн цээжин дээр)
+    const em = new THREE.Mesh(new THREE.CircleGeometry(0.022, 6), new THREE.MeshBasicMaterial({ color: 0xe8c860 })); em.position.set(0.075, np.y - 0.15, fz + 0.012); em.rotation.y = Math.PI; g.add(em);
+    v.scene.add(g); g.updateMatrixWorld(true); chest.attach(g); this.acc.tie = g;
+  }
   measureHead() {
     const v = this.vrm; v.scene.updateMatrixWorld(true);
     const head = v.humanoid.getRawBoneNode('head');
@@ -362,6 +390,7 @@ export class Char {
       g.position.set(0, low + (top - low) * 0.42, front + r * 0.16);
       head.add(g); this.acc.glasses = g;
     }
+    if (L.tie) this.buildTie(L.tie === true ? ['#1e2a5a', '#b0303a'] : L.tie);
     if (L.earring) { // мөнгөлөг ээмэг
       const g = new THREE.Group(); const mt = new THREE.MeshBasicMaterial({ color: 0xd8dce4 });
       for (const sx of L.earring === 'one' ? [1] : [-1, 1]) {
@@ -445,6 +474,13 @@ export class Char {
       g.rotation.set(0, Math.PI, -1.05); g.position.set(0.02, -0.02, -0.17);
       g.rotation.order = 'YXZ';
       chest.add(g); this.prop = g;
+    } else if (kind === 'phone' || kind === 'book' || kind === 'iron') {
+      const hand = this.vrm.humanoid.getRawBoneNode(kind === 'book' ? 'leftHand' : 'rightHand'); if (!hand) return;
+      const g = new THREE.Group();
+      if (kind === 'phone') { const m = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.075, 0.008), toon('#22222a')); const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.066), new THREE.MeshBasicMaterial({ color: 0xbfe0ff })); sc.position.z = -0.0045; sc.rotation.y = Math.PI; m.add(sc); m.position.set(-0.05, -0.01, -0.02); m.rotation.set(0.3, 0, 1.4); g.add(m); }
+      if (kind === 'book') { const m = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.025, 0.15), toon('#c0504d')); const pg = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.02, 0.14), toon('#f4f0e6')); pg.position.y = 0.006; m.add(pg); m.position.set(0.1, -0.02, -0.04); m.rotation.set(0, 0, 0.2); g.add(m); }
+      if (kind === 'iron') { const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 0.07), toon('#e8eef4')); m.position.set(-0.07, -0.03, -0.02); g.add(m); }
+      hand.add(g); this.prop = g;
     }
   }
   headWorld(out) {
@@ -466,6 +502,15 @@ export class Char {
       if (this.pose === 'wave' && n === 'rightLowerArm') z += Math.sin(t * 7) * 0.35;
       if (this.pose === 'fight' && n === 'spine') y += Math.sin(t * 3) * 0.04;
       if (this.pose === 'guitar' && n === 'rightLowerArm') y += Math.sin(t * 9) * 0.12;
+      if (this.pose === 'nod' && n === 'head') x += Math.max(0, Math.sin(t * 7)) * 0.3;
+      if (this.pose === 'shake' && n === 'head') y += Math.sin(t * 8) * 0.4;
+      if (this.pose === 'lookaround' && n === 'head') { y += Math.sin(t * 1.4) * 0.75; x -= 0.05; }
+      if (this.pose === 'lookaround' && n === 'spine') y += Math.sin(t * 1.4) * 0.15;
+      if (this.pose === 'work' && (n === 'rightUpperArm' || n === 'leftUpperArm')) y += Math.sin(t * 4) * 0.22;
+      if (this.pose === 'write' && n === 'rightLowerArm') y += Math.sin(t * 9) * 0.08;
+      if (this.pose === 'clap' && n === 'leftUpperArm') y -= Math.max(0, Math.sin(t * 11)) * 0.25;
+      if (this.pose === 'clap' && n === 'rightUpperArm') y += Math.max(0, Math.sin(t * 11)) * 0.25;
+      if (this.pose === 'read' && n === 'head') y += Math.sin(t * 0.7) * 0.08;
       if (this.pose === 'walk') {
         const s = Math.sin(t * 6);
         if (n === 'leftUpperLeg') x = -s * 0.38; if (n === 'rightUpperLeg') x = s * 0.38;

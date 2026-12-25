@@ -3,11 +3,12 @@ import * as St from './stage.js';
 import * as A from './audio.js';
 import { CAST, ROUTES, TRAITS, STAT_KEYS, STAT_NAME, SEASONS, FREE_CHAPTERS, BLURB } from './story.js';
 import { fetchModel, hasModel } from './chars.js';
+import * as Roam from './roam.js';
 
-export const VERSION = '1.2.1';
+export const VERSION = '1.3.0';
 /* ---------- Бүх UI бичвэр нэг дор ---------- */
 const T = {
-  menu: 'Цэс', cont: 'Үргэлжлүүлэх', chapters: 'Бүлгүүд', wardrobe: 'Шүүгээ', store: 'Чимэглэл', boutique: 'Хувцасны бутик', bqTry: 'Дарж өмсөж үзээрэй — чирж эргүүлнэ', bqBuy: 'Авах', bqWear: 'Өмсөх', bqOut: 'Гарах', bqWorn: 'Шинэ хувцсаа өмслөө', gems: 'Алмаз авах', missions: 'Өдрийн бэлэг',
+  menu: 'Цэс', cont: 'Үргэлжлүүлэх', chapters: 'Бүлгүүд', wardrobe: 'Шүүгээ', store: 'Чимэглэл', roam: 'Сургуулиар алхах', boutique: 'Хувцасны бутик', bqTry: 'Дарж өмсөж үзээрэй — чирж эргүүлнэ', bqBuy: 'Авах', bqWear: 'Өмсөх', bqOut: 'Гарах', bqWorn: 'Шинэ хувцсаа өмслөө', gems: 'Алмаз авах', missions: 'Өдрийн бэлэг',
   hearts: 'Зүрхний хэмжүүр', ach: 'Амжилт', records: 'Рекорд', log: 'Өнгөрсөн яриа', settings: 'Тохиргоо', help: 'Хэрхэн тоглох',
   feedback: 'Санал хүсэлт', back: 'Буцах', done: 'Бэлэн', start: 'Түүхийг эхлүүлэх', loading: 'Ачаалж байна...',
   locked: 'Түгжээтэй', soon: 'Удахгүй', next: 'Дараагийн бүлэг', owned: 'Таных', notEnough: 'Алмаз хүрэлцэхгүй байна',
@@ -264,20 +265,51 @@ async function applyVis() {
   for (const [id, p] of Object.entries(v.poses || {})) St.setPose(id, p);
   St.snapCam();
 }
-// Өгүүлэмжид «алхаж», «сууж», «зогсож» гэх мэт үг гарвал тайзан дээрх бүх дүр тэр хөдөлгөөнийг хийнэ
-const MOVE_RX = [
-  ['idle', /(зогс|бос(ов|оод|лоо|он|ож)|суудлаас)/i],
-  ['sit', /(сууна|сууж|суув|суух|суулаа|суугаад|сууцгаа|суудалд)/i],
-  ['walk', /(алх|явж|гүй(ж|нэ|н|лээ))/i]
+// Өгүүлэмжийн үйл үгээр тайзан дээрх дүрүүдийг хөдөлгөнө: «алхаж», «сууж», «индүүдэж», «толгой дохив» гэх мэт
+const ACTIONS = [
+  // [байрлал, үг, түр зуурын эсэх, эд зүйл, хамрах хүрээ]
+  ['work', /(индүүд|индүү|хоол хий|хоол хийж|угааж|угаав|цэвэрл|шүүрд|хайч|оёж|зангидаж)/i, false, 'iron', 'one'],
+  ['read', /(ном(оо)? унш|уншиж|уншина|номоо нээ|хуудас эргүүл)/i, false, 'book', 'one'],
+  ['write', /(бичиж|бичив|бичнэ|тэмдэглэ|зурж|зурав|даалгавар хий)/i, false, null, 'one'],
+  ['phone', /(утсаа|утас(аа|ны)?|мессеж|зурвас|чат|дугаар)/i, false, 'phone', 'one'],
+  ['nod', /(толгой(гоо)? дох|дохив|зөвшөөрөн)/i, true, null, 'one'],
+  ['shake', /(толгой(гоо)? сэгср|сэгсрэв|сэгсэрлээ|үгүй гэж толгой)/i, true, null, 'one'],
+  ['bow', /(бөхий|мэхий|ёсолж)/i, true, null, 'one'],
+  ['wave', /(далла|гараа дал|гар дал|мэндлэн)/i, true, null, 'one'],
+  ['clap', /(алга таш|алгаа таш)/i, true, null, 'all'],
+  ['stretch', /(суниа|сунаж|сунав)/i, true, null, 'one'],
+  ['lookaround', /(эргэн тойрн|эргэн хар|эргэж хар|хажуу тийш хар|тойрон хар|харц(аа)? гүйлгэ)/i, true, null, 'one'],
+  ['cross', /(гараа зөрүүл|гар зөрүүл|гараа эвхэ)/i, false, null, 'one'],
+  ['think', /(бодолд|бодож|эргэцүүл|санаа зов)/i, true, null, 'one'],
+  ['shy', /(ичин|ичиж|улайв|улайж|ичимхий)/i, true, null, 'one'],
+  ['sad', /(уйлж|уйлав|нулимс|гунигла)/i, true, null, 'one'],
+  ['sit', /(сууна|сууж|суув|суух|суулаа|суугаад|сууцгаа|суудалд|сандал дээр)/i, false, null, 'all'],
+  ['run', /(гүйж|гүйв|гүйлээ|гүйнэ|гүйн|яаран)/i, false, null, 'all'],
+  ['walk', /(алхана|алхаж|алхав|алхлаа|алхах|алхсаар|алхан |явж|явна|явлаа|хамт яв|орж ирэ|гарч яв)/i, false, null, 'all'],
+  ['idle', /(зогс(ож|оно|ов|лоо|оод|он)|бос(ов|оод|лоо|он|ож)|суудлаасаа|суудлаас)/i, false, null, 'all']
 ];
-function autoPose(text) {
-  const t = String(text || '').toLowerCase(); let pose = null;
-  for (const [p, rx] of MOVE_RX) if (rx.test(t)) { pose = p; break; }
-  if (!pose) return;
-  for (const id of withMe(game.vis.show || [])) {
-    const base = pose === 'idle' ? ((CAST[id] && CAST[id].pose) || 'idle') : pose;
-    game.vis.poses[id] = base; St.setPose(id, base);
-  }
+const PROP_OF = { work: 'iron', read: 'book', phone: 'phone' };
+const transientTimers = {};
+function actorsIn(text, kind) {
+  const shown = withMe(game.vis.show || []), t = String(text || '');
+  const named = shown.filter(id => id !== 'me' && CAST[id] && CAST[id].name && t.includes(CAST[id].name.slice(0, Math.max(3, CAST[id].name.length - 2))));
+  const me = kind === 'th' || /(^|[\s«"(])(чи|Чи|чамайг|чиний|Чиний)([\s,.!?»]|$)/.test(t) || (save.name && t.includes(save.name));
+  const out = named.slice(); if (me || !out.length) out.push('me');
+  return [...new Set(out)];
+}
+function basePose(id) { return game.vis.poses[id] || (CAST[id] && CAST[id].pose) || 'idle'; }
+function doPose(id, pose, transient) {
+  clearTimeout(transientTimers[id]);
+  St.setPose(id, pose); St.setProp(id, PROP_OF[pose] || null);
+  if (transient) transientTimers[id] = setTimeout(() => { St.setPose(id, basePose(id)); St.setProp(id, PROP_OF[basePose(id)] || null); }, 2600);
+  else game.vis.poses[id] = pose;
+}
+function autoPose(text, kind) {
+  const t = String(text || '').toLowerCase();
+  const hit = ACTIONS.find(([, rx]) => rx.test(t)); if (!hit) return;
+  const [pose, , transient, , scope] = hit;
+  const ids = scope === 'all' ? withMe(game.vis.show || []) : actorsIn(text, kind);
+  for (const id of ids) doPose(id, pose === 'idle' ? ((CAST[id] && CAST[id].pose) || 'idle') : pose, transient);
 }
 let runId = 0;
 async function runStory() {
@@ -303,7 +335,7 @@ async function runStory() {
         save.prog = game; persist();
         const who = k === 'say' ? op[1] : k, text = k === 'say' ? op[2] : op[1];
         if (k === 'say' && op[4]) { game.vis.poses[op[1]] = op[4]; St.setPose(op[1], op[4]); }
-        if (k === 'n' || k === 'th') autoPose(text);
+        if (k === 'n' || k === 'th') autoPose(R(text), k);
         await say(who, R(text), k === 'say' ? op[3] : null); if (dead()) return;
         logLine(who, R(text));
         i++; continue;
@@ -524,7 +556,7 @@ function renderScreen() {
   const d = top.data || {};
   switch (top.name) {
     case 'menu': {
-      const items = [['cont', '▶', T.cont], ['chapters', '📖', T.chapters], ['hearts', '💗', T.hearts], ['boutique', '👗', T.boutique], ['wardrobe', '🪞', T.wardrobe], ['store', '🎀', T.store], ['gems', '💎', T.gems],
+      const items = [['cont', '▶', T.cont], ['chapters', '📖', T.chapters], ['hearts', '💗', T.hearts], ['roam', '🏫', T.roam], ['boutique', '👗', T.boutique], ['wardrobe', '🪞', T.wardrobe], ['store', '🎀', T.store], ['gems', '💎', T.gems],
         ['missions', '🎁', T.missions], ['ach', '🏅', T.ach], ['records', '🏆', T.records], ['log', '💬', T.log], ['settings', '⚙', T.settings], ['help', '❓', T.help], ['feedback', '✉', T.feedback]];
       h = head(T.menu) + `<div class="menu-grid">${items.map(([k, i, l]) => `<button type="button" class="mcard ${k === 'cont' ? 'wide' : ''}" data-go="${k}"><span>${i}</span>${l}</button>`).join('')}</div>${dailyBanner()}`;
       break;
@@ -682,6 +714,7 @@ async function onScreenClick(e) {
   if (d.go) {
     if (d.go === 'cont') { if (busy && game) { closeAll(); return; } await goNext(); return; }
     if (d.go === 'wardrobe') { closeAll(); await openCreator('wardrobe'); if (game && !busy) runStory(); return; }
+    if (d.go === 'roam') { closeAll(); closePhone(); const hideEls = ['#dlg', '#chs', '#hud', '#bMenu'].map(q => $(q)).filter(Boolean); const was = hideEls.map(e => e.style.visibility); hideEls.forEach(e => { e.style.visibility = 'hidden'; }); try { await Roam.start({ save: () => save, CAST, persist, toast, updateHud, A, ensureModels, showLoad, uCall }); } finally { hideEls.forEach((e, i) => { e.style.visibility = was[i]; }); } if (game) { if (!busy) runStory(); else applyVis(); } else St.setLoc('gate', 'day'); return; }
     if (d.go === 'boutique') { closeAll(); await openBoutique(); if (game) { if (!busy) runStory(); else applyVis(); } return; }
     openScreen(d.go); return;
   }
@@ -938,5 +971,5 @@ function start() {
     setTimeout(() => boot(null), 4000);
   } else boot(null);
 }
-window.__ah = { ensure: ensureModels, save: () => save, game: () => game, St, tap: tapAdvance, busy: () => busy, line: () => !!lineResolve, typing: () => !!typing, data: () => DATA };
+window.__ah = { Roam, ensure: ensureModels, save: () => save, game: () => game, St, tap: tapAdvance, busy: () => busy, line: () => !!lineResolve, typing: () => !!typing, data: () => DATA };
 start();

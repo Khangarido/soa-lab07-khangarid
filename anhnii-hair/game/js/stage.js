@@ -63,6 +63,22 @@ export function setLoc(id, time) {
   scene.fog = s.fog && tk !== 'indoor' && tk !== 'dark' ? new THREE.Fog(s.fog, 18, 70) : null;
 }
 
+// Чөлөөтэй алхах горимд зориулсан бүтэн газрын зураг (roam.js бүтээнэ)
+export function setWorld(g, upd, time = 'day') {
+  if (loc) { scene.remove(loc.g); disposeGroup(loc.g); }
+  locKey = 'world|' + time; curLoc = 'school';
+  loc = { g, upd: upd || [] }; scene.add(g);
+  const { tex, s } = skyFor(time);
+  if (scene.background && scene.background.dispose) scene.background.dispose();
+  scene.background = tex;
+  hemi.color.setHex(s.hemi[0]); hemi.groundColor.setHex(s.hemi[1]); hemi.intensity = s.hemi[2];
+  sun.color.setHex(s.sun[0]); sun.intensity = s.sun[1];
+  scene.fog = s.fog ? new THREE.Fog(s.fog, 30, 110) : null;
+}
+export function roamMode(on) { mode = on ? 'roam' : 'vn'; camSpeed = 7; }
+export function camAspect() { return camera.aspect; }
+export function getCamera() { return camera; }
+
 /* ---------- дүрүүд ---------- */
 export function charOf(id) { const e = chars.get(id); return e && e.c; }
 export function ensure(id) {
@@ -78,7 +94,7 @@ export function ensure(id) {
   return e.p;
 }
 function evict() {
-  const max = 7;
+  const max = mode === 'roam' ? 10 : 7;
   if (chars.size <= max) return;
   const list = [...chars.entries()].filter(([id]) => !shown.includes(id) && id !== 'me').sort((a, b) => a[1].used - b[1].used);
   while (chars.size > max && list.length) { const [id, e] = list.shift(); e.p.then(c => c.dispose()).catch(() => {}); chars.delete(id); }
@@ -92,7 +108,7 @@ export function needsDownload(ids) { return modelsFor(ids).filter(k => !hasModel
 export function prefetch(keys, onProg) { return Promise.all(keys.map(k => fetchModel(k, onProg))); }
 
 // Нарантитэм сургуулийн дотор сурагчид бүгд 10 жилийн дүрэмт хувцастай
-const SCHOOL = ['gate', 'class', 'hall', 'roof', 'library', 'cafeteria', 'music', 'council', 'gym'];
+const SCHOOL = ['school', 'gate', 'class', 'hall', 'roof', 'library', 'cafeteria', 'music', 'council', 'gym'];
 const STUDENTS = ['me', 'temuulen', 'bilguun', 'khangai', 'irmuun', 'saruul', 'enkhjin', 'nomin', 'nandin', 'amina'];
 let curLoc = '';
 export const isSchool = id => SCHOOL.includes(id);
@@ -102,9 +118,9 @@ export function uniformLook(id, look, locId = curLoc) {
   const gym = locId === 'gym';
   L.col = Object.assign({}, look.col, gym
     ? { tops: '#eef2f6', bottoms: '#1e2a4a', shoes: '#f4f4f0' }
-    : girl ? { tops: '#1e2a4a', bottoms: '#1e2a4a', shoes: '#141418' } : { tops: '#1e2a4a', bottoms: '#182034', shoes: '#141418' });
-  L.pat = gym ? {} : girl ? { bottoms: 'check' } : {};
-  L.col2 = gym ? {} : girl ? { bottoms: '#33426e' } : {};
+    : { tops: '#1c2648', bottoms: '#6c6e74', shoes: '#141418' });
+  // MNS 6814:2019 — хар хөх пиджак, судалтай зангиа, сүлд; саарал банзал / өмд
+  L.pat = {}; L.col2 = {}; L.tie = !gym;
   L.scarf = false; L.hat = 'none';
   if (!girl && !gym) { L.slim = 0.84; L.leg = Math.max(L.leg || 1, 1.03); }
   return L;
