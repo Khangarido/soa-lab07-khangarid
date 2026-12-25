@@ -155,7 +155,7 @@ export async function show(ids, poses, entering = false) {
   for (const [id, e] of chars) if (!ids.includes(id)) e.c.root.removeFromParent();
   shown = ids;
   const n = ids.length;
-  const sp = n <= 1 ? [0] : n === 2 ? [-0.42, 0.42] : n === 3 ? [-0.8, 0, 0.8] : [-1.15, -0.38, 0.38, 1.15];
+  const sp = n <= 1 ? [0] : n === 2 ? [-0.42, 0.42] : n === 3 ? [-0.8, 0, 0.8] : n === 4 ? [-1.15, -0.38, 0.38, 1.15] : Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * 0.74);
   ids.forEach((id, i) => {
     const c = chars.get(id).c;
     const x = sp[i], z = (n > 2 && i % 2 === 1) ? -0.25 : 0, ry = -sp[i] * 0.35;
