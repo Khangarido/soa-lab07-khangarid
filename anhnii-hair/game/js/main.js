@@ -4,7 +4,7 @@ import * as A from './audio.js';
 import { CAST, ROUTES, TRAITS, STAT_KEYS, STAT_NAME, SEASONS, FREE_CHAPTERS, BLURB } from './story.js';
 import { fetchModel, hasModel } from './chars.js';
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.1.1';
 /* ---------- Бүх UI бичвэр нэг дор ---------- */
 const T = {
   menu: 'Цэс', cont: 'Үргэлжлүүлэх', chapters: 'Бүлгүүд', wardrobe: 'Шүүгээ', store: 'Дэлгүүр', gems: 'Алмаз авах', missions: 'Өдрийн бэлэг',
@@ -56,7 +56,7 @@ const PACKS = [
   { id: 'g150', gems: 150, price: 1000, n: '150 алмаз', i: '💎💎', tag: 'Түгээмэл' },
   { id: 'g400', gems: 400, price: 2500, n: '400 алмаз', i: '💎💎💎', tag: 'Хамгийн ашигтай' }
 ];
-const PASS = { id: 'pass_s1', price: 19900, bonus: 100 };
+const PASS = { id: 'pass_s1', price: 14900, bonus: 100 };
 const CH_PRICE = 2470;
 const PAL = {
   skin: ['#ffe8d8', '#f6d2b6', '#e8b896', '#c98e66', '#9a6444'],
