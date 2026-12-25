@@ -1,5 +1,6 @@
 // Дүрүүд: VRoid загвар ачаалах, өнгө, үс, дагалдах хэрэгсэл, байрлал, хувирал
 import * as THREE from 'three';
+import { shapeBody } from './body.js';
 import { buildWear, disposeWear, setDeps as setWearDeps } from './garments.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '../lib/three-vrm.module.min.js';
@@ -295,8 +296,8 @@ export class Char {
     const prev = this.look;
     this.look = Object.assign({}, DEF_LOOK, structuredClone(look)); this.look.col = Object.assign({}, look.col);
     if (!this.vrm) return;
-    if (this.look.hair !== prev.hair) { if (this.look.hair === this.look.body || this.look.hair === 'buzz') this.unGraft(); else await this.graftHair(this.look.hair); }
-    this.refresh();
+    if (this.look.hair !== prev.hair) { this._hairK = null; if (this.look.hair === this.look.body || this.look.hair === 'buzz') this.unGraft(); else await this.graftHair(this.look.hair); }
+    this.refresh(); this.bindFace();
   }
   refresh() {
     const L = this.look;
@@ -548,6 +549,7 @@ export class Char {
       if (ul) ul.scale.set(w, k, w); if (ft) ft.scale.set(1 / w, 1 / k, 1 / w);
     }
     this.legLift = ((this.hipBase || 0.8) * 0.9) * (k - 1) * L.height;
+    shapeBody(this);
   }
   setProp(kind) {
     if (this.prop) { this.prop.removeFromParent(); this.prop = null; }

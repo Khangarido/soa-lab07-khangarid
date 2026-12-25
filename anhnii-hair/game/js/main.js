@@ -10,8 +10,9 @@ import * as Editor from './editor.js';
 import * as Anim from './anim.js';
 import { BOUTIQUE, BQ_CATS, wearItem, DEF_LOOK } from './shop.js';
 import { POSES } from './chars.js';
+import { FACE_PRESETS, bdv } from './body.js';
 
-export const VERSION = '1.9.0';
+export const VERSION = '1.10.0';
 /* ---------- Бүх UI бичвэр нэг дор ---------- */
 const T = {
   menu: 'Цэс', cont: 'Үргэлжлүүлэх', chapters: 'Бүлгүүд', wardrobe: 'Шүүгээ', store: 'Чимэглэл', roam: 'Сургуулиар алхах', boutique: 'Хувцасны бутик', bqTry: 'Дарж өмсөж үзээрэй — чирж эргүүлнэ', bqBuy: 'Авах', bqWear: 'Өмсөх', bqOut: 'Гарах', bqWorn: 'Шинэ хувцсаа өмслөө', gems: 'Алмаз авах', missions: 'Өдрийн бэлэг',
@@ -832,6 +833,7 @@ function openCreator(mode, prompt) {
       const d = b.dataset;
       if (d.tab) { crTab = d.tab; renderCreator(mode, prompt); return; }
       if (d.act === 'done') { finish(); return; }
+      if (d.fp) { const P = FACE_PRESETS[d.fp]; save.look.face = structuredClone(P.face); save.look.bd = Object.assign({}, save.look.bd, { eye: P.eye }); persist(); const c = St.charOf('me'); if (c) { c.look.face = save.look.face; c.look.bd = save.look.bd; c.bindFace(); c.applyBuild(); } renderCreator(mode, prompt); return; }
       if (d.act === 'cam') { crFace = !crFace; St.creatorMode('me', crFace); renderCreator(mode, prompt); return; }
       if (d.act === 'rand') { randomLook(); showLoad(true); try { await ensureModels(St.modelsFor(['me'])); await syncPlayer(); } finally { showLoad(false); } renderCreator(mode, prompt); return; }
       if (d.act === 'shop') { await openScreen('store'); renderCreator(mode, prompt); return; }
@@ -853,11 +855,13 @@ function openCreator(mode, prompt) {
     };
     el.oninput = (e) => {
       if (e.target.id === 'nameIn') { save.name = e.target.value.replace(/[<>{}]/g, '').slice(0, 12); return; }
+      const rb = e.target.dataset.rb;
+      if (rb) { save.look.bd = Object.assign({}, save.look.bd, { [rb]: +e.target.value / 100 }); e.target.parentElement.querySelector('.val').textContent = e.target.value + '%'; const c = St.charOf('me'); if (c) { c.look.bd = save.look.bd; c.applyBuild(); } return; }
       const id = e.target.dataset.r; if (!id) return;
       save.look[id] = +e.target.value / 100; e.target.parentElement.querySelector('.val').textContent = e.target.value + '%';
       const c = St.charOf('me'); if (c) { c.look[id] = save.look[id]; c.applyBuild(); }
     };
-    el.onchange = (e) => { if (e.target.dataset.r) { persist(); St.creatorMode('me', crFace); } if (e.target.id === 'nameIn') persist(); };
+    el.onchange = (e) => { if (e.target.dataset.r || e.target.dataset.rb) { persist(); St.creatorMode('me', crFace); } if (e.target.id === 'nameIn') persist(); };
     el.onkeydown = (e) => { if (e.target.id === 'nameIn' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
     renderCreator(mode, prompt);
   });
@@ -919,10 +923,12 @@ function renderCreator(mode, prompt) {
   const pal = xc ? PAL.cloth.concat(PAL.clothX) : PAL.cloth;
   let h = '';
   if (crTab === 'name') h = G(T.name, `<input id="nameIn" class="name-in" type="text" maxlength="12" autocomplete="off" placeholder="${T.namePh}" value="${esc(save.name)}">`) + `<p class="note">Түүхэнд бүх хүн чамайг энэ нэрээр дуудна.</p>`;
+  const RB = (k, l, a, b) => G(`${l} <span class="val">${Math.round(bdv(L, k) * 100)}%</span>`, `<input type="range" min="${a}" max="${b}" value="${Math.round(bdv(L, k) * 100)}" data-rb="${k}" aria-label="${l}">`);
   if (crTab === 'body') h = G(`Өндөр <span class="val">${Math.round(L.height * 100)}%</span>`, `<input type="range" min="90" max="104" value="${Math.round(L.height * 100)}" data-r="height" aria-label="Өндөр">`)
+    + RB('head', 'Толгойн хэмжээ', 92, 108) + RB('neck', 'Хүзүүний урт', 85, 120) + RB('waist', 'Бэлхүүс', 90, 110)
     + G('Арьсны өнгө', sw('skin', PAL.skin));
-  if (crTab === 'hair') h = G('Үсний загвар', chips('hair', [['fa', 'Мөрөн дээрх'], ['fb', 'Урт гэзэг'], ['m', 'Богино']], L.hair)) + G('Үсний өнгө', sw('hair', xc ? PAL.hair.concat(PAL.hairX) : PAL.hair)) + (xc ? '' : `<p class="note">🌈 Ягаан, ногоон цэнхэр өнгө — ${T.store}</p>`);
-  if (crTab === 'face') h = G('Нүдний өнгө', sw('eye', PAL.eye)) + G('Нүдний шил', chips('glasses', [['off', 'Байхгүй'], ['on', 'Зүүх']], L.glasses ? 'on' : 'off'));
+  if (crTab === 'hair') h = G('Үсний загвар', chips('hair', [['fa', 'Мөрөн дээрх'], ['fb', 'Урт гэзэг'], ['m', 'Богино']], L.hair)) + RB('hairLen', 'Үсний урт', 80, 150) + G('Үсний өнгө', sw('hair', xc ? PAL.hair.concat(PAL.hairX) : PAL.hair)) + (xc ? '' : `<p class="note">🌈 Ягаан, ногоон цэнхэр өнгө — ${T.store}</p>`);
+  if (crTab === 'face') h = G('Царайны хэв', `<div class="chips">${Object.entries(FACE_PRESETS).map(([k, p]) => `<button type="button" data-fp="${k}" aria-pressed="${JSON.stringify(L.face || {}) === JSON.stringify(p.face)}">${p.n}</button>`).join('')}</div>`) + RB('eye', 'Нүдний хүүхэн', 88, 115) + G('Нүдний өнгө', sw('eye', PAL.eye)) + G('Нүдний шил', chips('glasses', [['off', 'Байхгүй'], ['on', 'Зүүх']], L.glasses ? 'on' : 'off'));
   const mine = BOUTIQUE.filter(it => ownBq(it.id));
   if (crTab === 'cloth') h = G('Миний бутикийн хувцас', mine.length ? `<div class="chips">${mine.map(it => `<button type="button" data-bq="${it.id}" aria-pressed="${L.outfit === it.id}">${it.i} ${esc(it.n)}</button>`).join('')}</div>` : `<p class="note">Одоохондоо алга.</p>`) + `<button type="button" class="btn gold sm" data-act="boutique">👗 ${T.boutique} — 500₮-өөс</button>` + G('Энгийн хувцас', `<div class="chips">${OUTFITS.map(o => { const lock = o.own && !own(o.own); return `<button type="button" ${lock ? 'disabled' : ''} data-o="${o.id}" aria-pressed="${L.outfit === o.id}">${esc(o.n)}${lock ? ' 🔒' : ''}</button>`; }).join('')}</div>`)
     + G('Цамц', sw('tops', pal)) + G('Банзал / өмд', sw('bottoms', pal)) + G('Гутал', sw('shoes', pal));

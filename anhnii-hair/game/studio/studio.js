@@ -8,6 +8,7 @@ import { CAST } from '../js/story.js';
 import * as Anim from '../js/anim.js';
 import { BOUTIQUE, BQ_CATS, wearItem, DEF_LOOK } from '../js/shop.js';
 import { BONE_NAMES, POSE_NAMES } from '../js/editor.js';
+import { BODY, LEGACY, EYES, FACE as FACE_SH, HAIR, HAIRSTYLES, BODY_PRESETS, FACE_PRESETS, bdv } from '../js/body.js';
 import { CATALOG, CATS, KINDS, PARAMS, paramsOf, resolve, lookFlags, byId, TEMPLATES, LOC_DEFAULT } from '../js/garments.js';
 
 const $ = q => document.querySelector(q);
@@ -29,7 +30,7 @@ const poseLabel = k => POSE_NAMES[k] || (k.startsWith('custom') ? 'Шинэ по
 /* ---------- хадгалах ---------- */
 let saveT = 0;
 function persist() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify(C)); $('#saved').textContent = '💾 Хадгалсан ' + new Date().toLocaleTimeString('mn-MN', { hour: '2-digit', minute: '2-digit' }); } catch (e) { $('#saved').textContent = '⚠ Хадгалж чадсангүй'; } }, 300); }
-function normalize(j) { return { v: 1, wardrobe: normW(j.wardrobe), cast: j.cast || {}, uniform: j.uniform || {}, poses: j.poses || {}, boutique: j.boutique || [], map: j.map || { edits: {}, add: [] }, anim: j.anim || {} }; }
+function normalize(j) { return { v: 1, presets: j.presets || {}, wardrobe: normW(j.wardrobe), cast: j.cast || {}, uniform: j.uniform || {}, poses: j.poses || {}, boutique: j.boutique || [], map: j.map || { edits: {}, add: [] }, anim: j.anim || {} }; }
 // тоглоом доторх 🛠 Засварлагчийн JSON эсвэл өөр content.json-ийг нэгтгэнэ
 function mergeIn(j) {
   const n = normalize(j);
@@ -39,6 +40,7 @@ function mergeIn(j) {
   if (n.map && ((n.map.add || []).length || Object.keys(n.map.edits || {}).length)) C.map = n.map;
   for (const it of n.boutique) { const i = C.boutique.findIndex(x => x.id === it.id); if (i >= 0) C.boutique[i] = it; else C.boutique.push(it); }
   for (const [sc, lines] of Object.entries(n.anim)) C.anim[sc] = Object.assign({}, C.anim[sc], lines);
+  Object.assign(MY(), n.presets);
   Object.assign(C.wardrobe.outfits, n.wardrobe.outfits); for (const k of ['loc', 'scene', 'line']) Object.assign(C.wardrobe.rules[k], n.wardrobe.rules[k]);
   for (const it of C.boutique) { const i = BOUTIQUE.findIndex(x => x.id === it.id); if (i >= 0) BOUTIQUE[i] = structuredClone(it); else BOUTIQUE.push(structuredClone(it)); }
 }
@@ -288,7 +290,7 @@ function rightContent() {
   if (tab === 'cast') {
     const L = lookOf(castSel);
     return `<h3>${esc(CAST[castSel].name)}</h3>${LOOK_FIELDS.map(([k, l]) => colorRow(l, `data-lc="${k}"`, (L.col || {})[k])).join('')}
-      ${slider('Өндөр', 'data-ln="height"', L.height || 1, 0.7, 1.15, 0.005)}${slider('Мөрний өргөн', 'data-ln="shoulder"', L.shoulder || 1, 0.8, 1.2, 0.01)}
+      ${bodyPanel(L)}
       <h3>Аксессуар</h3><div class="chips">${[['glasses', '👓 Нүдний шил'], ['earring', '💍 Ээмэг'], ['scarf', '🧣 Ороолт'], ['phones', '🎧 Чихэвч'], ['clip', '📎 Үсний хавчаар'], ['plaster', '🩹 Наалт']].map(([k, l]) => `<button type="button" class="chip" data-lt="${k}" aria-pressed="${!!L[k]}">${l}</button>`).join('')}</div>
       ${colorRow('Ороолтны өнгө', 'data-lx="scarfCol"', L.scarfCol)}
       <div class="row"><span>Малгай</span><select data-lsel="hat">${[['none', 'Байхгүй'], ['cap', 'Кэпка'], ['beanie', 'Нэхмэл малгай'], ['beret', 'Берет']].map(([v, l]) => `<option value="${v}" ${L.hat === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -321,6 +323,7 @@ const HELP = `<h3>❓ Хэрхэн ашиглах вэ</h3>
     <p class="note"><b>1. Үзэгдэл:</b> Бүлэг, үзэгдлээ сонгоод зүүн талын мөрөн дээр дарна. Тайзан дээр дүрүүд гарна.</p>
     <p class="note"><b>2. Дүр сонгох:</b> Тайзан дээрх дүр дээр товшиж эсвэл баруун талаас сонгоно. «✋ Дүр зөөх»-ийг асаагаад шалан дээр чирж байрлуулна.</p>
     <p class="note"><b>3. Поз, нүүр:</b> Позоо сонгоод үе бүрийг гулсуураар хөдөлгөнө. Нүүрний хувирлыг товч эсвэл гулсуураар тохируулна.</p>
+    <p class="note"><b>🧍 Дүрийн бие, нүүр, үс:</b> «🧑 Дүрүүд» хэсэгт дүрээ сонгоод үсний засалт, үсний урт ба овор, өндөр, мөр, хөл, толгой, хүзүү, их бие, гар, бэлхүүс, ташаа, нүдний хүүхэн, нүд-хөмсөг-уруулын хэлбэрийг гулсуураар тохируулна. «Биеийн бэлдэц», «Нүүрний бэлдэц» нэг дарахад олон гулсуурыг зэрэг тохируулна. Өөрийн тохиргоог «⭐ Миний бэлдэцүүд»-д нэрлэж хадгалаад өөр дүрд хэрэглэнэ.</p>
     <p class="note"><b>👗 Хувцасны шүүгээ:</b> Дүрээ сонгоод «Загвараас эхлэх» эсвэл «Хоосон иж бүрдэл» үүсгэнэ. Ангиллаас (цамц, гадуур, өмд, банзал, даашинз, гутал, оймс, аксессуар) хувцас нэмээд өнгө, хээ, урт, ханцуй, сул-бариу, дэлгэр, хуниас зэргийг гулсуураар тохируулна. Иж бүрдлийг «Дүрэмт хувцас», «Спорт» гэх мэт төрлөөр хадгална.</p>
     <p class="note"><b>📋 Хэзээ юу өмсөх:</b> Газар бүрт аль төрлийн хувцас өмсөхийг сонгоно (анги → Дүрэмт хувцас, заал → Спорт…). Тодорхой мөрөнд хувцас солих бол «🎬 Үзэгдэл» хэсэгт дүрээ сонгоод «👗 Хувцас (энэ мөрнөөс эхлэн)»-ээс сонгоно.</p>
     <p class="note"><b>4. Камер:</b> Тайзыг чирж эргүүлнэ, хоёр хуруу эсвэл хулганы дугуйгаар ойртуулна. Дараа нь «🎥 Камерыг энэ кадрт хадгалах».</p>
@@ -344,6 +347,7 @@ async function previewTab() {
   if (tab === 'pose') St.charOf('me').pose = poseSel;
   if (tab === 'shop') await wearPreview();
   goCam(autoCam(ids.map(id => { const c = St.charOf(id); return { p: [c.root.position.x, c.root.position.z] }; })));
+  if (tab === 'cast' && camZoom) zoomCam();
 }
 async function wearPreview() { const it = BOUTIQUE.find(x => x.id === shopSel); const L = structuredClone(DEF_LOOK); if (it) wearItem(L, it); St.cast.me.look = L; await St.updateLook('me', L); }
 function saveCast(id, L) {
@@ -351,6 +355,43 @@ function saveCast(id, L) {
   for (const [k, v] of Object.entries(L)) if (k !== 'col' && JSON.stringify(v) !== JSON.stringify(b[k])) d[k] = v;
   for (const [k, v] of Object.entries(L.col || {})) if (v !== (b.col || {})[k]) d.col[k] = v;
   C.cast[id] = d; St.cast[id].look = L; persist(); return St.updateLook(id, L);
+}
+// 🧍 Бие, нүүр, үс — Сан → Тохиргоо → Нэртэй бэлдэц
+let camZoom = false;
+function zoomCam() { const c = St.charOf(castSel); if (!c || !c.vrm) return; if (!camZoom) return goCam(autoCam([{ p: [c.root.position.x, c.root.position.z] }])); const h = c.vrm.humanoid.getRawBoneNode('head').getWorldPosition(c.root.position.clone()); goCam({ p: [h.x, h.y + 0.06, h.z + 0.8], l: [h.x, h.y + 0.04, h.z] }); }
+const MY = () => (C.presets = C.presets || {});
+function bodyPanel(L) {
+  const sl = (k, l, a, b, val, attr) => slider(l, attr, val, a, b, 0.005);
+  const my = Object.entries(MY());
+  return `<button type="button" class="btn" data-cz style="width:100%">${camZoom ? '🧍 Бүтэн бие харах' : '🔍 Нүүрийг ойроос харах'}</button><h3>💇 Үс</h3>
+    <div class="row"><span>Үсний засалт</span><select data-lsel="hair">${HAIRSTYLES.map(([v, l]) => `<option value="${v}" ${L.hair === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    ${HAIR.map(([k, l, a, b]) => sl(k, l, a, b, bdv(L, k), `data-bd="${k}"`)).join('')}
+    <h3>🧍 Биеийн бэлдэц</h3><div class="chips">${Object.entries(BODY_PRESETS).map(([k, p]) => `<button type="button" class="chip" data-bp="${k}">${esc(p.n)}</button>`).join('')}</div>
+    <h3>📐 Биеийн хэмжээ</h3>
+    ${LEGACY.map(([k, l, a, b]) => sl(k, l, a, b, L[k] || 1, `data-ln="${k}"`)).join('')}
+    ${BODY.map(([k, l, a, b]) => sl(k, l, a, b, bdv(L, k), `data-bd="${k}"`)).join('')}
+    <h3>🙂 Нүүрний бэлдэц</h3><div class="chips">${Object.entries(FACE_PRESETS).map(([k, p]) => `<button type="button" class="chip" data-fp="${k}">${esc(p.n)}</button>`).join('')}</div>
+    <h3>👁 Нүүрний хэлбэр</h3>
+    ${EYES.map(([k, l, a, b]) => sl(k, l, a, b, bdv(L, k), `data-bd="${k}"`)).join('')}
+    ${FACE_SH.map(([k, l]) => slider(l, `data-fc="${k}"`, (L.face || {})[k] || 0, 0, 1, 0.01)).join('')}
+    <h3>⭐ Миний бэлдэцүүд</h3>
+    <div class="chips">${my.map(([k, p]) => `<button type="button" class="chip" data-mp="${k}">${esc(p.n)}</button>`).join('') || '<span class="note">Одоохондоо алга</span>'}</div>
+    <div class="row"><input type="text" id="mpName" placeholder="Бэлдэцийн нэр" maxlength="24" style="flex:1"><button type="button" class="btn pink" data-mpsave>💾 Хадгалах</button></div>
+    ${my.length ? `<div class="row"><select id="mpDel" style="flex:1">${my.map(([k, p]) => `<option value="${k}">${esc(p.n)}</option>`).join('')}</select><button type="button" class="btn danger" data-mpdel>🗑 Устгах</button></div>` : ''}
+    <p class="note">Бэлдэц нь энэ дүрийн бие, нүүр, үсний тохиргоог нэрлэж хадгална. Өөр дүр дээр нэг дарж хэрэглэнэ.</p>`;
+}
+const SHAPE_KEYS = ['height', 'shoulder', 'leg', 'slim', 'bd', 'face'];
+async function bodyClick(d) {
+  const L = lookOf(castSel);
+  if (d.bp) { const P = BODY_PRESETS[d.bp].v; for (const [k] of LEGACY) L[k] = P[k] ?? 1; L.bd = Object.assign({}, L.bd); for (const [k] of BODY) { if (P[k] != null) L.bd[k] = P[k]; else delete L.bd[k]; } }
+  else if (d.fp) { const P = FACE_PRESETS[d.fp]; L.face = structuredClone(P.face); L.bd = Object.assign({}, L.bd, { eye: P.eye }); }
+  else if (d.mp) { const P = MY()[d.mp]; if (!P) return; for (const k of SHAPE_KEYS) { if (P.v[k] != null) L[k] = structuredClone(P.v[k]); } }
+  else if (d.mpsave != null) {
+    const n = ($('#mpName').value || '').trim(); if (!n) { toast('Бэлдэцийн нэрээ бичнэ үү'); return; }
+    const v = {}; for (const k of SHAPE_KEYS) if (L[k] != null) v[k] = structuredClone(L[k]);
+    MY()['p' + Date.now().toString(36)] = { n: n.slice(0, 24), v }; persist(); renderRight(); toast(`⭐ «${n}» бэлдэц хадгалагдлаа`); return;
+  } else if (d.mpdel != null) { const k = $('#mpDel').value; delete MY()[k]; persist(); renderRight(); return; }
+  await saveCast(castSel, L); renderRight(); renderLeft();
 }
 function saveItem(it) { const i = C.boutique.findIndex(x => x.id === it.id); const cp = structuredClone(it); if (i >= 0) C.boutique[i] = cp; else C.boutique.push(cp); persist(); }
 
@@ -504,6 +545,8 @@ function bindEvents() {
     if (d.r) return rightAction(d.r);
     if (d.ex) { edit(k => { k.c[ui.sel].e = d.ex; }); renderRight(); return; }
     if (d.cs) { castSel = d.cs; renderLeft(); renderRight(); await previewTab(); return; }
+    if (d.cz != null) { camZoom = !camZoom; zoomCam(); renderRight(); return; }
+    if (d.bp || d.fp || d.mp || d.mpsave != null || d.mpdel != null) return bodyClick(d);
     if (d.lt) { const L = lookOf(castSel); L[d.lt] = !L[d.lt]; await saveCast(castSel, L); renderRight(); renderLeft(); return; }
     if (d.c === 'reset') { delete C.cast[castSel]; persist(); const L = lookOf(castSel); St.cast[castSel].look = L; await St.updateLook(castSel, L); renderRight(); renderLeft(); return; }
     if (b.hasAttribute('data-u-reset')) { C.uniform = {}; applyContent(); persist(); await St.redressAll(); renderRight(); return; }
@@ -543,6 +586,8 @@ async function onInput(e) {
   if (d.kt != null) { const a = edAnim(); const k = edKey(); const prevT = a.keys[ui.key - 1] ? a.keys[ui.key - 1].t + 0.1 : 0; const nextT = a.keys[ui.key + 1] ? a.keys[ui.key + 1].t - 0.1 : 99; edit(kk => { kk.t = Math.max(prevT, Math.min(nextT, v)); }); $('#ktv').textContent = k.t.toFixed(1) + 'с'; a.dur = a.keys[a.keys.length - 1].t; if (e.type === 'change') renderTime(); return; }
   // дүрүүд
   if (d.lc) { const L = lookOf(castSel); L.col = Object.assign({}, L.col, { [d.lc]: t.value }); later(() => saveCast(castSel, L)); return; }
+  if (d.bd) { lbl(); const L = lookOf(castSel); L.bd = Object.assign({}, L.bd, { [d.bd]: v }); later(() => saveCast(castSel, L), 150); return; }
+  if (d.fc) { lbl(); const L = lookOf(castSel); L.face = Object.assign({}, L.face, { [d.fc]: v }); if (!v) delete L.face[d.fc]; later(() => saveCast(castSel, L), 150); return; }
   if (d.ln) { lbl(); const L = lookOf(castSel); L[d.ln] = v; later(() => saveCast(castSel, L), 150); return; }
   if (d.lx) { const L = lookOf(castSel); L[d.lx] = t.value; later(() => saveCast(castSel, L)); return; }
   if (d.lsel && e.type === 'change') { const L = lookOf(castSel); L[d.lsel] = t.value; await saveCast(castSel, L); return; }
@@ -598,6 +643,6 @@ async function boot() {
   renderAll();
   const f = DATA.scenes[ui.sc].findIndex(isLine);
   if (f >= 0) await openLine(ui.sc, f);
-  window.__studio = { C: () => C, ui, St, openLine };
+  window.__studio = { C: () => C, ui, St, openLine, goCam };
 }
 boot().catch(e => { $('#load').hidden = false; $('#load').textContent = 'Алдаа гарлаа: ' + (e && e.message || e); console.error(e); });
