@@ -532,7 +532,7 @@ function tube(A, r, topH, lenT, flare, pleats, ease, open, frill = 0, tiers = 0)
   return { pos, nor, uv, sIdx, sWt, idx, edge, y0, rx, rf, tube: 1 };
 }
 function buildSkirt(A, r, list, topH, lenT, open = 0) {
-  const p = r.p, t = tube(A, r, topH, lenT, 0.15 + p.flare * 1.1 + (r.x.frill ? 0.15 : 0), p.pleats, 0.012 + p.fit * 0.02 + layerOff(p), open, r.x.frill ? 1 : 0, r.x.tiers || 0);
+  const p = r.p, t = tube(A, r, topH, lenT, 0.04 + p.flare * 0.55 + (r.x.frill ? 0.08 : 0), p.pleats, 0.006 + p.fit * 0.012 + layerOff(p), open, r.x.frill ? 1 : 0, r.x.tiers || 0);
   list.push(...skinned(A, t, mat(r), 0.003));
   // бүслүүр (цамцаа юбкандаа хийсэн бол харагдахгүй)
   if (A.tucked && r.gen === 'skirt') return;

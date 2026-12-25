@@ -14,7 +14,7 @@ import { FACE_PRESETS, bdv } from './body.js';
 import * as Dress from './dressup.js';
 import { applyLibrary } from './garments.js';
 
-export const VERSION = '1.12.2';
+export const VERSION = '1.13.0';
 /* ---------- Бүх UI бичвэр нэг дор ---------- */
 const T = {
   menu: 'Цэс', cont: 'Үргэлжлүүлэх', chapters: 'Бүлгүүд', wardrobe: 'Шүүгээ', store: 'Чимэглэл', roam: 'Сургуулиар алхах', boutique: 'Хувцасны бутик', bqTry: 'Дарж өмсөж үзээрэй — чирж эргүүлнэ', bqBuy: 'Авах', bqWear: 'Өмсөх', bqOut: 'Гарах', bqWorn: 'Шинэ хувцсаа өмслөө', gems: 'Алмаз авах', missions: 'Өдрийн бэлэг',
@@ -179,6 +179,36 @@ function updateHud() { const h = $('#hudGems'); if (h) h.textContent = save.gems
 let DATA = { chapters: [], scenes: {} };
 const chapterOf = n => DATA.chapters.find(c => c.ch === n);
 const maxCh = () => Math.max(0, ...DATA.chapters.map(c => c.ch));
+/* ---------- 🔔 Сануулга (өдөр бүр + шинэ бүлэг) ----------
+   Платформын өдөр тутмын сануулга: тоглогч зөвшөөрсний дараа л бүртгэнэ. */
+async function reminderApi(method, body) {
+  const cfg = U() && U().config, tok = has('user.getToken') ? await U().user.getToken() : null;
+  if (!cfg || !cfg.serviceId || !cfg.apiUrl || !tok) throw { code: 'UNSUPPORTED' };
+  const r = await fetch(`${cfg.apiUrl.replace(/\/$/, '')}/services/${cfg.serviceId}/reminders/daily`, { method, headers: Object.assign({ Authorization: 'Bearer ' + tok }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw { code: 'HTTP', status: r.status };
+  return r.json();
+}
+let remindState = null;
+async function loadRemind() { try { remindState = await reminderApi('GET'); } catch (e) { remindState = null; } return remindState; }
+async function setRemind(on) {
+  try {
+    if (on) {
+      if (!has('permissions.request')) throw { code: 'UNSUPPORTED' };
+      const g = await U().permissions.request(['notifications'], { reason: 'Өдөр бүр болон шинэ бүлэг гарахад сануулна' });
+      if (!g || !g.granted) { toast('Мэдэгдлийн зөвшөөрөл өгөөгүй байна', 'down'); return false; }
+    }
+    remindState = await reminderApi('PUT', { enabled: !!on, locale: 'mn' });
+    save.remindAsked = true; persist();
+    toast(on ? '🔔 Сануулга асаалаа' : '🔕 Сануулга унтраалаа', on ? 'ach' : '');
+    return true;
+  } catch (e) { toast(e && e.code === 'UNSUPPORTED' ? 'Энэ төхөөрөмж дээр сануулга ажиллахгүй' : 'Сануулгыг тохируулж чадсангүй', 'down'); return false; }
+}
+// шинэ бүлэг гарсныг тоглоом нээхэд мэдэгдэнэ
+function newChapterNotice() {
+  const m = maxCh(), seen = save.seenMax || 0;
+  if (seen && m > seen) { const c = chapterOf(m); setTimeout(() => toast(`🎉 Шинэ бүлэг гарлаа: ${m}-р бүлэг «${c ? c.title : ''}»`, 'ach'), 2500); }
+  if (m !== seen) { save.seenMax = m; persist(); }
+}
 const isOpen = n => n <= FREE_CHAPTERS || save.pass || save.unlockedCh.includes(n);
 
 /* ---------- Тайз, дүрүүд ---------- */
@@ -334,6 +364,8 @@ function autoPose(text, kind) {
 }
 let runId = 0;
 async function runStory() {
+  // төлөөгүй бүлгийг ямар ч замаар эхлүүлэхгүй (цэс, шүүгээ, бутикээс буцах г.м.)
+  if (game && !isOpen(game.ch)) { busy = false; St.setLoc('gate', 'day'); St.hideAll && St.hideAll(); const ok = await openScreen('pay', { n: game.ch }); if (!ok || !isOpen(game.ch)) { openScreen('menu'); return; } closeAll(); }
   const my = ++runId; busy = true; const dead = () => my !== runId;
   try {
     closePhone();
@@ -662,6 +694,8 @@ function renderScreen() {
         <div class="opt"><span>${T.vib}</span><div class="seg"><button type="button" data-vib="1" aria-pressed="${s.vib}">${T.on}</button><button type="button" data-vib="0" aria-pressed="${!s.vib}">${T.off}</button></div></div>
         <div class="opt"><span>${T.auto}</span><div class="seg"><button type="button" data-auto="1" aria-pressed="${s.auto}">${T.on}</button><button type="button" data-auto="0" aria-pressed="${!s.auto}">${T.off}</button></div></div>
         <div class="opt"><span>${T.gfx}</span><div class="seg">${T.gfxOpts.map((o, i) => `<button type="button" data-gfx="${i}" aria-pressed="${s.gfx === i}">${o}</button>`).join('')}</div></div>
+        <div class="opt"><span>🔔 Өдөр бүр сануулах (20:00)</span><div class="seg"><button type="button" data-rem="1" aria-pressed="${!!(remindState && remindState.enabled)}">${T.on}</button><button type="button" data-rem="0" aria-pressed="${!(remindState && remindState.enabled)}">${T.off}</button></div></div>
+        <p class="note">Шинэ бүлэг гарахад ч энэ сануулгаар мэдэгдэнэ.</p>
         <button type="button" class="btn danger" data-act="reset">${T.reset}</button>
         <p class="ver">${T.version} ${VERSION}</p></div>`;
       break;
@@ -684,6 +718,7 @@ function renderScreen() {
         ${d.reward ? `<p class="rw">${T.reward}: <b>+${d.reward} 💎</b></p>` : ''}
         ${nx ? `<p class="tease">${esc(BLURB[d.n + 1] || '')}</p>` : ''}
         ${nextBtn}
+        ${!save.remindAsked && !(remindState && remindState.enabled) && has('permissions.request') ? `<div class="passcard"><b>🔔 Түүх үргэлжлэхийг бүү алдаарай</b><p>Шинэ бүлэг гарахад болон өдөр бүр 20:00-д сануулъя.</p><button type="button" class="btn" data-rem="1">🔔 Сануулга асаах</button><button type="button" class="btn ghost" data-act="remlater">Дараа</button></div>` : ''}
         <button type="button" class="btn ghost" data-act="tomenu">${T.toMenu}</button></div>`;
       break;
     }
@@ -782,6 +817,7 @@ async function onScreenClick(e) {
   }
   if (d.ms) { const m = MISSIONS.find(x => x[0] === d.ms); if (save.miss.got[d.ms]) return; save.miss.got[d.ms] = 1; addGems(m[3], ''); renderScreen(); return; }
   if (d.sp !== undefined) { save.set.speed = +d.sp; persist(); renderScreen(); return; }
+  if (d.rem !== undefined) { await setRemind(d.rem === '1'); renderScreen(); return; }
   if (d.vib !== undefined) { save.set.vib = d.vib === '1'; persist(); renderScreen(); if (save.set.vib) vibrate(40); return; }
   if (d.auto !== undefined) { save.set.auto = d.auto === '1'; persist(); renderScreen(); return; }
   if (d.gfx !== undefined) { save.set.gfx = +d.gfx; St.setQuality(save.set.gfx ? 1 : 0.7); persist(); renderScreen(); return; }
@@ -802,6 +838,7 @@ async function onScreenClick(e) {
   if (d.act === 'yes') { closeScreen(true); return; }
   if (d.act === 'no') { closeScreen(false); return; }
   if (d.act === 'next') { closeScreen(); await goNext(); return; }
+  if (d.act === 'remlater') { save.remindAsked = true; persist(); renderScreen(); return; }
   if (d.act === 'tomenu') { closeScreen(); openScreen('menu'); return; }
 }
 function onScreenInput(e) {
@@ -992,6 +1029,7 @@ async function boot(cfg) {
   applyContent(CONTENT);
   setupCast();
   Editor.init({ save: () => save, CAST, persist, toast, A, ensureModels, showLoad, uCall });
+  newChapterNotice(); loadRemind();
   dressSetup();
   St.init($('#cv'));
   St.setQuality(save.set.gfx ? 1 : 0.7);
