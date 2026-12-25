@@ -6,18 +6,18 @@ import { signTex } from './locations.js';
 
 /* ---------- газрын зураг ---------- */
 const ROOF_X = 100;   // дээвэр нь тусдаа талбай (шатаар шилжинэ)
-let G, cols, upd, mats, wallMeshes = [];
+let G, cols, upd, mats, wallMeshes = [], baseCount = 0;
 let pitch = 0.32, zoom = 1;
 const M = c => mats[c] || (mats[c] = toon(c));
 function box(w, h, d, c, x, y, z, collide = false, ry = 0) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof c === 'string' ? M(c) : c);
   m.position.set(x, y + h / 2, z); m.rotation.y = ry; G.add(m);
-  if (collide) { const hw = (ry ? d : w) / 2, hd = (ry ? w : d) / 2; cols.push([x - hw, z - hd, x + hw, z + hd, y + h]); }
+  if (collide) { const hw = (ry ? d : w) / 2, hd = (ry ? w : d) / 2; cols.push([x - hw, z - hd, x + hw, z + hd, y + h]); m.userData.col = cols.length - 1; }
   return m;
 }
 function cyl(r1, r2, h, c, x, y, z, collide = false, seg = 14) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg), M(c)); m.position.set(x, y + h / 2, z); G.add(m);
-  if (collide) cols.push([x - r2, z - r2, x + r2, z + r2]);
+  if (collide) { cols.push([x - r2, z - r2, x + r2, z + r2]); m.userData.col = cols.length - 1; }
   return m;
 }
 function ball(r, c, x, y, z) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 9), M(c)); m.position.set(x, y, z); G.add(m); return m; }
@@ -176,6 +176,7 @@ function buildMap() {
   cyl(1.0, 1.0, 1.8, '#9aa8b8', ROOF_X + 6.5, 0, -14.5, true, 18);
   bench(ROOF_X + 2, -5); bench(ROOF_X - 3, -5);
   for (let i = 0; i < 12; i++) box(6, 4 + (i * 5) % 12, 6, ['#8a92a4', '#9aa2b2', '#7a8294'][i % 3], ROOF_X - 33 + i * 6, -16, 8 + (i % 3) * 6);
+  baseCount = G.children.length;
   return G;
 }
 function wallFence(x1, z1, x2, z2) {
@@ -376,7 +377,7 @@ function bindUI() {
   const end = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; setKnob(); };
   stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);
   // камер эргүүлэх: дэлгэцийн хоосон хэсгийг чирэх
-  el.onpointerdown = e => { if (e.target !== el) return; touches.set(e.pointerId, [e.clientX, e.clientY]); if (touches.size === 1) { drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY; } else { drag.id = null; pinch0 = pdist(); zoom0 = zoom; } };
+  el.onpointerdown = e => { if (e.target !== el) return; tapStart = [e.clientX, e.clientY, performance.now()]; touches.set(e.pointerId, [e.clientX, e.clientY]); if (touches.size === 1) { drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY; } else { drag.id = null; pinch0 = pdist(); zoom0 = zoom; } };
   el.onwheel = e => { e.preventDefault(); zoom = Math.max(0.5, Math.min(1.7, zoom * (e.deltaY > 0 ? 1.08 : 0.93))); };
   if (!globalBound) {
     globalBound = true;
@@ -386,7 +387,7 @@ function bindUI() {
       if (touches.size >= 2 && pinch0) { zoom = Math.max(0.5, Math.min(1.7, zoom0 * pinch0 / Math.max(20, pdist()))); return; }
       if (e.pointerId === drag.id) { yaw -= (e.clientX - drag.x) * 0.008; pitch = Math.max(0.05, Math.min(1.25, pitch + (e.clientY - drag.y) * 0.006)); drag.x = e.clientX; drag.y = e.clientY; }
     });
-    const up = e => { touches.delete(e.pointerId); if (e.pointerId === drag.id) drag.id = null; if (touches.size < 2) pinch0 = 0; };
+    const up = e => { if (running && editOn && tapStart && e.target === el && Math.hypot(e.clientX - tapStart[0], e.clientY - tapStart[1]) < 9 && performance.now() - tapStart[2] < 500) pickAt(e.clientX, e.clientY); tapStart = null; touches.delete(e.pointerId); if (e.pointerId === drag.id) drag.id = null; if (touches.size < 2) pinch0 = 0; };
     addEventListener('pointerup', up); addEventListener('pointercancel', up);
     const onkey = e => { if (!running) return; keys[e.code] = e.type === 'keydown'; if (e.type === 'keydown' && (e.code === 'KeyE' || e.code === 'Space') && near && !talkOpen) { e.preventDefault(); el.querySelector('.rm-act').click(); } else if (e.type === 'keydown' && talkOpen && (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyE')) { e.preventDefault(); el.querySelector('.rm-talk').click(); } };
     addEventListener('keydown', onkey); addEventListener('keyup', onkey);
@@ -399,6 +400,8 @@ function bindUI() {
     if (b.dataset.act === 'exit') { stop(); return; }
     if (b.dataset.act === 'view') { viewI = (viewI + 1) % 4; const fy = player.root.rotation.y + Math.PI; yaw = fy + [0, Math.PI / 2, Math.PI, -Math.PI / 2][viewI]; pitch = viewI === 0 ? 0.32 : 0.22; ctx.toast(['🎥 Ар талаас', '🎥 Хажуугаас', '🎥 Урдаас', '🎥 Нөгөө хажуугаас'][viewI], 'coin'); return; }
     if (b.dataset.act === 'phone') { ctx.openPhone && ctx.openPhone(); return; }
+    if (b.dataset.act === 'edit') { setEdit(!editOn); return; }
+    if (b.closest('.rm-ed')) { edClick(b); return; }
     if (b.dataset.act === 'map') { el.querySelector('.rm-map').hidden = !el.querySelector('.rm-map').hidden; drawMap(); return; }
     if (b.classList.contains('rm-act') && near) {
       if (near.kind === 'npc') { talk(near); return; }
@@ -451,7 +454,8 @@ function drawMap() {
 export async function start(c) {
   ctx = c; running = false;
   el = document.querySelector('#roam'); el.hidden = false;
-  el.innerHTML = `<div class="rm-top"><button type="button" class="ib" data-act="exit" aria-label="Гарах">‹</button><span class="rm-place"></span><span class="rm-gem"></span><button type="button" class="ib" data-act="view" aria-label="Камерын өнцөг">🎥</button><button type="button" class="ib" data-act="phone" aria-label="Утас">📱</button><button type="button" class="ib" data-act="map" aria-label="Газрын зураг">🗺</button></div>
+  el.innerHTML = `<div class="rm-top"><button type="button" class="ib" data-act="exit" aria-label="Гарах">‹</button><span class="rm-place"></span><span class="rm-gem"></span><button type="button" class="ib" data-act="view" aria-label="Камерын өнцөг">🎥</button><button type="button" class="ib" data-act="phone" aria-label="Утас">📱</button><button type="button" class="ib" data-act="map" aria-label="Газрын зураг">🗺</button><button type="button" class="ib" data-act="edit" aria-label="Засах">🛠</button></div>
+    <div class="rm-ed" hidden></div>
     <div class="rm-map" hidden><canvas width="380" height="280"></canvas></div>
     <div class="rm-talk" hidden></div>
     <div class="rm-joy"><div class="rm-knob"></div></div>
@@ -459,7 +463,7 @@ export async function start(c) {
     <p class="rm-hint">Дугуйгаар алхана · чирж камераа эргүүлнэ · хоёр хуруугаар ойртуулна · 🎥 өнцөг солино</p>`;
   ctx.showLoad(true);
   try {
-    St.setWorld(buildMap(), upd, 'day');
+    St.setWorld(buildMap(), upd, 'day'); applyMapMods();
     const ids = ['me', ...Object.keys(SCHED)];
     await ctx.ensureModels(St.modelsFor(ids));
     St.roamMode(true);
@@ -474,12 +478,14 @@ export async function start(c) {
   St.setCam(new THREE.Vector3(0, 2.4, 28.6), new THREE.Vector3(0, 1.15, 24), 7); St.snapCam();
   bindUI();
   if (unhook) unhook(); unhook = St.onUpdate(step); snapNext = true;
-  running = true;
+  running = true; editOn = false; selObj = null;
+  if (ctx.edit) setEdit(true);
   ctx.uCall('setHeaderTitle', 'Нарантитэм сургууль'); ctx.uCall('claimBackButton', () => stop());
   return new Promise(res => { resolveExit = res; });
 }
 let unhook = null;
 function stop() {
+  if (editOn || selHelp) { editOn = false; select(null); }
   if (!running) return; running = false;
   for (const k in keys) keys[k] = false; joy.x = joy.y = 0; talkOpen = false; paused = false; seated = false;
   el.hidden = true; el.innerHTML = ''; el.onclick = null; el.onpointerdown = null;
@@ -491,3 +497,117 @@ function stop() {
 }
 export const isRunning = () => running;
 export const _test = { P: () => P, near: () => near, items: () => items, cols: () => cols, setPos: (x, z) => P.set(x, 0, z), setYaw: (y) => { yaw = y; }, joy, keys, slot: () => slot };
+
+/* ================= Газрын зураг засварлах ================= */
+let editOn = false, selObj = null, selHelp = null, tapStart = null;
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const ADD_TYPES = { box: '📦 Хайрцаг', pillar: '🏛 Багана', tree: '🌳 Мод', bench: '🪑 Сандал', plant: '🪴 Ургамал', wallp: '🧱 Хана', table: '🍽 Ширээ' };
+const mapMods = () => { const s = ctx.save(); s.mods = s.mods || {}; s.mods.map = s.mods.map || { edits: {}, add: [] }; s.mods.map.edits = s.mods.map.edits || {}; s.mods.map.add = s.mods.map.add || []; return s.mods.map; };
+function buildAdd(o) {
+  const g = new THREE.Group(), c = o.c || '#c8a070', mt = toon(c);
+  const mk = (geo, x, y, z, m = mt) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); g.add(me); return me; };
+  if (o.t === 'box') mk(new THREE.BoxGeometry(1, 1, 1), 0, 0.5, 0);
+  else if (o.t === 'pillar') mk(new THREE.CylinderGeometry(0.25, 0.25, 3, 14), 0, 1.5, 0);
+  else if (o.t === 'tree') { mk(new THREE.CylinderGeometry(0.14, 0.2, 1.6, 8), 0, 0.8, 0, toon('#7a5432')); mk(new THREE.SphereGeometry(0.95, 12, 9), 0, 2.1, 0); }
+  else if (o.t === 'bench') { mk(new THREE.BoxGeometry(1.6, 0.06, 0.45), 0, 0.45, 0); mk(new THREE.BoxGeometry(1.6, 0.4, 0.06), 0, 0.68, -0.2); for (const x of [-0.7, 0.7]) mk(new THREE.BoxGeometry(0.06, 0.45, 0.4), x, 0.22, 0); }
+  else if (o.t === 'plant') { mk(new THREE.CylinderGeometry(0.2, 0.15, 0.35, 10), 0, 0.17, 0, toon('#b86a4a')); mk(new THREE.SphereGeometry(0.32, 10, 8), 0, 0.6, 0); }
+  else if (o.t === 'wallp') mk(new THREE.BoxGeometry(3, 3, 0.2), 0, 1.5, 0);
+  else if (o.t === 'table') { mk(new THREE.BoxGeometry(1.2, 0.06, 0.7), 0, 0.74, 0); for (const [x, z] of [[-0.52, -0.28], [0.52, -0.28], [-0.52, 0.28], [0.52, 0.28]]) mk(new THREE.BoxGeometry(0.05, 0.72, 0.05), x, 0.36, z); }
+  g.userData.add = true; G.add(g);
+  if (o.t !== 'plant') { cols.push([0, 0, 0, 0]); g.userData.col = cols.length - 1; }
+  return g;
+}
+function place(o, e) {
+  if (e.p) o.position.set(e.p[0], e.p[1], e.p[2]);
+  if (e.r != null) o.rotation.y = e.r;
+  if (e.s != null) o.scale.setScalar(e.s);
+  if (e.c) { tint(o, e.c); o.userData.c = e.c; }
+  o.visible = !e.h;
+  fixCol(o);
+}
+function tint(o, c) { o.traverse(m => { if (m.isMesh && m.material && !m.material.map) { if (!m.userData.ownMat) { m.material = m.material.clone(); m.userData.ownMat = true; } m.material.color.set(c); } }); }
+function fixCol(o) {
+  if (o.userData.col == null) return;
+  if (!o.visible) { cols[o.userData.col] = [1e4, 1e4, 1e4, 1e4]; return; }
+  const bb = new THREE.Box3().setFromObject(o); cols[o.userData.col] = [bb.min.x, bb.min.z, bb.max.x, bb.max.z, bb.max.y];
+}
+function applyMapMods() {
+  const m = mapMods();
+  for (const [i, e] of Object.entries(m.edits)) { const o = G.children[+i]; if (o && +i < baseCount) place(o, e); }
+  m.add.forEach((a, j) => { const o = buildAdd(a); o.userData.ai = j; place(o, a); });
+}
+function idOf(o) { return o.userData.add ? { add: o.userData.ai } : { i: G.children.indexOf(o) }; }
+function rec(o) {
+  const m = mapMods(), id = idOf(o);
+  const e = { p: [+o.position.x.toFixed(3), +o.position.y.toFixed(3), +o.position.z.toFixed(3)], r: +o.rotation.y.toFixed(3), s: +o.scale.x.toFixed(3) };
+  if (o.userData.c) e.c = o.userData.c; if (!o.visible) e.h = 1;
+  if (id.add != null) Object.assign(m.add[id.add], e); else m.edits[id.i] = e;
+  ctx.persist(); fixCol(o); showSel();
+}
+function setEdit(on) {
+  editOn = on; const p = el.querySelector('.rm-ed'); p.hidden = !on;
+  el.querySelector('[data-act=edit]').setAttribute('aria-pressed', on);
+  if (!on) { select(null); return; }
+  ctx.toast('🛠 Засах горим: юм дээр товшиж сонгоно', 'coin');
+  edPanel();
+}
+function select(o) {
+  selObj = o;
+  if (selHelp) { selHelp.removeFromParent(); selHelp.geometry.dispose(); selHelp = null; }
+  if (o) { selHelp = new THREE.BoxHelper(o, 0xff4f9a); selHelp.material.depthTest = false; selHelp.renderOrder = 999; St.getScene().add(selHelp); }
+  edPanel();
+}
+function showSel() { if (selHelp && selObj) selHelp.update(); }
+function pickAt(x, y) {
+  const cam = St.getCamera(), r = St.getCamera() && document.querySelector('#cv').getBoundingClientRect();
+  ndc.set((x - r.left) / r.width * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, cam);
+  const hits = ray.intersectObjects(G.children, true).filter(h => h.object.visible);
+  for (const h of hits) {
+    let o = h.object; while (o.parent && o.parent !== G) o = o.parent;
+    if (o.parent !== G) continue;
+    const bb = new THREE.Box3().setFromObject(o), sz = bb.getSize(new THREE.Vector3());
+    if (sz.x > 30 || sz.z > 30) continue;           // том шал, газрыг алгасна
+    ctx.A.sfx('click'); select(o === selObj ? null : o); return;
+  }
+  select(null);
+}
+function edPanel() {
+  const p = el.querySelector('.rm-ed'); if (!p) return;
+  if (!selObj) {
+    p.innerHTML = `<p>Юм дээр товшиж сонгоно уу, эсвэл шинээр нэмнэ үү:</p><div class="rm-ed-g add">${Object.entries(ADD_TYPES).map(([k, l]) => `<button type="button" data-add="${k}">${l}</button>`).join('')}</div><button type="button" data-ed="done" class="rm-ed-done">✓ Дуусгах</button>`;
+    return;
+  }
+  const c = selObj.userData.c || '#c8a070';
+  p.innerHTML = `<div class="rm-ed-g">
+    <button type="button" data-ed="l" aria-label="Зүүн">◀</button><button type="button" data-ed="f" aria-label="Урагш">▲</button><button type="button" data-ed="r" aria-label="Баруун">▶</button><button type="button" data-ed="up" aria-label="Дээш">⤒</button>
+    <button type="button" data-ed="rl" aria-label="Эргүүлэх">⟲</button><button type="button" data-ed="b" aria-label="Хойш">▼</button><button type="button" data-ed="rr" aria-label="Эргүүлэх">⟳</button><button type="button" data-ed="dn" aria-label="Доош">⤓</button>
+    <button type="button" data-ed="sm" aria-label="Жижигрүүлэх">－</button><button type="button" data-ed="bg" aria-label="Томруулах">＋</button><label class="rm-ed-col" aria-label="Өнгө"><input type="color" value="${c}" data-edcol></label><button type="button" data-ed="dup" aria-label="Хувилах">⧉</button>
+  </div><div class="rm-ed-row"><button type="button" data-ed="del">🗑 Устгах</button><button type="button" data-ed="desel">Болих</button><button type="button" data-ed="done" class="rm-ed-done">✓ Дуусгах</button></div>`;
+  const ci = p.querySelector('[data-edcol]'); ci.oninput = () => { if (!selObj) return; selObj.userData.c = ci.value; tint(selObj, ci.value); rec(selObj); };
+}
+function edClick(b) {
+  if (b.dataset.add) {
+    const m = mapMods(), a = { t: b.dataset.add, p: [+(P.x + Math.sin(player.root.rotation.y) * 1.6).toFixed(2), 0, +(P.z + Math.cos(player.root.rotation.y) * 1.6).toFixed(2)], r: +player.root.rotation.y.toFixed(2), s: 1, c: { tree: '#5a9a4a', plant: '#5aa85a', pillar: '#e8e2d4', wallp: '#e8e2d4' }[b.dataset.add] || '#c8a070' };
+    m.add.push(a); const o = buildAdd(a); o.userData.ai = m.add.length - 1; o.userData.c = a.c; place(o, a); ctx.persist(); select(o); ctx.toast('Нэмлээ ✓', 'coin'); return;
+  }
+  const a = b.dataset.ed; if (a === 'done') { setEdit(false); return; }
+  if (a === 'desel') { select(null); return; }
+  const o = selObj; if (!o) return;
+  const st = 0.25, fy = yaw;   // камерын чиглэлтэй уялдуулж зөөнө
+  const fwd = [-Math.sin(fy), -Math.cos(fy)], rt = [Math.cos(fy), -Math.sin(fy)];
+  if (a === 'f') { o.position.x += fwd[0] * st; o.position.z += fwd[1] * st; }
+  if (a === 'b') { o.position.x -= fwd[0] * st; o.position.z -= fwd[1] * st; }
+  if (a === 'r') { o.position.x += rt[0] * st; o.position.z += rt[1] * st; }
+  if (a === 'l') { o.position.x -= rt[0] * st; o.position.z -= rt[1] * st; }
+  if (a === 'up') o.position.y += 0.1; if (a === 'dn') o.position.y -= 0.1;
+  if (a === 'rl') o.rotation.y += Math.PI / 12; if (a === 'rr') o.rotation.y -= Math.PI / 12;
+  if (a === 'bg') o.scale.multiplyScalar(1.1); if (a === 'sm') o.scale.multiplyScalar(1 / 1.1);
+  if (a === 'del') { o.visible = false; rec(o); select(null); ctx.toast('Устгалаа', 'coin'); return; }
+  if (a === 'dup') {
+    if (!o.userData.add) { ctx.toast('Зөвхөн нэмсэн юмаа хувилж болно', 'coin'); return; }
+    const src = mapMods().add[o.userData.ai], cp = Object.assign(structuredClone(src), { p: [src.p[0] + 1, src.p[1], src.p[2]] });
+    mapMods().add.push(cp); const n = buildAdd(cp); n.userData.ai = mapMods().add.length - 1; n.userData.c = cp.c; place(n, cp); ctx.persist(); select(n); return;
+  }
+  rec(o);
+}

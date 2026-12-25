@@ -172,6 +172,7 @@ export function guitarMesh() {
 }
 
 /* ---- байрлал ---- */
+export { BONES, FINGERS };
 export const POSES = {
   idle: { leftUpperArm: [0, 0, 1.32], rightUpperArm: [0, 0, -1.32], leftLowerArm: [0, -0.15, 0], rightLowerArm: [0, 0.15, 0] },
   pocket: { leftUpperArm: [0, -0.3, 1.3], rightUpperArm: [0, 0.3, -1.3], leftLowerArm: [0, -0.7, 0], rightLowerArm: [0, 0.7, 0], spine: [0.05, 0, 0], head: [0.05, 0.12, 0] },
@@ -332,7 +333,7 @@ export class Char {
     }
   }
   // дүрэмт хувцасны хуниастай банзал (шорт өмдийг нууна)
-  buildSkirt(col) {
+  buildSkirt(col, lenK = 1) {
     const bot = this.baseMeshes.filter(m => /Bottoms/.test(matOf(m).name || ''));
     for (const m of bot) m.visible = !col;
     if (!col) return;
@@ -341,7 +342,7 @@ export class Char {
     const loc = n => v.scene.worldToLocal(v.humanoid.getRawBoneNode(n).getWorldPosition(new THREE.Vector3()));
     const hp = loc('hips'), lu = loc('leftUpperLeg'), ru = loc('rightUpperLeg');
     const top = hp.y + 0.075, cx = (lu.x + ru.x) / 2, cz = (lu.z + ru.z) / 2 - 0.005;
-    const rx = Math.abs(lu.x - ru.x) / 2 + 0.085, rz = 0.105, len = 0.33, flare = 1.42, seg = 96, rows = 6;
+    const rx = Math.abs(lu.x - ru.x) / 2 + 0.085, rz = 0.105, len = 0.33 * lenK, flare = 1.42, seg = 96, rows = 6;
     const pos = [], uv = [], idx = [];
     for (let r = 0; r <= rows; r++) {
       const f = r / rows, k = 1 + (flare - 1) * Math.pow(f, 0.85);
@@ -359,7 +360,7 @@ export class Char {
     band.scale.z = rz / rx; band.position.set(cx, top - 0.012, cz); grp.add(band);
     v.scene.add(grp); grp.updateMatrixWorld(true); hips.attach(grp); this.acc.skirt = grp; this.skirtMesh = m; this.skirtTop = top;
   }
-  buildTie([c1, c2]) {
+  buildTie([c1, c2, emb = '#e8c860']) {
     const v = this.vrm, chest = v.humanoid.getRawBoneNode('upperChest') || v.humanoid.getRawBoneNode('chest'), neck = v.humanoid.getRawBoneNode('neck');
     if (!chest || !neck) return;
     v.scene.updateMatrixWorld(true);
@@ -375,7 +376,7 @@ export class Char {
     const blade = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.015, 0.2, 4, 1), mt); blade.rotation.y = Math.PI / 4; blade.scale.set(1, 1, 0.25); blade.position.set(0, np.y - 0.19, fz + 0.0); g.add(blade);
     const tip = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.03, 4), mt); tip.rotation.set(Math.PI, Math.PI / 4, 0); tip.scale.set(1, 1, 0.25); tip.position.set(0, np.y - 0.305, fz); g.add(tip);
     // сургуулийн сүлд (зүүн цээжин дээр)
-    const em = new THREE.Mesh(new THREE.CircleGeometry(0.022, 6), new THREE.MeshBasicMaterial({ color: 0xe8c860 })); em.position.set(0.075, np.y - 0.15, fz + 0.012); em.rotation.y = Math.PI; g.add(em);
+    const em = new THREE.Mesh(new THREE.CircleGeometry(0.022, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(emb) })); em.position.set(0.075, np.y - 0.15, fz + 0.012); em.rotation.y = Math.PI; g.add(em);
     v.scene.add(g); g.updateMatrixWorld(true); chest.attach(g); this.acc.tie = g;
   }
   measureHead() {
@@ -458,7 +459,7 @@ export class Char {
       g.position.set(0, low + (top - low) * 0.42, front + r * 0.16);
       head.add(g); this.acc.glasses = g;
     }
-    this.buildSkirt(L.skirt);
+    this.buildSkirt(L.skirt, L.skirtLen || 1);
     if (L.tie) this.buildTie(L.tie === true ? ['#1e2a5a', '#b0303a'] : L.tie);
     if (L.earring) { // мөнгөлөг ээмэг
       const g = new THREE.Group(); const mt = new THREE.MeshBasicMaterial({ color: 0xd8dce4 });

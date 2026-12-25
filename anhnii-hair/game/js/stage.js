@@ -122,19 +122,25 @@ const SCHOOL = ['school', 'gate', 'class', 'hall', 'roof', 'library', 'cafeteria
 const STUDENTS = ['me', 'temuulen', 'bilguun', 'khangai', 'irmuun', 'saruul', 'enkhjin', 'nomin', 'nandin', 'amina'];
 let curLoc = '';
 export const isSchool = id => SCHOOL.includes(id);
+// Дүрэмт хувцасны өнгө (Засварлагчаас өөрчилж болно)
+export const UNIFORM_DEF = { blazer: '#1c2648', skirt: '#6c6e74', pants: '#6c6e74', shoes: '#141418', tie1: '#1e2a5a', tie2: '#b0303a', emblem: '#e8c860', skirtLen: 1, gymTop: '#eef2f6', gymBottom: '#1e2a4a' };
+export const UNIFORM = Object.assign({}, UNIFORM_DEF);
+export function setUniform(u) { Object.assign(UNIFORM, UNIFORM_DEF, u || {}); }
 export function uniformLook(id, look, locId = curLoc) {
   if (!look || !SCHOOL.includes(locId) || !STUDENTS.includes(id)) return look;
-  const girl = (look.body || 'm') !== 'm', L = Object.assign({}, look);
+  const girl = (look.body || 'm') !== 'm', L = Object.assign({}, look), U = UNIFORM;
   const gym = locId === 'gym';
   L.col = Object.assign({}, look.col, gym
-    ? { tops: '#eef2f6', bottoms: '#1e2a4a', shoes: '#f4f4f0' }
-    : { tops: '#1c2648', bottoms: '#6c6e74', shoes: '#141418' });
+    ? { tops: U.gymTop, bottoms: U.gymBottom, shoes: '#f4f4f0' }
+    : { tops: U.blazer, bottoms: girl ? U.skirt : U.pants, shoes: U.shoes });
   // MNS 6814:2019 — хар хөх пиджак, судалтай зангиа, сүлд; саарал банзал / өмд
-  L.pat = {}; L.col2 = {}; L.tie = !gym; L.skirt = girl && !gym ? '#6c6e74' : null;
+  L.pat = {}; L.col2 = {}; L.tie = gym ? false : [U.tie1, U.tie2, U.emblem]; L.skirt = girl && !gym ? U.skirt : null; L.skirtLen = U.skirtLen;
   L.scarf = false; L.hat = 'none';
   if (!girl && !gym) { L.slim = 0.84; L.leg = Math.max(L.leg || 1, 1.03); }
   return L;
 }
+// хувцас өөрчлөгдсөн бол тайзан дээрх бүх дүрийг дахин хувцаслана
+export async function redressAll() { for (const id of shown) await dress(id); }
 async function dress(id) {
   const e = chars.get(id); if (!e || !cast[id]) return;
   const c = await e.p; const want = uniformLook(id, cast[id].look);

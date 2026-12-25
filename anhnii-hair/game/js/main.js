@@ -6,8 +6,9 @@ import { fetchModel, hasModel } from './chars.js';
 import * as Roam from './roam.js';
 import * as Phone from './phone.js';
 import * as Drama from './drama.js';
+import * as Editor from './editor.js';
 
-export const VERSION = '1.6.0';
+export const VERSION = '1.7.0';
 /* ---------- Бүх UI бичвэр нэг дор ---------- */
 const T = {
   menu: 'Цэс', cont: 'Үргэлжлүүлэх', chapters: 'Бүлгүүд', wardrobe: 'Шүүгээ', store: 'Чимэглэл', roam: 'Сургуулиар алхах', boutique: 'Хувцасны бутик', bqTry: 'Дарж өмсөж үзээрэй — чирж эргүүлнэ', bqBuy: 'Авах', bqWear: 'Өмсөх', bqOut: 'Гарах', bqWorn: 'Шинэ хувцсаа өмслөө', gems: 'Алмаз авах', missions: 'Өдрийн бэлэг',
@@ -185,8 +186,18 @@ function mission(k, n = 1) {
   if (save.miss.date !== today()) save.miss = { date: today(), p: {}, got: {} };
   save.miss.p[k] = (save.miss.p[k] || 0) + n;
 }
-async function restoreScene() { if (game) await applyVis(); else St.setLoc('gate', 'day'); }
+async function restoreScene() { if (game) await applyVis(); else { St.hideAll(); St.setLoc('gate', 'day'); } }
 function updatePhoneDot() { const b = $('#bPhone'); if (b) b.classList.toggle('dot', Phone.unread() > 0); }
+async function withHidden(fn) {
+  const hideEls = ['#dlg', '#chs', '#hud', '#bMenu', '#bPhone'].map(q => $(q)).filter(Boolean); const was = hideEls.map(e => e.style.visibility);
+  hideEls.forEach(e => { e.style.visibility = 'hidden'; });
+  try { return await fn(); } finally { hideEls.forEach((e, i) => { e.style.visibility = was[i]; }); }
+}
+async function openRoam(edit) {
+  closePhone(); Drama.stop(true);
+  await withHidden(() => Roam.start({ save: () => save, CAST, persist, toast, updateHud, A, ensureModels, showLoad, uCall, openPhone: () => Phone.open(), edit }));
+  if (game) { if (!busy) runStory(); else applyVis(); } else St.setLoc('gate', 'day');
+}
 async function openMyPhone() {
   const hide = ['#dlg', '#chs', '#hud', '#bMenu', '#bPhone'].map(q => $(q)).filter(Boolean); const was = hide.map(e => e.style.visibility);
   hide.forEach(e => { e.style.visibility = 'hidden'; }); closePhone(); Drama.stop(true);
@@ -577,7 +588,7 @@ function renderScreen() {
   switch (top.name) {
     case 'menu': {
       const items = [['cont', '▶', T.cont], ['chapters', '📖', T.chapters], ['hearts', '💗', T.hearts], ['phone', '📱', 'Миний утас'], ['roam', '🏫', T.roam], ['boutique', '👗', T.boutique], ['wardrobe', '🪞', T.wardrobe], ['store', '🎀', T.store], ['gems', '💎', T.gems],
-        ['missions', '🎁', T.missions], ['ach', '🏅', T.ach], ['records', '🏆', T.records], ['log', '💬', T.log], ['settings', '⚙', T.settings], ['help', '❓', T.help], ['feedback', '✉', T.feedback]];
+        ['missions', '🎁', T.missions], ['ach', '🏅', T.ach], ['records', '🏆', T.records], ['log', '💬', T.log], ['studio', '🛠', 'Засварлагч'], ['settings', '⚙', T.settings], ['help', '❓', T.help], ['feedback', '✉', T.feedback]];
       h = head(T.menu) + `<div class="menu-grid">${items.map(([k, i, l]) => `<button type="button" class="mcard ${k === 'cont' ? 'wide' : ''}" data-go="${k}"><span>${i}</span>${l}</button>`).join('')}</div>${dailyBanner()}`;
       break;
     }
@@ -735,7 +746,8 @@ async function onScreenClick(e) {
     if (d.go === 'cont') { if (busy && game) { closeAll(); return; } await goNext(); return; }
     if (d.go === 'phone') { closeAll(); await openMyPhone(); return; }
     if (d.go === 'wardrobe') { closeAll(); await openCreator('wardrobe'); if (game && !busy) runStory(); return; }
-    if (d.go === 'roam') { closeAll(); closePhone(); Drama.stop(true); const hideEls = ['#dlg', '#chs', '#hud', '#bMenu', '#bPhone'].map(q => $(q)).filter(Boolean); const was = hideEls.map(e => e.style.visibility); hideEls.forEach(e => { e.style.visibility = 'hidden'; }); try { await Roam.start({ save: () => save, CAST, persist, toast, updateHud, A, ensureModels, showLoad, uCall, openPhone: () => Phone.open() }); } finally { hideEls.forEach((e, i) => { e.style.visibility = was[i]; }); } if (game) { if (!busy) runStory(); else applyVis(); } else St.setLoc('gate', 'day'); return; }
+    if (d.go === 'roam') { closeAll(); await openRoam(false); return; }
+    if (d.go === 'studio') { closeAll(); closePhone(); Drama.stop(true); const r = await withHidden(() => Editor.open()); if (r === 'map') { await openRoam(true); return; } await restoreScene(); return; }
     if (d.go === 'boutique') { closeAll(); await openBoutique(); if (game) { if (!busy) runStory(); else applyVis(); } return; }
     openScreen(d.go); return;
   }
@@ -954,6 +966,7 @@ async function boot(cfg) {
   if (!save.name && has('user.getName')) { const n = U().user.getName(); if (n && /^[\u0400-\u04FF\s-]{2,12}$/.test(n.trim())) save.name = n.trim().split(/\s+/)[0]; }
   A.setVol(save.set.music, save.set.sfx);
   setupCast();
+  Editor.init({ save: () => save, CAST, persist, toast, A, ensureModels, showLoad, uCall });
   St.init($('#cv'));
   St.setQuality(save.set.gfx ? 1 : 0.7);
   setupDrag();
