@@ -50,7 +50,7 @@ export function setLoc(id, time) {
   if (key === locKey) return;
   if (loc) { scene.remove(loc.g); disposeGroup(loc.g); }
   locKey = key;
-  const INDOOR = ['class', 'hall', 'library', 'gym', 'cafeteria', 'music', 'council', 'bedroom', 'kitchen', 'cafe'];
+  const INDOOR = ['class', 'hall', 'library', 'gym', 'cafeteria', 'music', 'council', 'bedroom', 'kitchen', 'cafe', 'boutique'];
   const tk = INDOOR.includes(id) ? 'indoor' : id === 'stage' ? 'dark' : time;
   loc = buildLocation(id, time);
   scene.add(loc.g);
@@ -180,7 +180,8 @@ export function creatorMode(id, face) {
   c.root.position.set(0, 0, 0); c.root.rotation.y = 0;
   c.lookTarget.position.copy(camera.position);
   c.headWorld(tmp);
-  if (face) { wantLook.set(0, tmp.y - (portrait() ? 0.12 : 0.02), 0); wantPos.set(0.25, tmp.y, portrait() ? 1.25 : 1.0); }
+  if (face === 'wide') { const h = tmp.y; if (portrait()) { wantLook.set(0, h * 0.2, 0); wantPos.set(0, h * 0.95, h * 4.3); } else { wantLook.set(0.9, h * 0.52, 0); wantPos.set(0.9, h * 0.72, h * 3.4); } }
+  else if (face) { wantLook.set(0, tmp.y - (portrait() ? 0.12 : 0.02), 0); wantPos.set(0.25, tmp.y, portrait() ? 1.25 : 1.0); }
   else { const h = tmp.y; wantLook.set(portrait() ? 0 : -0.35, h * (portrait() ? 0.38 : 0.55), 0); wantPos.set(portrait() ? 0 : -0.35, h * 0.7, portrait() ? h * 3.1 : h * 2.6); }
   camSpeed = 4;
 }

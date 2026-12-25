@@ -46,22 +46,78 @@ async function instance(k) {
 }
 
 /* ---- өнгө ---- */
-const grayCache = new WeakMap();
-function grayOf(tex) {
+const grayCache = new Map();
+/* ---- хувцасны хээ: анхны текстурын нугалаас, сүүдрийг хадгалж шинэ хээ зурна ---- */
+const patCache = new Map();
+function drawPattern(g, w, h, pat, c1, c2) {
+  const u = Math.max(w, h) / 22;
+  g.fillStyle = c1; g.fillRect(0, 0, w, h);
+  g.fillStyle = c2; g.strokeStyle = c2;
+  const heart = (x, y, r) => { g.beginPath(); g.moveTo(x, y + r * 0.9); g.bezierCurveTo(x - r * 1.6, y - r * 0.2, x - r * 0.6, y - r * 1.3, x, y - r * 0.4); g.bezierCurveTo(x + r * 0.6, y - r * 1.3, x + r * 1.6, y - r * 0.2, x, y + r * 0.9); g.fill(); };
+  const star = (x, y, r) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.fill(); };
+  if (pat === 'plaid' || pat === 'check') {
+    g.globalAlpha = pat === 'check' ? 0.55 : 0.45;
+    for (let x = 0; x < w; x += u * 2) g.fillRect(x, 0, u, h);
+    for (let y = 0; y < h; y += u * 2) g.fillRect(0, y, w, u);
+    if (pat === 'plaid') { g.globalAlpha = 0.6; g.fillStyle = '#ffffff'; for (let x = u * 0.5; x < w; x += u * 4) g.fillRect(x, 0, u * 0.12, h); for (let y = u * 0.5; y < h; y += u * 4) g.fillRect(0, y, w, u * 0.12); }
+    g.globalAlpha = 1;
+  } else if (pat === 'stripe') { for (let y = 0; y < h; y += u * 1.6) g.fillRect(0, y, w, u * 0.7); }
+  else if (pat === 'dots') { for (let y = 0, r = 0; y < h + u; y += u * 1.4, r++) for (let x = (r % 2) * u * 0.7; x < w + u; x += u * 1.4) { g.beginPath(); g.arc(x, y, u * 0.28, 0, 7); g.fill(); } }
+  else if (pat === 'hearts') { for (let y = 0, r = 0; y < h + u; y += u * 1.8, r++) for (let x = (r % 2) * u * 0.9; x < w + u; x += u * 1.8) heart(x, y, u * 0.36); }
+  else if (pat === 'stars') { for (let y = 0, r = 0; y < h + u; y += u * 2, r++) for (let x = (r % 2) * u; x < w + u; x += u * 2) star(x, y, u * 0.38); }
+  else if (pat === 'floral') {
+    for (let y = 0, r = 0; y < h + u; y += u * 2.2, r++) for (let x = (r % 2) * u * 1.1; x < w + u; x += u * 2.2) {
+      for (let k = 0; k < 5; k++) { const a = k * 1.2566; g.beginPath(); g.arc(x + Math.cos(a) * u * 0.32, y + Math.sin(a) * u * 0.32, u * 0.26, 0, 7); g.fill(); }
+      g.save(); g.fillStyle = '#ffe9a0'; g.beginPath(); g.arc(x, y, u * 0.17, 0, 7); g.fill(); g.restore();
+    }
+  } else if (pat === 'knit') {
+    g.globalAlpha = 0.35; for (let x = 0; x < w; x += u * 0.6) g.fillRect(x, 0, u * 0.18, h);
+    g.globalAlpha = 0.18; for (let y = 0; y < h; y += u * 0.5) g.fillRect(0, y, w, u * 0.08); g.globalAlpha = 1;
+  } else if (pat === 'denim') {
+    g.lineWidth = u * 0.07; g.globalAlpha = 0.35;
+    for (let x = -h; x < w; x += u * 0.22) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + h, h); g.stroke(); }
+    g.globalAlpha = 1;
+  } else if (pat === 'royal') {
+    for (let y = 0, r = 0; y < h + u; y += u * 2, r++) for (let x = (r % 2) * u; x < w + u; x += u * 2) {
+      g.beginPath(); g.moveTo(x, y - u * 0.55); g.lineTo(x + u * 0.4, y); g.lineTo(x, y + u * 0.55); g.lineTo(x - u * 0.4, y); g.closePath(); g.fill();
+      g.beginPath(); g.arc(x + u, y, u * 0.1, 0, 7); g.fill();
+    }
+  }
+}
+function patTex(tex, pat, c1, c2) {
   if (!tex || !tex.image) return tex;
-  if (grayCache.has(tex)) return grayCache.get(tex);
+  const key = tex.uuid + pat + c1 + c2; if (patCache.has(key)) return patCache.get(key);
+  const gray = grayOf(tex, true).image; const im = tex.image;
+  const sc = Math.min(1, 1024 / Math.max(im.width, im.height)), w = Math.round(im.width * sc), h = Math.round(im.height * sc);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d');
+  drawPattern(g, w, h, pat, c1, c2);
+  g.globalCompositeOperation = 'multiply'; g.drawImage(gray, 0, 0, w, h);
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0, w, h);
+  const t = new THREE.CanvasTexture(cv);
+  for (const k of ['flipY', 'wrapS', 'wrapT', 'colorSpace', 'magFilter', 'minFilter', 'channel']) t[k] = tex[k];
+  t.colorSpace = THREE.SRGBColorSpace; t.repeat.copy(tex.repeat); t.offset.copy(tex.offset); t.needsUpdate = true;
+  patCache.set(key, t); return t;
+}
+export const PATTERNS = ['plaid', 'check', 'stripe', 'dots', 'hearts', 'stars', 'floral', 'knit', 'denim', 'royal'];
+
+function grayOf(tex, boost = false) {
+  if (!tex || !tex.image) return tex;
+  const ck = boost ? 'b' + tex.uuid : tex; if (grayCache.has(ck)) return grayCache.get(ck);
   const im = tex.image, w = im.width, h = im.height;
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
   const d = g.getImageData(0, 0, w, h), p = d.data;
-  let mx = 1; for (let i = 0; i < p.length; i += 4) { const l = 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]; if (l > mx) mx = l; }
-  const k = 255 / mx;
+  // хар даавуу (жишээ нь банзал) ч шинэ өнгөө тод авахаар дундаж гэрэлтэлтээр нь тэгшилнэ
+  let sum = 0, cnt = 0, mx = 1;
+  for (let i = 0; i < p.length; i += 4) { if (p[i + 3] < 128) continue; const l = 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]; sum += l; cnt++; if (l > mx) mx = l; }
+  const mean = cnt ? sum / cnt : mx;
+  const k = boost ? Math.max(255 / mx, 215 / Math.max(8, mean)) : 255 / mx;
   for (let i = 0; i < p.length; i += 4) { const l = Math.min(255, (0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]) * k); p[i] = p[i + 1] = p[i + 2] = l; }
   g.putImageData(d, 0, 0);
   const t = new THREE.CanvasTexture(cv);
   for (const key of ['flipY', 'wrapS', 'wrapT', 'colorSpace', 'magFilter', 'minFilter', 'channel']) t[key] = tex[key];
   t.repeat.copy(tex.repeat); t.offset.copy(tex.offset); t.needsUpdate = true;
-  grayCache.set(tex, t); return t;
+  grayCache.set(ck, t); return t;
 }
 
 /* ---- дагалдах ---- */
@@ -99,6 +155,8 @@ export const POSES = {
   run: { leftUpperArm: [0, 0, 1.25], rightUpperArm: [0, 0, -1.25], leftLowerArm: [0, -1.2, 0], rightLowerArm: [0, 1.2, 0], spine: [0.2, 0, 0] },
   think: { leftUpperArm: [0, -0.5, 1.2], rightUpperArm: [0, 0.9, -1.0], leftLowerArm: [0, -1.6, 0], rightLowerArm: [0, 2.3, 0], head: [0.08, -0.12, 0.08] },
   shy: { leftUpperArm: [0, 0.35, 1.3], rightUpperArm: [0, -0.35, -1.3], leftLowerArm: [0, -0.9, 0], rightLowerArm: [0, 0.9, 0], spine: [0.06, 0, 0], head: [0.22, 0.15, 0.06] },
+  walk: { leftUpperArm: [0, 0, 1.3], rightUpperArm: [0, 0, -1.3], leftLowerArm: [0, -0.25, 0], rightLowerArm: [0, 0.25, 0] },
+  sit: { leftUpperArm: [0, -0.25, 1.3], rightUpperArm: [0, 0.25, -1.3], leftLowerArm: [0, -0.6, 0], rightLowerArm: [0, 0.6, 0], leftUpperLeg: [1.5, 0, 0.06], rightUpperLeg: [1.5, 0, -0.06], leftLowerLeg: [-1.5, 0, 0], rightLowerLeg: [-1.5, 0, 0] },
   phone: { leftUpperArm: [0, 0, 1.22], rightUpperArm: [0, -0.4, -1.0], rightLowerArm: [0, 2.4, 0], head: [0.05, 0.1, 0] }
 };
 const BONES = ['leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm', 'leftHand', 'rightHand', 'spine', 'chest', 'head', 'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg'];
@@ -149,7 +207,7 @@ export class Char {
     const inst = await instance(k);
     inst.scene.updateMatrixWorld(true);
     const meshes = [];
-    inst.scene.traverse(o => { if (o.isSkinnedMesh && /HAIR/.test(matOf(o).name || '')) meshes.push(o); });
+    inst.scene.traverse(o => { const nm = matOf(o) && matOf(o).name || ''; if (o.isSkinnedMesh && /HAIR/.test(nm) && !(k === 'fb' && /HAIR_06/.test(nm))) meshes.push(o); }); // fb-ийн хар туузыг (эвэр шиг харагддаг) авахгүй
     const used = new Set();
     for (const m of meshes) {
       const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight;
@@ -205,11 +263,17 @@ export class Char {
         if (!mt.color) continue;
         const u = mt.userData;
         if (!u.orig) u.orig = { c: mt.color.clone(), s: mt.shadeColorFactor ? mt.shadeColorFactor.clone() : null, map: mt.map, smap: mt.shadeMultiplyTexture };
-        if (!col) {
+        const pat = this.look.pat && this.look.pat[group];
+        if (pat && u.orig.map) {
+          const c2 = (this.look.col2 && this.look.col2[group]) || '#ffffff';
+          const pt = patTex(u.orig.map, pat, hex || '#888888', c2);
+          mt.map = pt; if ('shadeMultiplyTexture' in mt && u.orig.smap) mt.shadeMultiplyTexture = pt;
+          mt.color.set(0xffffff); if (mt.shadeColorFactor) mt.shadeColorFactor.set(0xb8b0b8);
+        } else if (!col) {
           mt.color.copy(u.orig.c); if (u.orig.s) mt.shadeColorFactor.copy(u.orig.s);
           if (GRAY[group]) { mt.map = u.orig.map; if ('shadeMultiplyTexture' in mt) mt.shadeMultiplyTexture = u.orig.smap; }
         } else if (GRAY[group]) {
-          mt.map = grayOf(u.orig.map); if ('shadeMultiplyTexture' in mt && u.orig.smap) mt.shadeMultiplyTexture = grayOf(u.orig.smap);
+          const bo = group !== 'hair' && group !== 'eye'; mt.map = grayOf(u.orig.map, bo); if ('shadeMultiplyTexture' in mt && u.orig.smap) mt.shadeMultiplyTexture = grayOf(u.orig.smap, bo);
           mt.color.copy(col); if (mt.shadeColorFactor) mt.shadeColorFactor.copy(col).multiplyScalar(0.72);
         } else {
           mt.color.copy(u.orig.c).multiply(col); if (u.orig.s) mt.shadeColorFactor.copy(u.orig.s).multiply(col);
@@ -223,6 +287,7 @@ export class Char {
     const head = v.humanoid.getRawBoneNode('head');
     const face = this.baseMeshes.find(m => /Face_00_SKIN/.test(matOf(m).name || ''));
     const hp = v.scene.worldToLocal(head.getWorldPosition(new THREE.Vector3()));
+    { const hb = v.humanoid.getRawBoneNode('hips'); if (hb) this.hipBase = v.scene.worldToLocal(hb.getWorldPosition(new THREE.Vector3())).y; }
     const bb = new THREE.Box3();
     if (face) {
       const pos = face.geometry.attributes.position, idx = face.geometry.index, w = new THREE.Vector3();
@@ -296,6 +361,14 @@ export class Char {
       g.add(new THREE.Mesh(new THREE.BoxGeometry(r * 0.17, r * 0.02, r * 0.02), frame));
       g.position.set(0, low + (top - low) * 0.42, front + r * 0.16);
       head.add(g); this.acc.glasses = g;
+    }
+    if (L.earring) { // мөнгөлөг ээмэг
+      const g = new THREE.Group(); const mt = new THREE.MeshBasicMaterial({ color: 0xd8dce4 });
+      for (const sx of L.earring === 'one' ? [1] : [-1, 1]) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 0.06, r * 0.012, 6, 16), mt); ring.position.set(sx * r * 0.93, low + (top - low) * 0.22, cz - r * 0.02); ring.rotation.y = Math.PI / 2; g.add(ring);
+        if (sx === 1) { const bar = new THREE.Mesh(new THREE.BoxGeometry(r * 0.012, r * 0.22, r * 0.012), mt); bar.position.set(sx * r * 0.95, low + (top - low) * 0.12, cz - r * 0.06); g.add(bar); }
+      }
+      head.add(g); this.acc.earring = g;
     }
     { // улайлт (shy)
       const g = new THREE.Group(); g.rotation.y = Math.PI;
@@ -386,6 +459,12 @@ export class Char {
       if (this.pose === 'wave' && n === 'rightLowerArm') z += Math.sin(t * 7) * 0.35;
       if (this.pose === 'fight' && n === 'spine') y += Math.sin(t * 3) * 0.04;
       if (this.pose === 'guitar' && n === 'rightLowerArm') y += Math.sin(t * 9) * 0.12;
+      if (this.pose === 'walk') {
+        const s = Math.sin(t * 6);
+        if (n === 'leftUpperLeg') x = -s * 0.38; if (n === 'rightUpperLeg') x = s * 0.38;
+        if (n === 'leftLowerLeg') x = -(0.08 + Math.max(0, s) * 0.55); if (n === 'rightLowerLeg') x = -(0.08 + Math.max(0, -s) * 0.55);
+        if (n === 'leftUpperArm') y = s * 0.28; if (n === 'rightUpperArm') y = s * 0.28;
+      }
       if (this.pose === 'run') {
         const s = Math.sin(t * 11);
         if (n === 'leftUpperLeg') x = -s * 0.75; if (n === 'rightUpperLeg') x = s * 0.75;
@@ -395,7 +474,15 @@ export class Char {
       te.set(x, y, z); tq.setFromEuler(te);
       b.quaternion.slerp(tq, this.snapPose ? 1 : Math.min(1, dt * (this.pose === 'punch' ? 18 : 7)));
     }
-    if (this.pose === 'run') this.vrm.scene.position.y = Math.abs(Math.sin(t * 11)) * 0.05; else this.vrm.scene.position.y = 0;
+    let py = 0;
+    if (this.pose === 'run') py = Math.abs(Math.sin(t * 11)) * 0.05;
+    else if (this.pose === 'walk') py = Math.abs(Math.sin(t * 6)) * 0.022;
+    else if (this.pose === 'sit') py = -((this.hipBase || 0.8) - 0.56) * (this.look.height || 1); // ташаа суудлын дээр (суудал 0.465 + бөгсний зузаан)
+    this.vrm.scene.position.y += (py - this.vrm.scene.position.y) * (this.snapPose ? 1 : Math.min(1, dt * 8));
+    if (this.pose === 'sit') {
+      if (!this.seat) { this.seat = new THREE.Group(); const m = toon('#8a6a4a'); const top = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.42), m); top.position.y = 0.44; this.seat.add(top); for (const [a, b] of [[-0.19, -0.17], [0.19, -0.17], [-0.19, 0.17], [0.19, 0.17]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.44, 0.035), m); l.position.set(a, 0.22, b); this.seat.add(l); } { const bk = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.04), m); bk.position.set(0, 0.72, -0.2); this.seat.add(bk); for (const x of [-0.19, 0.19]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.5, 0.035), m); p.position.set(x, 0.72, -0.2); this.seat.add(p); } } this.seat.position.z = 0.06; this.root.add(this.seat); }
+      this.seat.visible = true; this.seat.scale.setScalar(this.look.height || 1);
+    } else if (this.seat) this.seat.visible = false;
     const em = this.vrm.expressionManager;
     if (em) {
       for (const k of EXPR) {

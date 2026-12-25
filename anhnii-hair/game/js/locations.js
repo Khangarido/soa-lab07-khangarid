@@ -248,7 +248,7 @@ L.gate = (b) => {
   const wt = windowsTex(T === 'night' ? 0.4 : 0.05, 7); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(4, 1);
   const bld = new THREE.Mesh(new THREE.BoxGeometry(22, 10, 6), new THREE.MeshBasicMaterial({ map: wt, color: 0xe8d8c8 })); bld.position.set(0, 5, -14); b.g.add(bld);
   b.box(6, 1.2, 0.3, '#2a4a7a', 0, 7.5, -10.9);
-  b.plane(5.6, 1.0, b.texMat(signTex('НАРНЫ 21-Р СУРГУУЛЬ', '#2a4a7a', '#ffe9a8', 768, 128), true), 0, 8.1, -10.7);
+  b.plane(5.6, 1.0, b.texMat(signTex('НАРАНТИТЭМ СУРГУУЛЬ', '#2a4a7a', '#ffe9a8', 768, 128), true), 0, 8.1, -10.7);
   // хаалга, хашаа
   for (const x of [-2.4, 2.4]) { b.box(0.5, 2.6, 0.5, '#8a8a8a', x, 0, -3); b.box(0.6, 0.2, 0.6, '#6a6a6a', x, 2.6, -3); }
   for (let i = -12; i <= 12; i++) if (Math.abs(i) > 3) { b.box(0.06, 1.6, 0.06, '#3a3a40', i * 0.7, 0, -3); }
@@ -474,6 +474,64 @@ L.erdenet = (b) => {
 };
 L.black = (b) => { };
 
+L.boutique = (b) => {
+  // тансаг хувцасны бутик: гантиг шал, алтан хүрээ, гялгар гэрэл
+  const marble = cvTex(256, 256, (g, w, h) => {
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? '#f6eef0' : '#ffffff'; g.fillRect(x * 64, y * 64, 64, 64); }
+    g.strokeStyle = 'rgba(200,170,180,.35)'; g.lineWidth = 1.2;
+    for (let i = 0; i < 14; i++) { g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (Math.random() - 0.3) * 40; y += (Math.random() - 0.5) * 40; g.lineTo(x, y); } g.stroke(); }
+    g.strokeStyle = '#d9b860'; g.lineWidth = 2; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); }
+  }, [6, 6]);
+  const panel = cvTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#f8e4ea'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#d9b860'; g.lineWidth = 5; g.strokeRect(22, 22, w - 44, h - 44); g.lineWidth = 2; g.strokeRect(34, 34, w - 68, h - 68);
+  }, [4, 1]);
+  room(b, 10, 7, 3.8, panel, marble, { trim: '#d9b860', ceil: '#fff6f8' });
+  const gold = '#d9b860';
+  // нэрийн самбар
+  b.plane(3.2, 0.7, b.texMat(signTex('ХАЙР БУТИК', '#2a1a24', '#f2d68a', 640, 140), true), 0, 3.15, -3.47);
+  // ар талын том толь, алтан хүрээтэй
+  b.box(1.7, 2.6, 0.06, gold, 0, 0.25, -3.44); b.box(1.5, 2.4, 0.03, '#dfe9f2', 0, 0.35, -3.4, { glow: true });
+  // хувцасны өлгүүр + өнгөт хувцас
+  const rack = (x, z, ry, cols) => {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; b.g.add(g);
+    b.box(0.04, 1.7, 0.04, gold, -0.8, 0, 0, { parent: g }); b.box(0.04, 1.7, 0.04, gold, 0.8, 0, 0, { parent: g });
+    b.box(1.66, 0.03, 0.03, gold, 0, 1.68, 0, { parent: g }); b.box(1.8, 0.04, 0.5, '#ffffff', 0, 0, 0, { parent: g });
+    cols.forEach((c, i) => { const m = b.box(0.18, 0.9, 0.42, c, -0.68 + i * 0.195, 0.7, 0, { parent: g }); m.rotation.z = (i % 2 ? 1 : -1) * 0.03; b.box(0.02, 0.1, 0.02, gold, -0.68 + i * 0.195, 1.6, 0, { parent: g }); });
+  };
+  rack(-3.6, -1.6, Math.PI / 2, ['#ff7aa8', '#ffd0e0', '#f4f2ee', '#9ac8e8', '#c8a0d8', '#1a2040', '#e86a9a', '#ffd36b']);
+  rack(3.6, -1.6, -Math.PI / 2, ['#2a2d3e', '#c8a070', '#3a5a8a', '#f4e8d0', '#b03a4a', '#7fd0ff', '#ffffff', '#5ac8a0']);
+  rack(-3.6, 1.2, Math.PI / 2, ['#e8e8f0', '#b8763f', '#ff6aa0', '#24304a', '#f2a0c0', '#c33b4a', '#9ac8a8', '#ffe9a0']);
+  // манекенууд
+  const manne = (x, z, c, c2) => {
+    b.cyl(0.18, 0.18, 0.06, gold, x, 0, z); b.cyl(0.015, 0.015, 0.9, gold, x, 0.06, z);
+    b.cyl(0.16, 0.22, 0.6, c, x, 0.95, z); b.cyl(0.24, 0.17, 0.5, c2, x, 0.45 + 0.05, z);
+    const hd = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 10), b.mat('#f4efe8')); hd.position.set(x, 1.68, z); b.g.add(hd); b.cyl(0.035, 0.035, 0.1, '#f4efe8', x, 1.55, z);
+  };
+  manne(-1.9, -2.6, '#ff7aa8', '#ff7aa8'); manne(1.9, -2.6, '#f4e8d0', '#c9a227');
+  // зөөлөн сандал, хивс
+  b.box(1.4, 0.4, 0.6, '#e8407a', 2.6, 0, 1.6, { ry: -0.5 }); b.box(1.4, 0.45, 0.14, '#d03068', 2.75, 0.4, 1.85, { ry: -0.5 });
+  const rug = new THREE.Mesh(new THREE.CircleGeometry(1.7, 40), b.mat('#f2c4d4')); rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.006, 0.3); b.g.add(rug);
+  const rug2 = new THREE.Mesh(new THREE.RingGeometry(1.55, 1.65, 40), b.mat(gold)); rug2.rotation.x = -Math.PI / 2; rug2.position.set(0, 0.008, 0.3); b.g.add(rug2);
+  // шилэн дэлгэц + цүнх
+  b.box(1.2, 0.9, 0.5, '#ffffff', -1.6, 0, 1.9); b.box(1.2, 0.03, 0.5, gold, -1.6, 0.9, 1.9);
+  [['#e8407a', -1.95], ['#1a1a22', -1.6], ['#d9b860', -1.25]].forEach(([c, x]) => b.box(0.24, 0.2, 0.1, c, x, 0.93, 1.9));
+  // болор дэнлүү
+  for (const cx of [-2.5, 0, 2.5]) {
+    b.cyl(0.01, 0.01, 0.4, gold, cx, 3.4, 0);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.02, 8, 24), b.mat(gold)); ring.rotation.x = Math.PI / 2; ring.position.set(cx, 3.35, 0); b.g.add(ring);
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.045), new THREE.MeshBasicMaterial({ color: 0xfff6e0 })); c.position.set(cx + Math.cos(a) * 0.32, 3.22, Math.sin(a) * 0.32); b.g.add(c); }
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff0c8 })); bulb.position.set(cx, 3.25, 0); b.g.add(bulb);
+  }
+  // гялалзах оч
+  const n = 60, geo = new THREE.BufferGeometry(), p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { p[i * 3] = (Math.random() - 0.5) * 9; p[i * 3 + 1] = 0.3 + Math.random() * 3.2; p[i * 3 + 2] = (Math.random() - 0.6) * 6; }
+  geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const pm = new THREE.PointsMaterial({ color: 0xfff0b0, size: 0.05, transparent: true, opacity: 0.8, depthWrite: false });
+  b.g.add(new THREE.Points(geo, pm)); b.upd.push((dt, t) => { pm.opacity = 0.45 + Math.sin(t * 2.2) * 0.35; });
+  plant(b, -4.4, 2.6, 1.3); plant(b, 4.4, 2.6, 1.3);
+  b.point(0xfff0e0, 3.4, 12, 0, 3.2, 0.5); b.point(0xffd0e0, 1.6, 7, -3, 2.6, -1); b.point(0xffe6c0, 1.6, 7, 3, 2.6, -1);
+};
 export function buildLocation(id, time) {
   const b = new Builder();
   b.timeKey = time || 'night';

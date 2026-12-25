@@ -4,10 +4,10 @@ import * as A from './audio.js';
 import { CAST, ROUTES, TRAITS, STAT_KEYS, STAT_NAME, SEASONS, FREE_CHAPTERS, BLURB } from './story.js';
 import { fetchModel, hasModel } from './chars.js';
 
-export const VERSION = '1.1.1';
+export const VERSION = '1.2.0';
 /* ---------- Бүх UI бичвэр нэг дор ---------- */
 const T = {
-  menu: 'Цэс', cont: 'Үргэлжлүүлэх', chapters: 'Бүлгүүд', wardrobe: 'Шүүгээ', store: 'Дэлгүүр', gems: 'Алмаз авах', missions: 'Өдрийн бэлэг',
+  menu: 'Цэс', cont: 'Үргэлжлүүлэх', chapters: 'Бүлгүүд', wardrobe: 'Шүүгээ', store: 'Чимэглэл', boutique: 'Хувцасны бутик', bqTry: 'Дарж өмсөж үзээрэй — чирж эргүүлнэ', bqBuy: 'Авах', bqWear: 'Өмсөх', bqOut: 'Гарах', bqWorn: 'Шинэ хувцсаа өмслөө', gems: 'Алмаз авах', missions: 'Өдрийн бэлэг',
   hearts: 'Зүрхний хэмжүүр', ach: 'Амжилт', records: 'Рекорд', log: 'Өнгөрсөн яриа', settings: 'Тохиргоо', help: 'Хэрхэн тоглох',
   feedback: 'Санал хүсэлт', back: 'Буцах', done: 'Бэлэн', start: 'Түүхийг эхлүүлэх', loading: 'Ачаалж байна...',
   locked: 'Түгжээтэй', soon: 'Удахгүй', next: 'Дараагийн бүлэг', owned: 'Таных', notEnough: 'Алмаз хүрэлцэхгүй байна',
@@ -47,9 +47,48 @@ const STORE = [
   { id: 'bow_beret', n: 'Берет малгай', p: 30, i: '🎨' }, { id: 'bow_band', n: 'Үсний тууз', p: 20, i: '🎀' },
   { id: 'clip', n: 'Үсний хавчаар', p: 15, i: '📎' }, { id: 'phones', n: 'Чихэвч', p: 40, i: '🎧' },
   { id: 'scarf', n: 'Ороолт', p: 25, i: '🧣' }, { id: 'hat_beanie', n: 'Нэхмэл малгай', p: 25, i: '🧶' },
-  { id: 'col_pack', n: 'Онцгой өнгөнүүд', p: 50, i: '🌈' }, { id: 'out_autumn', n: 'Намрын пальто', p: 40, i: '🍁' },
-  { id: 'out_party', n: 'Баярын даашинз', p: 60, i: '✨' }, { id: 'out_winter', n: 'Өвлийн хувцас', p: 50, i: '❄' }
+  { id: 'col_pack', n: 'Онцгой өнгөнүүд', p: 50, i: '🌈' }
 ];
+// Хувцасны бутик — бодит мөнгөөр (₮), өмсөж үзээд авна
+const BQ_CATS = [['set', 'Иж бүрдэл'], ['tops', 'Цамц'], ['bottoms', 'Банзал'], ['shoes', 'Гутал']];
+const BOUTIQUE = [
+  { id: 'set_school', cat: 'set', n: 'Дүрэмт хувцас Люкс', price: 1500, i: '🎓', tops: ['#f4f2ee'], bottoms: ['#2a3a6a', 'plaid', '#c33b4a'], shoes: ['#2a2018'], bow: ['ribbon', '#c33b4a'] },
+  { id: 'set_autumn', cat: 'set', n: 'Намрын пальто', price: 1900, i: '🍁', tops: ['#b8763f', 'knit', '#6a4a2a'], bottoms: ['#3a2a24', 'check', '#b8763f'], shoes: ['#3a2418'], scarf: '#e8b04a' },
+  { id: 'set_winter', cat: 'set', n: 'Өвлийн цагаан', price: 2470, i: '❄', tops: ['#eef0f6', 'knit', '#a8c8e8'], bottoms: ['#7fb8ff'], shoes: ['#e8e8f0'], scarf: '#7fb8ff', hat: ['beanie', '#eef0f6'] },
+  { id: 'set_party', cat: 'set', n: 'Баярын даашинз', price: 2970, i: '✨', tops: ['#ff7aa8', 'stars', '#ffffff'], bottoms: ['#ff7aa8', 'stars', '#ffffff'], shoes: ['#d8b060'], bow: ['band', '#ffffff'] },
+  { id: 'set_princess', cat: 'set', n: 'Гүнжийн даашинз', price: 4900, i: '👑', tops: ['#f8d8e8', 'royal', '#c9a227'], bottoms: ['#f8d8e8', 'royal', '#c9a227'], shoes: ['#d8b060'], bow: ['beret', '#f8d8e8'] },
+  { id: 't_dots', cat: 'tops', n: 'Цэгэн цамц', price: 500, i: '⚪', tops: ['#ffffff', 'dots', '#ff6aa0'] },
+  { id: 't_pinkplaid', cat: 'tops', n: 'Ягаан алаг', price: 500, i: '🩷', tops: ['#e86a9a', 'plaid', '#ffffff'] },
+  { id: 't_stripe', cat: 'tops', n: 'Далайн судал', price: 500, i: '⚓', tops: ['#24304a', 'stripe', '#ffffff'] },
+  { id: 't_hearts', cat: 'tops', n: 'Зүрхэн кардиган', price: 900, i: '💗', tops: ['#ffd0e0', 'hearts', '#e8407a'] },
+  { id: 't_floral', cat: 'tops', n: 'Цэцэгтэй цамц', price: 900, i: '🌸', tops: ['#9ac8e8', 'floral', '#ffffff'] },
+  { id: 't_knit', cat: 'tops', n: 'Нэхмэл свитер', price: 900, i: '🧶', tops: ['#c8a070', 'knit', '#6a4a2a'] },
+  { id: 't_stars', cat: 'tops', n: 'Одот шөнө', price: 1500, i: '⭐', tops: ['#1a2040', 'stars', '#ffd36b'] },
+  { id: 't_royal', cat: 'tops', n: 'Алтан хээ', price: 2470, i: '💛', tops: ['#f4e8d0', 'royal', '#c9a227'] },
+  { id: 'b_black', cat: 'bottoms', n: 'Хар банзал', price: 500, i: '🖤', bottoms: ['#1a1a22'] },
+  { id: 'b_plaid', cat: 'bottoms', n: 'Алаг банзал', price: 500, i: '🟪', bottoms: ['#2a2d3e', 'plaid', '#c8a0d8'] },
+  { id: 'b_pinkcheck', cat: 'bottoms', n: 'Ягаан дөрвөлжин', price: 700, i: '🎀', bottoms: ['#ffb0c8', 'check', '#ffffff'] },
+  { id: 'b_denim', cat: 'bottoms', n: 'Жинсэн банзал', price: 700, i: '👖', bottoms: ['#3a5a8a', 'denim', '#a8c0e0'] },
+  { id: 'b_hearts', cat: 'bottoms', n: 'Зүрхэн банзал', price: 900, i: '💕', bottoms: ['#ffffff', 'hearts', '#ff6aa0'] },
+  { id: 's_white', cat: 'shoes', n: 'Цагаан пүүз', price: 500, i: '👟', shoes: ['#f4f2ee'] },
+  { id: 's_red', cat: 'shoes', n: 'Улаан туфль', price: 700, i: '👠', shoes: ['#c33b4a'] },
+  { id: 's_pink', cat: 'shoes', n: 'Ягаан туфль', price: 700, i: '🩰', shoes: ['#ff9ec4'] },
+  { id: 's_gold', cat: 'shoes', n: 'Алтан туфль', price: 1500, i: '✨', shoes: ['#d8b060'] }
+];
+// хуучин 💎 хувцас авсан хүнд бутикийн ижил хувцас өгнө
+const LEGACY = { out_autumn: 'set_autumn', out_party: 'set_party', out_winter: 'set_winter' };
+function wearItem(L, it) {
+  L.pat = Object.assign({}, L.pat); L.col2 = Object.assign({}, L.col2); L.col = Object.assign({}, L.col);
+  for (const g of ['tops', 'bottoms', 'shoes']) {
+    if (!it[g]) continue; const [c, pat, c2] = it[g];
+    L.col[g] = c; if (pat) { L.pat[g] = pat; L.col2[g] = c2; } else { delete L.pat[g]; delete L.col2[g]; }
+  }
+  if (it.scarf) { L.scarf = true; L.scarfCol = it.scarf; }
+  if (it.hat) { L.hat = it.hat[0]; L.hatCol = it.hat[1]; }
+  if (it.bow) { L.bow = it.bow[0]; L.bowCol = it.bow[1]; }
+  L.outfit = it.id;
+}
+const ownBq = id => save.owned.includes(id) || Object.entries(LEGACY).some(([o, b]) => b === id && save.owned.includes(o));
 // Бодит мөнгөөр (₮) — Usions түрийвч
 const PACKS = [
   { id: 'g60', gems: 60, price: 500, n: '60 алмаз', i: '💎' },
@@ -69,13 +108,10 @@ const OUTFITS = [
   { id: 'uniform', n: 'Дүрэмт хувцас', col: { tops: '#f4f2ee', bottoms: '#2a2d3e', shoes: '#2a2018' } },
   { id: 'casual', n: 'Энгийн', col: { tops: '#e8b0c0', bottoms: '#4f6f8f', shoes: '#f4f2ee' } },
   { id: 'sport', n: 'Спорт', col: { tops: '#7fb8ff', bottoms: '#2a2d3e', shoes: '#f4f2ee' } },
-  { id: 'out_autumn', n: 'Намрын пальто', col: { tops: '#b8763f', bottoms: '#3a2a24', shoes: '#3a2418' }, own: 'out_autumn' },
-  { id: 'out_party', n: 'Баярын даашинз', col: { tops: '#ff7aa8', bottoms: '#ff7aa8', shoes: '#f4f2ee' }, own: 'out_party' },
-  { id: 'out_winter', n: 'Өвлийн хувцас', col: { tops: '#e8e8f0', bottoms: '#7fb8ff', shoes: '#e8e8f0' }, own: 'out_winter', scarf: true }
 ];
 const MISSIONS = [['choices', 'Өнөөдөр 10 сонголт хий', 10, 5], ['chapter', 'Нэг бүлэг дуусга', 1, 10], ['style', 'Хувцас эсвэл төрхөө өөрчил', 1, 5]];
 const DAILY = [10, 10, 15, 15, 20, 25, 40];
-const DEF_LOOK = { body: 'fa', hair: 'fa', col: { hair: '#3b2a22', tops: '#f4f2ee', bottoms: '#2a2d3e', shoes: '#2a2018', eye: '#5a3b22' }, hat: 'none', hatCol: null, scarf: false, scarfCol: '#ff6aa0', glasses: false, height: 0.98, shoulder: 1, bow: 'ribbon', bowCol: '#ff6aa0', clip: false, phones: false };
+const DEF_LOOK = { body: 'fa', hair: 'fa', col: { hair: '#3b2a22', tops: '#f4f2ee', bottoms: '#2a2d3e', shoes: '#2a2018', eye: '#5a3b22' }, hat: 'none', hatCol: null, scarf: false, scarfCol: '#ff6aa0', glasses: false, height: 0.98, shoulder: 1, bow: 'ribbon', bowCol: '#ff6aa0', clip: false, phones: false, pat: {}, col2: {} };
 
 /* ---------- Usions ---------- */
 const U = () => window.Usion;
@@ -96,7 +132,7 @@ function localKey() { return LKEY + ':' + userKey; }
 function readLocal() { try { return JSON.parse(localStorage.getItem(localKey()) || 'null'); } catch (e) { return null; } }
 function merge(s) {
   const f = fresh();
-  return Object.assign(f, s, { set: Object.assign(f.set, s.set), stats: Object.assign(f.stats, s.stats), daily: Object.assign(f.daily, s.daily), miss: Object.assign(f.miss, s.miss), look: Object.assign(structuredClone(DEF_LOOK), s.look, { col: Object.assign({}, DEF_LOOK.col, s.look && s.look.col) }) });
+  return Object.assign(f, s, { set: Object.assign(f.set, s.set), stats: Object.assign(f.stats, s.stats), daily: Object.assign(f.daily, s.daily), miss: Object.assign(f.miss, s.miss), look: Object.assign(structuredClone(DEF_LOOK), s.look, { col: Object.assign({}, DEF_LOOK.col, s.look && s.look.col), pat: Object.assign({}, s.look && s.look.pat), col2: Object.assign({}, s.look && s.look.col2) }) });
 }
 async function loadSave() {
   let loc = readLocal(), cl = null;
@@ -228,6 +264,21 @@ async function applyVis() {
   for (const [id, p] of Object.entries(v.poses || {})) St.setPose(id, p);
   St.snapCam();
 }
+// Өгүүлэмжид «алхаж», «сууж», «зогсож» гэх мэт үг гарвал тайзан дээрх бүх дүр тэр хөдөлгөөнийг хийнэ
+const MOVE_RX = [
+  ['idle', /(зогс|бос(ов|оод|лоо|он|ож)|суудлаас)/i],
+  ['sit', /(сууна|сууж|суув|суух|суулаа|суугаад|сууцгаа|суудалд)/i],
+  ['walk', /(алх|явж|гүй(ж|нэ|н|лээ))/i]
+];
+function autoPose(text) {
+  const t = String(text || '').toLowerCase(); let pose = null;
+  for (const [p, rx] of MOVE_RX) if (rx.test(t)) { pose = p; break; }
+  if (!pose) return;
+  for (const id of withMe(game.vis.show || [])) {
+    const base = pose === 'idle' ? ((CAST[id] && CAST[id].pose) || 'idle') : pose;
+    game.vis.poses[id] = base; St.setPose(id, base);
+  }
+}
 let runId = 0;
 async function runStory() {
   const my = ++runId; busy = true; const dead = () => my !== runId;
@@ -252,6 +303,7 @@ async function runStory() {
         save.prog = game; persist();
         const who = k === 'say' ? op[1] : k, text = k === 'say' ? op[2] : op[1];
         if (k === 'say' && op[4]) { game.vis.poses[op[1]] = op[4]; St.setPose(op[1], op[4]); }
+        if (k === 'n' || k === 'th') autoPose(text);
         await say(who, R(text), k === 'say' ? op[3] : null); if (dead()) return;
         logLine(who, R(text));
         i++; continue;
@@ -434,7 +486,7 @@ async function pay(amount, reason, key) {
 const canSell = () => { const w = U() && U().wallet; if (!w) return false; try { if (typeof w.canPay === 'function' && w.canPay()) return true; } catch (e) {} return typeof w.requestPayment === 'function'; };
 async function buyReal(kind, item) {
   const key = `${kind}-${userKey}-${(crypto.randomUUID && crypto.randomUUID()) || Date.now() + '-' + Math.random()}`;
-  const reason = kind === 'pass' ? '«Анхны хайр» 1-р улирлын тасалбар' : kind === 'chapter' ? `«Анхны хайр» ${item}-р бүлэг` : `«Анхны хайр» ${item.n}`;
+  const reason = kind === 'pass' ? '«Анхны хайр» 1-р улирлын тасалбар' : kind === 'chapter' ? `«Анхны хайр» ${item}-р бүлэг` : kind === 'cloth' ? `«Анхны хайр» хувцас: ${item.n}` : `«Анхны хайр» ${item.n}`;
   const amount = kind === 'pass' ? PASS.price : kind === 'chapter' ? CH_PRICE : item.price;
   try {
     await pay(amount, reason, key);
@@ -446,6 +498,7 @@ async function buyReal(kind, item) {
   save.paid.push(key);
   if (kind === 'pass') { save.pass = true; save.gems += PASS.bonus; unlock('pass'); }
   else if (kind === 'chapter') { if (!save.unlockedCh.includes(item)) save.unlockedCh.push(item); }
+  else if (kind === 'cloth') { if (!save.owned.includes(item.id)) save.owned.push(item.id); save.stats.bought++; if (save.stats.bought >= 3) unlock('style'); }
   else save.gems += item.gems;
   persist(true); updateHud(); A.sfx('unlock'); toast(T.payOk, 'ach');
   return true;
@@ -471,7 +524,7 @@ function renderScreen() {
   const d = top.data || {};
   switch (top.name) {
     case 'menu': {
-      const items = [['cont', '▶', T.cont], ['chapters', '📖', T.chapters], ['hearts', '💗', T.hearts], ['wardrobe', '👗', T.wardrobe], ['store', '🛍', T.store], ['gems', '💎', T.gems],
+      const items = [['cont', '▶', T.cont], ['chapters', '📖', T.chapters], ['hearts', '💗', T.hearts], ['boutique', '👗', T.boutique], ['wardrobe', '🪞', T.wardrobe], ['store', '🎀', T.store], ['gems', '💎', T.gems],
         ['missions', '🎁', T.missions], ['ach', '🏅', T.ach], ['records', '🏆', T.records], ['log', '💬', T.log], ['settings', '⚙', T.settings], ['help', '❓', T.help], ['feedback', '✉', T.feedback]];
       h = head(T.menu) + `<div class="menu-grid">${items.map(([k, i, l]) => `<button type="button" class="mcard ${k === 'cont' ? 'wide' : ''}" data-go="${k}"><span>${i}</span>${l}</button>`).join('')}</div>${dailyBanner()}`;
       break;
@@ -629,6 +682,7 @@ async function onScreenClick(e) {
   if (d.go) {
     if (d.go === 'cont') { if (busy && game) { closeAll(); return; } await goNext(); return; }
     if (d.go === 'wardrobe') { closeAll(); await openCreator('wardrobe'); if (game && !busy) runStory(); return; }
+    if (d.go === 'boutique') { closeAll(); await openBoutique(); if (game) { if (!busy) runStory(); else applyVis(); } return; }
     openScreen(d.go); return;
   }
   if (d.rt) { recTab = d.rt; renderScreen(); return; }
@@ -725,8 +779,10 @@ function openCreator(mode, prompt) {
       if (d.act === 'cam') { crFace = !crFace; St.creatorMode('me', crFace); renderCreator(mode, prompt); return; }
       if (d.act === 'rand') { randomLook(); showLoad(true); try { await ensureModels(St.modelsFor(['me'])); await syncPlayer(); } finally { showLoad(false); } renderCreator(mode, prompt); return; }
       if (d.act === 'shop') { await openScreen('store'); renderCreator(mode, prompt); return; }
-      if (d.c) { const g = d.c, v = d.v || null; if (['hatCol', 'scarfCol', 'bowCol'].includes(g)) save.look[g] = v; else save.look.col[g] = v; await syncPlayer(); persist(); renderCreator(mode, prompt); return; }
-      if (d.o) { const o = OUTFITS.find(x => x.id === d.o); Object.assign(save.look.col, o.col); if (o.scarf && save.owned.includes('scarf')) save.look.scarf = true; save.look.outfit = o.id; await syncPlayer(); persist(); renderCreator(mode, prompt); return; }
+      if (d.c) { const g = d.c, v = d.v || null; if (['hatCol', 'scarfCol', 'bowCol'].includes(g)) save.look[g] = v; else { save.look.col[g] = v; if (save.look.pat) delete save.look.pat[g]; } await syncPlayer(); persist(); renderCreator(mode, prompt); return; }
+      if (d.bq) { wearItem(save.look, BOUTIQUE.find(x => x.id === d.bq)); await syncPlayer(); persist(); renderCreator(mode, prompt); return; }
+      if (d.act === 'boutique') { el.hidden = true; await openBoutique(); el.hidden = false; St.setLoc('bedroom', 'day'); await St.show(['me']); St.creatorMode('me', crFace); St.snapCam(); renderCreator(mode, prompt); return; }
+      if (d.o) { const o = OUTFITS.find(x => x.id === d.o); Object.assign(save.look.col, o.col); save.look.pat = {}; save.look.col2 = {}; if (o.scarf && save.owned.includes('scarf')) save.look.scarf = true; save.look.outfit = o.id; await syncPlayer(); persist(); renderCreator(mode, prompt); return; }
       if (d.k) {
         const k = d.k, v = d.v, L = save.look;
         if (k === 'body') { L.body = v; if (L.hair === 'fa' || L.hair === 'fb') { /* үс хэвээр */ } }
@@ -748,6 +804,45 @@ function openCreator(mode, prompt) {
     el.onchange = (e) => { if (e.target.dataset.r) { persist(); St.creatorMode('me', crFace); } if (e.target.id === 'nameIn') persist(); };
     el.onkeydown = (e) => { if (e.target.id === 'nameIn' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
     renderCreator(mode, prompt);
+  });
+}
+/* ---------- Хувцасны бутик: өмсөж үзээд авна ---------- */
+let bqCat = 'set';
+function openBoutique() {
+  return new Promise(async res => {
+    const el = $('#creator'); el.hidden = false; $('#dlg').hidden = true; $('#chs').hidden = true; closePhone();
+    const base = structuredClone(save.look); let tryId = null;
+    St.setLoc('boutique', 'day');
+    await ensureModels(St.modelsFor(['me']));
+    showLoad(true); try { await St.show(['me']); } finally { showLoad(false); }
+    St.creatorMode('me', 'wide'); St.snapCam(); St.setPose('me', 'idle');
+    uCall('setHeaderTitle', T.boutique);
+    const preview = async () => { const L = structuredClone(base); if (tryId) wearItem(L, BOUTIQUE.find(x => x.id === tryId)); St.cast.me.look = L; await St.updateLook('me', L); };
+    const finish = async () => { uCall('releaseBackButton'); el.onclick = null; el.innerHTML = ''; el.hidden = true; await syncPlayer(); uCall('setHeaderTitle', ''); res(); };
+    uCall('claimBackButton', () => finish());
+    const render = () => {
+      const it = tryId && BOUTIQUE.find(x => x.id === tryId); const sell = canSell();
+      const card = x => { const own = ownBq(x.id), c = x.tops || x.bottoms || x.shoes, sw = `background:${c[1] ? `repeating-linear-gradient(45deg,${c[0]} 0 8px,${c[2]} 8px 12px)` : c[0]}`;
+        return `<button type="button" class="bq-card ${tryId === x.id ? 'on' : ''} ${own ? 'own' : ''}" data-try="${x.id}"><span class="bq-sw" style="${sw}">${x.i}</span><b>${esc(x.n)}</b><em>${own ? T.owned : x.price + '₮'}</em></button>`; };
+      el.innerHTML = `<div class="bq-banner">✨ ${T.boutique} ✨<small>${T.bqTry}</small></div>
+        <div class="cr-panel"><div class="tabs">${BQ_CATS.map(([k, l]) => `<button type="button" data-cat="${k}" aria-pressed="${bqCat === k}">${l}</button>`).join('')}</div>
+        <div class="cr-body"><div class="bq-grid">${BOUTIQUE.filter(x => x.cat === bqCat).map(card).join('')}</div>${sell ? '' : `<p class="note">${T.payNA}</p>`}</div>
+        <div class="bq-act">${it ? (ownBq(it.id) ? `<button type="button" class="btn big" data-act="wear">${T.bqWear}</button>` : `<button type="button" class="btn big gold" data-act="buy" ${sell ? '' : 'disabled'}>${T.bqBuy} · ${it.price}₮</button>`) : ''}<button type="button" class="btn ghost" data-act="out">${T.bqOut}</button></div></div>`;
+    };
+    el.onclick = async (e) => {
+      const b = e.target.closest('button'); if (!b || b.disabled) return; A.unlock(); A.sfx('click');
+      const d = b.dataset;
+      if (d.cat) { bqCat = d.cat; render(); return; }
+      if (d.try) { tryId = tryId === d.try ? null : d.try; await preview(); render(); return; }
+      if (d.act === 'out') { finish(); return; }
+      if (d.act === 'wear') { wearItem(save.look, BOUTIQUE.find(x => x.id === tryId)); persist(); mission('style'); toast(T.bqWorn, 'coin'); finish(); return; }
+      if (d.act === 'buy') {
+        const it = BOUTIQUE.find(x => x.id === tryId);
+        if (await buyReal('cloth', it)) { wearItem(save.look, it); Object.assign(base, structuredClone(save.look)); persist(true); mission('style'); render(); }
+        return;
+      }
+    };
+    render();
   });
 }
 function randomLook() {
@@ -772,14 +867,15 @@ function renderCreator(mode, prompt) {
     + G('Арьсны өнгө', sw('skin', PAL.skin));
   if (crTab === 'hair') h = G('Үсний загвар', chips('hair', [['fa', 'Мөрөн дээрх'], ['fb', 'Урт гэзэг'], ['m', 'Богино']], L.hair)) + G('Үсний өнгө', sw('hair', xc ? PAL.hair.concat(PAL.hairX) : PAL.hair)) + (xc ? '' : `<p class="note">🌈 Ягаан, ногоон цэнхэр өнгө — ${T.store}</p>`);
   if (crTab === 'face') h = G('Нүдний өнгө', sw('eye', PAL.eye)) + G('Нүдний шил', chips('glasses', [['off', 'Байхгүй'], ['on', 'Зүүх']], L.glasses ? 'on' : 'off'));
-  if (crTab === 'cloth') h = G('Бэлэн хувцас', `<div class="chips">${OUTFITS.map(o => { const lock = o.own && !own(o.own); return `<button type="button" ${lock ? 'disabled' : ''} data-o="${o.id}" aria-pressed="${L.outfit === o.id}">${esc(o.n)}${lock ? ' 🔒' : ''}</button>`; }).join('')}</div>`)
+  const mine = BOUTIQUE.filter(it => ownBq(it.id));
+  if (crTab === 'cloth') h = G('Миний бутикийн хувцас', mine.length ? `<div class="chips">${mine.map(it => `<button type="button" data-bq="${it.id}" aria-pressed="${L.outfit === it.id}">${it.i} ${esc(it.n)}</button>`).join('')}</div>` : `<p class="note">Одоохондоо алга.</p>`) + `<button type="button" class="btn gold sm" data-act="boutique">👗 ${T.boutique} — 500₮-өөс</button>` + G('Энгийн хувцас', `<div class="chips">${OUTFITS.map(o => { const lock = o.own && !own(o.own); return `<button type="button" ${lock ? 'disabled' : ''} data-o="${o.id}" aria-pressed="${L.outfit === o.id}">${esc(o.n)}${lock ? ' 🔒' : ''}</button>`; }).join('')}</div>`)
     + G('Цамц', sw('tops', pal)) + G('Банзал / өмд', sw('bottoms', pal)) + G('Гутал', sw('shoes', pal));
   if (crTab === 'acc') h = G('Үсний чимэг', chips('bow', [['none', 'Байхгүй'], ['ribbon', 'Зангиа'], ['band', 'Тууз', !own('bow_band')], ['beret', 'Берет', !own('bow_beret')]], L.bow) + (L.bow !== 'none' ? sw('bowCol', PAL.acc, false) : ''))
     + G('Хавчаар', chips('clip', [['off', 'Байхгүй'], ['on', 'Зүүх', !own('clip')]], L.clip ? 'on' : 'off'))
     + G('Чихэвч', chips('phones', [['off', 'Байхгүй'], ['on', 'Зүүх', !own('phones')]], L.phones ? 'on' : 'off'))
     + G('Малгай', chips('hat', [['none', 'Байхгүй'], ['beanie', 'Нэхмэл', !own('hat_beanie')]], L.hat) + (L.hat !== 'none' ? sw('hatCol', PAL.acc) : ''))
     + G('Ороолт', chips('scarf', [['off', 'Байхгүй'], ['on', 'Ороох', !own('scarf')]], L.scarf ? 'on' : 'off') + (L.scarf ? sw('scarfCol', PAL.acc, false) : ''));
-  const shopBtn = crTab !== 'name' && crTab !== 'body' ? `<button type="button" class="btn ghost sm shop" data-act="shop">🛍 ${T.store} · 💎 ${save.gems}</button>` : '';
+  const shopBtn = crTab === 'acc' || crTab === 'hair' ? `<button type="button" class="btn ghost sm shop" data-act="shop">🛍 ${T.store} · 💎 ${save.gems}</button>` : '';
   $('#creator').innerHTML = `${prompt ? `<div class="cr-prompt">🪞 ${esc(prompt)}</div>` : ''}<div class="cr-top"><button type="button" class="ib" data-act="cam" aria-label="Камер">${crFace ? T.fullCam : T.faceCam}</button><button type="button" class="ib" data-act="rand">${T.randomize}</button></div>
     <div class="cr-panel"><div class="tabs">${tabs.map(([k, l]) => `<button type="button" data-tab="${k}" aria-pressed="${crTab === k}">${l}</button>`).join('')}</div><div class="cr-body">${h}${shopBtn}</div>
     <button type="button" class="btn big" data-act="done">${mode === 'first' ? T.start : mode === 'outfit' ? T.outfitGo : T.done}</button></div>`;
@@ -842,5 +938,5 @@ function start() {
     setTimeout(() => boot(null), 4000);
   } else boot(null);
 }
-window.__ah = { save: () => save, game: () => game, St, tap: tapAdvance, busy: () => busy, line: () => !!lineResolve, typing: () => !!typing, data: () => DATA };
+window.__ah = { ensure: ensureModels, save: () => save, game: () => game, St, tap: tapAdvance, busy: () => busy, line: () => !!lineResolve, typing: () => !!typing, data: () => DATA };
 start();
