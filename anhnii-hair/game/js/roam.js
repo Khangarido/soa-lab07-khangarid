@@ -62,6 +62,8 @@ function sakura(x, z, s = 1) {
   for (let i = 0; i < 6; i++) ball((0.7 - (i % 3) * 0.12) * s, i % 2 ? '#ffc0d8' : '#ffd6e6', x + Math.cos(i * 1.1) * 0.55 * s, (2.0 + (i % 3) * 0.35) * s, z + Math.sin(i * 1.1) * 0.55 * s);
 }
 function bench(x, z, ry = 0) { const g = box(1.6, 0.06, 0.45, '#8a5a3a', x, 0.42, z, true, ry); box(1.6, 0.4, 0.06, '#8a5a3a', x - (ry ? 0.2 : 0), 0.48, z - (ry ? 0 : 0.2), false, ry); return g; }
+let boardDraw = null, boardMap = null;
+function resetBoard() { const g = boardDraw.getContext('2d'), w = boardDraw.width, h = boardDraw.height; g.fillStyle = '#24463a'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.05)'; for (let i = 0; i < 40; i++) g.fillRect(Math.random() * w, Math.random() * h, 60, 3); g.strokeStyle = '#a98a5a'; g.lineWidth = 16; g.strokeRect(0, 0, w, h); g.fillStyle = '#e8efe8'; g.font = '600 44px Rubik, sans-serif'; g.fillText('10Б анги · Монгол хэл', 40, 70); g.font = '500 34px Rubik, sans-serif'; g.fillText('Гэрийн даалгавар: §12', 40, 124); const d = new Date(); g.textAlign = 'right'; g.fillText(`${d.getMonth() + 1}-р сарын ${d.getDate()}`, w - 40, 70); g.textAlign = 'left'; if (boardMap) boardMap.needsUpdate = true; }
 function boardTex(lines) { return cvTex(512, 256, (g, w, h) => { g.fillStyle = '#24463a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#a98a5a'; g.lineWidth = 14; g.strokeRect(0, 0, w, h); g.fillStyle = '#e8efe8'; g.font = '600 30px Rubik, sans-serif'; lines.forEach((l, i) => g.fillText(l, 34, 66 + i * 48)); }); }
 
 function buildMap() {
@@ -102,9 +104,25 @@ function buildMap() {
   // орох танхим: гутлын шүүгээ
   for (const x of [-3.6, 3.6]) box(0.5, 1.5, 4, '#a07a52', x, 0, -3, true);
   // 10Б анги
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) desk(-21.5 + c * 2.2, -16.5 + r * 1.9);
-  box(1.4, 0.8, 0.6, '#9a7a5a', -18, 0, -18.8, true);
-  const brd = new THREE.Mesh(new THREE.PlaneGeometry(5, 1.6), texMat(boardTex(['10Б анги', 'Монгол хэл', 'Найруулга бичлэг']))); brd.position.set(-18, 1.7, -19.88); G.add(brd);
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { desk(-21.5 + c * 2.2, -16.5 + r * 1.9); if ((r + c) % 3 === 0) { box(0.24, 0.03, 0.32, ['#c0504d', '#4f81bd', '#f2c14e'][c % 3], -21.5 + c * 2.2 - 0.12, 0.76, -16.5 + r * 1.9); box(0.03, 0.03, 0.16, '#2a2a2a', -21.5 + c * 2.2 + 0.2, 0.76, -16.5 + r * 1.9); } }
+  // багшийн ширээ, индэр, сандал
+  box(0.6, 0.12, 4.2, '#a8855e', -18, 0, -19.1, false); box(1.6, 0.05, 0.7, '#8a6a4a', -18, 0.86, -18.6, true); box(1.6, 0.74, 0.05, '#7a5a3a', -18, 0.12, -18.27); box(0.45, 0.04, 0.45, '#4a4a52', -18, 0.58, -19.3);
+  box(0.25, 0.04, 0.18, '#f4f0e6', -17.6, 0.9, -18.6); cyl(0.05, 0.05, 0.1, '#5aa8ff', -18.5, 0.88, -18.6);
+  // самбар (дээр нь бичиж болно), шохойн тавиур
+  const bcv = document.createElement('canvas'); bcv.width = 1024; bcv.height = 330; boardDraw = bcv;
+  resetBoard(); boardMap = new THREE.CanvasTexture(bcv); boardMap.colorSpace = THREE.SRGBColorSpace;
+  const brd = new THREE.Mesh(new THREE.PlaneGeometry(5, 1.6), new THREE.MeshBasicMaterial({ map: boardMap })); brd.position.set(-18, 1.75, -19.88); G.add(brd);
+  box(5.2, 0.05, 0.14, '#a98a5a', -18, 0.93, -19.82); for (const [x, c] of [[-19.8, '#ffffff'], [-19.6, '#ffd6e6'], [-19.4, '#ffe9a0']]) box(0.08, 0.02, 0.02, c, x, 0.97, -19.8);
+  // цонх (баруун хана), цаг, туг, зураг, ар талын шүүгээ
+  for (const z of [-18.5, -15.5, -12.5]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.3), new THREE.MeshBasicMaterial({ color: 0xbfe2f6 })); w.position.set(-23.88, 1.6, z); w.rotation.y = Math.PI / 2; G.add(w); box(0.06, 0.08, 2.1, '#f8f8f4', -23.86, 0.92, z); box(0.06, 1.4, 0.06, '#f8f8f4', -23.86, 0.92, z); for (const dz of [-0.75, 0.75]) box(0.05, 1.7, 0.4, '#f4c8d0', -23.84, 0.75, z + dz); }
+  const clk = new THREE.Mesh(new THREE.CircleGeometry(0.26, 24), texMat(cvTex(128, 128, (g) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill(); g.strokeStyle = '#2a2236'; g.lineWidth = 6; g.stroke(); g.lineWidth = 3; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.beginPath(); g.moveTo(64 + Math.cos(a) * 50, 64 + Math.sin(a) * 50); g.lineTo(64 + Math.cos(a) * 56, 64 + Math.sin(a) * 56); g.stroke(); } g.lineWidth = 5; g.beginPath(); g.moveTo(64, 64); g.lineTo(64, 28); g.moveTo(64, 64); g.lineTo(90, 70); g.stroke(); })));
+  clk.position.set(-14.6, 2.45, -19.88); G.add(clk);
+  const flagM = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.45), texMat(cvTex(96, 48, (g) => { g.fillStyle = '#c4272f'; g.fillRect(0, 0, 32, 48); g.fillRect(64, 0, 32, 48); g.fillStyle = '#015197'; g.fillRect(32, 0, 32, 48); g.fillStyle = '#f9cf02'; g.fillRect(12, 10, 8, 28); })));
+  flagM.position.set(-21.4, 2.35, -19.88); G.add(flagM);
+  const poster = (txt, x, z, ry, bg) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.2), texMat(cvTex(96, 128, (g) => { g.fillStyle = bg; g.fillRect(0, 0, 96, 128); g.fillStyle = '#fff'; g.font = '700 14px Rubik, sans-serif'; g.textAlign = 'center'; txt.split(' ').forEach((t, i) => g.fillText(t, 48, 40 + i * 20)); }))); m.position.set(x, 1.6, z); m.rotation.y = ry; G.add(m); };
+  poster('Цаг ашигла Мэдлэг хуримтлуул', -12.12, -17, -Math.PI / 2, '#5a8a6a'); poster('Ангийн дүрэм', -12.12, -14.5, -Math.PI / 2, '#8a5a7a');
+  for (let i = 0; i < 8; i++) box(0.5, 1.2, 0.4, i % 2 ? '#c8b8a0' : '#b8a890', -23 + i * 0.52, 0, -10.4, true);
+  box(1.8, 0.9, 0.05, '#c8a070', -16, 1.4, -10.12); for (let i = 0; i < 5; i++) box(0.3, 0.3, 0.02, ['#fff6c8', '#ffd6e6', '#d6ecff'][i % 3], -16.7 + i * 0.35, 1.45 + (i % 2) * 0.2, -10.15);
   // номын сан
   shelf(-11.2, -15, 4, Math.PI / 2); shelf(-0.8, -15, 4, -Math.PI / 2); shelf(-6, -19.6, 6);
   box(2.4, 0.05, 1.2, '#b98a5a', -6, 0.72, -14.5, true); for (const x of [-7, -5]) box(0.06, 0.72, 1.0, '#7a5a3a', x, 0, -14.5);
@@ -257,7 +275,10 @@ function findNear() {
   const doors = [
     { x: -23, z: -9.1, label: '🪜 Дээвэр рүү гарах', to: [ROOF_X - 4.5, -12.2, 0] },
     { x: ROOF_X - 7, z: -14.6, label: '🪜 Доошоо буух', to: [-21.4, -8.0, -Math.PI * 1.5] },
-    { x: 0, z: 31, label: '🚪 Сургуулиас гарах', exit: true }
+    { x: 0, z: 31, label: '🚪 Сургуулиас гарах', exit: true },
+    { x: -18, z: -18.9, label: '✏ Самбар дээр бичих', board: true },
+    { x: -21.5, z: -15.6, label: '🪑 Суух', seat: [-21.5, -16.02] }, { x: -19.3, z: -13.7, label: '🪑 Суух', seat: [-19.3, -14.12] },
+    { x: -5.2, z: -13.7, label: '📖 Ном унших', read: true }
   ];
   for (const d of doors) { const dd = Math.hypot(d.x - P.x, d.z - P.z); if (dd < Math.min(best, 1.6)) { best = dd; near = { kind: 'door', ...d }; } }
 }
@@ -280,8 +301,10 @@ function pick(it) {
   const g = it.heart ? 3 : 1 + (it.i % 2); s.gems += g; ctx.persist(); ctx.updateHud(); ctx.A.sfx('gem'); ctx.toast(`💎 +${g} олдлоо!`, 'coin');
 }
 
+let seated = false, paused = false;
+export function pause(on) { paused = on; if (el) el.style.visibility = on ? 'hidden' : ''; for (const k in keys) keys[k] = false; joy.x = joy.y = 0; if (!on) snapNext = true; }
 function step(dt, t) {
-  if (!running) return;
+  if (!running || paused) return;
   slotT += dt; if (slotT > SLOT_LEN) { slotT = 0; slot = (slot + 1) % 3; placeNpcs(); ctx.toast(`🕒 ${SLOTS[slot]}`, 'coin'); }
   // оролт
   let ix = joy.x, iz = joy.y;
@@ -293,8 +316,11 @@ function step(dt, t) {
     const a = Math.atan2(ix, iz) + yaw; const sp = 2.6 * mag;
     P.x += Math.sin(a) * sp * dt; P.z += Math.cos(a) * sp * dt; collide(P);
     let d = a - c.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); c.root.rotation.y += d * Math.min(1, dt * 10);
-    c.pose = 'walk';
-  } else c.pose = 'idle';
+    c.pose = mag > 0.92 ? 'run' : 'walk'; if (seated) { seated = false; c.setProp(null); }
+    if (mag > 0.92) { P.x += Math.sin(a) * 1.4 * dt; P.z += Math.cos(a) * 1.4 * dt; collide(P); }
+  } else if (seated === true) c.pose = 'sit';
+  else if (seated === 'read') c.pose = 'read';
+  else c.pose = 'idle';
   c.root.position.copy(P);
   // камер
   const asp = St.camAspect(); let dist = asp < 0.8 ? 5.4 : 4.6; const hgt = asp < 0.8 ? 2.5 : 2.2;
@@ -343,12 +369,40 @@ function bindUI() {
     if (b.classList.contains('rm-talk')) { b.hidden = true; talkOpen = false; ctx.A.sfx('click'); return; }
     ctx.A.sfx('click');
     if (b.dataset.act === 'exit') { stop(); return; }
+    if (b.dataset.act === 'phone') { ctx.openPhone && ctx.openPhone(); return; }
     if (b.dataset.act === 'map') { el.querySelector('.rm-map').hidden = !el.querySelector('.rm-map').hidden; drawMap(); return; }
     if (b.classList.contains('rm-act') && near) {
       if (near.kind === 'npc') { talk(near); return; }
       if (near.exit) { stop(); return; }
+      if (near.board) { openBoard(); return; }
+      if (near.seat) { P.set(near.seat[0], 0, near.seat[1]); yaw = 0; player.root.rotation.y = Math.PI; player.root.position.copy(P); player.pose = 'sit'; seated = true; ctx.A.sfx('click'); return; }
+      if (near.read) { player.root.rotation.y = Math.PI; player.pose = 'read'; player.setProp('book'); seated = 'read'; return; }
       if (near.to) { P.set(near.to[0], 0, near.to[1]); yaw = near.to[2] + Math.PI; player.root.rotation.y = yaw + Math.PI; snapNext = true; ctx.A.sfx('click'); return; }
     }
+  };
+}
+function openBoard() {
+  paused = true; el.style.visibility = 'hidden';
+  const ov = document.createElement('div'); ov.className = 'board-ov';
+  ov.innerHTML = `<div class="board-wrap"><canvas width="1024" height="330"></canvas></div>
+    <div class="board-tools">${['#f4f8f4', '#ffb0c8', '#ffe9a0', '#a8e0ff'].map((c, i) => `<button type="button" data-col="${c}" style="--c:${c}" aria-pressed="${i === 0}" aria-label="Шохой"></button>`).join('')}
+    <button type="button" class="ib" data-t="erase" aria-label="Арчуур">🧽</button><button type="button" class="ib" data-t="clear" aria-label="Бүгдийг арчих">🗑</button></div>
+    <div class="row2"><button type="button" class="btn gold" data-t="ok">Болсон ✓</button></div>`;
+  document.body.appendChild(ov);
+  const cv = ov.querySelector('canvas'), g = cv.getContext('2d'); g.drawImage(boardDraw, 0, 0);
+  let col = '#f4f8f4', erase = false, dn = false, lx = 0, ly = 0;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * cv.width, (e.clientY - r.top) / r.height * cv.height]; };
+  cv.onpointerdown = e => { dn = true; [lx, ly] = pos(e); cv.setPointerCapture(e.pointerId); };
+  cv.onpointermove = e => { if (!dn) return; const [x, y] = pos(e); g.lineCap = 'round'; g.strokeStyle = erase ? '#24463a' : col; g.lineWidth = erase ? 40 : 7; g.globalAlpha = erase ? 1 : 0.9; g.beginPath(); g.moveTo(lx, ly); g.lineTo(x, y); g.stroke(); g.globalAlpha = 1; lx = x; ly = y; };
+  cv.onpointerup = cv.onpointercancel = () => { dn = false; };
+  ctx.uCall('claimBackButton', () => finish());
+  const finish = () => { boardDraw.getContext('2d').drawImage(cv, 0, 0); boardMap.needsUpdate = true; ov.remove(); paused = false; el.style.visibility = ''; snapNext = true; ctx.uCall('claimBackButton', () => stop()); };
+  ov.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return; ctx.A.sfx('click');
+    if (b.dataset.col) { col = b.dataset.col; erase = false; ov.querySelectorAll('[data-col]').forEach(x => x.setAttribute('aria-pressed', x === b)); return; }
+    if (b.dataset.t === 'erase') { erase = !erase; b.setAttribute('aria-pressed', erase); return; }
+    if (b.dataset.t === 'clear') { const t = boardDraw; resetBoard(); g.drawImage(t, 0, 0); return; }
+    if (b.dataset.t === 'ok') finish();
   };
 }
 let globalBound = false; const drag = { id: null, x: 0 };
@@ -367,7 +421,7 @@ function drawMap() {
 export async function start(c) {
   ctx = c; running = false;
   el = document.querySelector('#roam'); el.hidden = false;
-  el.innerHTML = `<div class="rm-top"><button type="button" class="ib" data-act="exit" aria-label="Гарах">‹</button><span class="rm-place"></span><span class="rm-gem"></span><button type="button" class="ib" data-act="map" aria-label="Газрын зураг">🗺</button></div>
+  el.innerHTML = `<div class="rm-top"><button type="button" class="ib" data-act="exit" aria-label="Гарах">‹</button><span class="rm-place"></span><span class="rm-gem"></span><button type="button" class="ib" data-act="phone" aria-label="Утас">📱</button><button type="button" class="ib" data-act="map" aria-label="Газрын зураг">🗺</button></div>
     <div class="rm-map" hidden><canvas width="380" height="280"></canvas></div>
     <div class="rm-talk" hidden></div>
     <div class="rm-joy"><div class="rm-knob"></div></div>
@@ -397,7 +451,7 @@ export async function start(c) {
 let unhook = null;
 function stop() {
   if (!running) return; running = false;
-  for (const k in keys) keys[k] = false; joy.x = joy.y = 0; talkOpen = false;
+  for (const k in keys) keys[k] = false; joy.x = joy.y = 0; talkOpen = false; paused = false; seated = false;
   el.hidden = true; el.innerHTML = ''; el.onclick = null; el.onpointerdown = null;
   if (unhook) { unhook(); unhook = null; }
   St.roamMode(false); St.hideAll();

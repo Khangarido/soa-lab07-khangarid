@@ -75,6 +75,16 @@ export function setWorld(g, upd, time = 'day') {
   sun.color.setHex(s.sun[0]); sun.intensity = s.sun[1];
   scene.fog = s.fog ? new THREE.Fog(s.fog, 30, 110) : null;
 }
+// Зураг авах: одоогийн кадрыг JPEG болгоно (серверт хадгалахгүй)
+export function snapshot(maxW = 1080) {
+  renderer.render(scene, camera);
+  const src = renderer.domElement, k = Math.min(1, maxW / src.width);
+  const cv = document.createElement('canvas'); cv.width = Math.round(src.width * k); cv.height = Math.round(src.height * k);
+  cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
+  return cv;
+}
+export function photoMode(on) { mode = on ? 'roam' : 'vn'; camSpeed = 6; }
+export function shownIds() { return [...shown]; }
 export function roamMode(on) { mode = on ? 'roam' : 'vn'; camSpeed = 7; }
 export function camAspect() { return camera.aspect; }
 export function getCamera() { return camera; }

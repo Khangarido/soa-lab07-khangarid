@@ -164,10 +164,18 @@ export const POSES = {
   nod: { leftUpperArm: [0, 0, 1.32], rightUpperArm: [0, 0, -1.32], leftLowerArm: [0, -0.15, 0], rightLowerArm: [0, 0.15, 0] },
   shake: { leftUpperArm: [0, 0, 1.32], rightUpperArm: [0, 0, -1.32], leftLowerArm: [0, -0.15, 0], rightLowerArm: [0, 0.15, 0] },
   lookaround: { leftUpperArm: [0, 0, 1.32], rightUpperArm: [0, 0, -1.32], leftLowerArm: [0, -0.15, 0], rightLowerArm: [0, 0.15, 0] },
+  // сэлфи / зургийн позууд
+  peace: { leftUpperArm: [0, 0, 1.3], rightUpperArm: [0, 0.35, -0.35], rightLowerArm: [0, 2.2, 0], rightHand: [0, 0, 0.25], head: [0, 0, -0.14], curlR: [0.9, 0, 0, 1, 1] },
+  heart: { leftUpperArm: [0, -0.25, -0.75], rightUpperArm: [0, 0.25, 0.75], leftLowerArm: [0, -1.55, 0], rightLowerArm: [0, 1.55, 0], head: [-0.05, 0, 0.08], curlL: [0.3, 0.4, 0.4, 0.4, 0.4], curlR: [0.3, 0.4, 0.4, 0.4, 0.4] },
+  cheek: { leftUpperArm: [0, -0.55, 0.9], rightUpperArm: [0, 0.55, -0.9], leftLowerArm: [0, -2.35, 0], rightLowerArm: [0, 2.35, 0], head: [0.06, 0, 0.1] },
+  cute: { leftUpperArm: [0, 0.5, 1.25], rightUpperArm: [0, -0.5, -1.25], leftLowerArm: [0, 0.4, 0], rightLowerArm: [0, -0.4, 0], spine: [0.08, 0, 0.06], head: [0.08, 0.15, 0.2] },
+  cool: { leftUpperArm: [0, -0.3, 1.3], rightUpperArm: [0, 0.3, -1.3], leftLowerArm: [0, -0.7, 0], rightLowerArm: [0, 0.7, 0], spine: [-0.06, 0.15, 0], head: [-0.08, -0.25, -0.08] },
+  jump: { leftUpperArm: [0, 0, -0.9], rightUpperArm: [0, 0, 0.9], leftLowerArm: [0, -0.3, 0], rightLowerArm: [0, 0.3, 0], leftLowerLeg: [-0.9, 0, 0], rightLowerLeg: [-0.6, 0, 0], leftUpperLeg: [0.5, 0, 0], head: [-0.15, 0, 0] },
   walk: { leftUpperArm: [0, 0, 1.3], rightUpperArm: [0, 0, -1.3], leftLowerArm: [0, -0.25, 0], rightLowerArm: [0, 0.25, 0] },
   sit: { leftUpperArm: [0, -0.25, 1.3], rightUpperArm: [0, 0.25, -1.3], leftLowerArm: [0, -0.6, 0], rightLowerArm: [0, 0.6, 0], leftUpperLeg: [1.5, 0, 0.06], rightUpperLeg: [1.5, 0, -0.06], leftLowerLeg: [-1.5, 0, 0], rightLowerLeg: [-1.5, 0, 0] },
   phone: { leftUpperArm: [0, 0, 1.22], rightUpperArm: [0, -0.4, -1.0], rightLowerArm: [0, 2.4, 0], head: [0.05, 0.1, 0] }
 };
+const FINGERS = ['Thumb', 'Index', 'Middle', 'Ring', 'Little'];
 const BONES = ['leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm', 'leftHand', 'rightHand', 'spine', 'chest', 'head', 'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg'];
 const EXPR = ['happy', 'angry', 'sad', 'surprised', 'relaxed'];
 const EXMAP = { neutral: {}, happy: { happy: 1 }, sad: { sad: 1 }, angry: { angry: 1 }, surprised: { surprised: 1 }, relaxed: { relaxed: 1 }, shy: { relaxed: 0.55, happy: 0.15 }, smirk: { relaxed: 0.45, happy: 0.25 } };
@@ -526,9 +534,21 @@ export class Char {
       te.set(x, y, z); tq.setFromEuler(te);
       b.quaternion.slerp(tq, this.snapPose ? 1 : Math.min(1, dt * (this.pose === 'punch' ? 18 : 7)));
     }
+    // хурууны нугалаа (V тэмдэг гэх мэт)
+    for (const [side, key, sg] of [['left', 'curlL', 1], ['right', 'curlR', -1]]) {
+      const cv = P[key] || [0.15, 0.2, 0.2, 0.2, 0.2];
+      FINGERS.forEach((f, fi) => {
+        for (const seg of f === 'Thumb' ? ['Metacarpal', 'Proximal', 'Distal'] : ['Proximal', 'Intermediate', 'Distal']) {
+          const b = hum.getNormalizedBoneNode(side + f + seg); if (!b) continue;
+          if (f === 'Thumb') te.set(0, -sg * cv[0] * 0.6, 0); else te.set(0, 0, sg * cv[fi] * 1.35);
+          tq.setFromEuler(te); b.quaternion.slerp(tq, this.snapPose ? 1 : Math.min(1, dt * 8));
+        }
+      });
+    }
     let py = this.legLift || 0;
     if (this.pose === 'run') py = Math.abs(Math.sin(t * 11)) * 0.05;
     else if (this.pose === 'walk') py = Math.abs(Math.sin(t * 6)) * 0.022;
+    else if (this.pose === 'jump') py += Math.abs(Math.sin(t * 3.2)) * 0.22;
     else if (this.pose === 'sit') py = -((this.hipBase || 0.8) - 0.56) * (this.look.height || 1) + (this.legLift || 0) * 0.5; // ташаа суудлын дээр (суудал 0.465 + бөгсний зузаан)
     this.vrm.scene.position.y += (py - this.vrm.scene.position.y) * (this.snapPose ? 1 : Math.min(1, dt * 8));
     if (this.pose === 'sit') {

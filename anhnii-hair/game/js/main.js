@@ -4,8 +4,9 @@ import * as A from './audio.js';
 import { CAST, ROUTES, TRAITS, STAT_KEYS, STAT_NAME, SEASONS, FREE_CHAPTERS, BLURB } from './story.js';
 import { fetchModel, hasModel } from './chars.js';
 import * as Roam from './roam.js';
+import * as Phone from './phone.js';
 
-export const VERSION = '1.3.0';
+export const VERSION = '1.4.0';
 /* ---------- Бүх UI бичвэр нэг дор ---------- */
 const T = {
   menu: 'Цэс', cont: 'Үргэлжлүүлэх', chapters: 'Бүлгүүд', wardrobe: 'Шүүгээ', store: 'Чимэглэл', roam: 'Сургуулиар алхах', boutique: 'Хувцасны бутик', bqTry: 'Дарж өмсөж үзээрэй — чирж эргүүлнэ', bqBuy: 'Авах', bqWear: 'Өмсөх', bqOut: 'Гарах', bqWorn: 'Шинэ хувцсаа өмслөө', gems: 'Алмаз авах', missions: 'Өдрийн бэлэг',
@@ -182,6 +183,13 @@ function unlock(id) {
 function mission(k, n = 1) {
   if (save.miss.date !== today()) save.miss = { date: today(), p: {}, got: {} };
   save.miss.p[k] = (save.miss.p[k] || 0) + n;
+}
+async function restoreScene() { if (game) await applyVis(); else St.setLoc('gate', 'day'); }
+function updatePhoneDot() { const b = $('#bPhone'); if (b) b.classList.toggle('dot', Phone.unread() > 0); }
+async function openMyPhone() {
+  const hide = ['#dlg', '#chs', '#hud', '#bMenu', '#bPhone'].map(q => $(q)).filter(Boolean); const was = hide.map(e => e.style.visibility);
+  hide.forEach(e => { e.style.visibility = 'hidden'; }); closePhone();
+  try { await Phone.open(); } finally { hide.forEach((e, i) => { e.style.visibility = was[i]; }); updatePhoneDot(); }
 }
 function updateHud() { const h = $('#hudGems'); if (h) h.textContent = save.gems; }
 
@@ -556,7 +564,7 @@ function renderScreen() {
   const d = top.data || {};
   switch (top.name) {
     case 'menu': {
-      const items = [['cont', '▶', T.cont], ['chapters', '📖', T.chapters], ['hearts', '💗', T.hearts], ['roam', '🏫', T.roam], ['boutique', '👗', T.boutique], ['wardrobe', '🪞', T.wardrobe], ['store', '🎀', T.store], ['gems', '💎', T.gems],
+      const items = [['cont', '▶', T.cont], ['chapters', '📖', T.chapters], ['hearts', '💗', T.hearts], ['phone', '📱', 'Миний утас'], ['roam', '🏫', T.roam], ['boutique', '👗', T.boutique], ['wardrobe', '🪞', T.wardrobe], ['store', '🎀', T.store], ['gems', '💎', T.gems],
         ['missions', '🎁', T.missions], ['ach', '🏅', T.ach], ['records', '🏆', T.records], ['log', '💬', T.log], ['settings', '⚙', T.settings], ['help', '❓', T.help], ['feedback', '✉', T.feedback]];
       h = head(T.menu) + `<div class="menu-grid">${items.map(([k, i, l]) => `<button type="button" class="mcard ${k === 'cont' ? 'wide' : ''}" data-go="${k}"><span>${i}</span>${l}</button>`).join('')}</div>${dailyBanner()}`;
       break;
@@ -713,8 +721,9 @@ async function onScreenClick(e) {
   if (d.act === 'back') { closeScreen(false); return; }
   if (d.go) {
     if (d.go === 'cont') { if (busy && game) { closeAll(); return; } await goNext(); return; }
+    if (d.go === 'phone') { closeAll(); await openMyPhone(); return; }
     if (d.go === 'wardrobe') { closeAll(); await openCreator('wardrobe'); if (game && !busy) runStory(); return; }
-    if (d.go === 'roam') { closeAll(); closePhone(); const hideEls = ['#dlg', '#chs', '#hud', '#bMenu'].map(q => $(q)).filter(Boolean); const was = hideEls.map(e => e.style.visibility); hideEls.forEach(e => { e.style.visibility = 'hidden'; }); try { await Roam.start({ save: () => save, CAST, persist, toast, updateHud, A, ensureModels, showLoad, uCall }); } finally { hideEls.forEach((e, i) => { e.style.visibility = was[i]; }); } if (game) { if (!busy) runStory(); else applyVis(); } else St.setLoc('gate', 'day'); return; }
+    if (d.go === 'roam') { closeAll(); closePhone(); const hideEls = ['#dlg', '#chs', '#hud', '#bMenu', '#bPhone'].map(q => $(q)).filter(Boolean); const was = hideEls.map(e => e.style.visibility); hideEls.forEach(e => { e.style.visibility = 'hidden'; }); try { await Roam.start({ save: () => save, CAST, persist, toast, updateHud, A, ensureModels, showLoad, uCall, openPhone: () => Phone.open() }); } finally { hideEls.forEach((e, i) => { e.style.visibility = was[i]; }); } if (game) { if (!busy) runStory(); else applyVis(); } else St.setLoc('gate', 'day'); return; }
     if (d.go === 'boutique') { closeAll(); await openBoutique(); if (game) { if (!busy) runStory(); else applyVis(); } return; }
     openScreen(d.go); return;
   }
@@ -939,6 +948,9 @@ async function boot(cfg) {
   $('#stageTap').addEventListener('click', tapAdvance);
   $('#phone').addEventListener('click', tapAdvance);
   addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && $('#scr').hidden && $('#creator').hidden) { e.preventDefault(); tapAdvance(); } });
+  Phone.init({ save: () => save, CAST, persist, toast, updateHud, A, ensureModels, showLoad, uCall, buyReal, canSell, restoreScene, updatePhoneDot });
+  $('#bPhone').addEventListener('click', e => { e.stopPropagation(); A.unlock(); A.sfx('click'); if (screenStack.length || !$('#creator').hidden) return; openMyPhone(); });
+  updatePhoneDot();
   $('#bMenu').addEventListener('click', e => { e.stopPropagation(); A.unlock(); A.sfx('click'); if (screenStack.length || !$('#creator').hidden) return; openScreen('menu'); });
   $('#hud').addEventListener('click', e => { e.stopPropagation(); A.unlock(); A.sfx('click'); if (screenStack.length || !$('#creator').hidden) return; openScreen('gems'); });
   $('#scr').addEventListener('click', onScreenClick);
