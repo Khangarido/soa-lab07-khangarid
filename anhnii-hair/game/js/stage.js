@@ -126,7 +126,7 @@ const STUDENTS = ['me', 'temuulen', 'bilguun', 'khangai', 'irmuun', 'saruul', 'e
 let curLoc = '';
 export const isSchool = id => SCHOOL.includes(id);
 // Дүрэмт хувцасны өнгө (Засварлагчаас өөрчилж болно)
-export const UNIFORM_DEF = { blazer: '#1c2648', skirt: '#6c6e74', pants: '#6c6e74', shoes: '#141418', tie1: '#1e2a5a', tie2: '#b0303a', emblem: '#e8c860', skirtLen: 1, gymTop: '#eef2f6', gymBottom: '#1e2a4a' };
+export const UNIFORM_DEF = { blazer: '#1c2648', skirt: '#6c6e74', pants: '#1c2648', shoes: '#141418', tie1: '#1e2a5a', tie2: '#b0303a', emblem: '#e8c860', skirtLen: 1, gymTop: '#eef2f6', gymBottom: '#1e2a4a' };
 export const UNIFORM = Object.assign({}, UNIFORM_DEF);
 export function setUniform(u) { Object.assign(UNIFORM, UNIFORM_DEF, u || {}); }
 // Хувцасны шүүгээ (Студиос): иж бүрдэл, хэзээ юу өмсөх дүрэм
@@ -145,6 +145,19 @@ export function uniformLook(id, look, locId = curLoc) {
   }
   if (!look || !SCHOOL.includes(locId) || !STUDENTS.includes(id)) return look;
   const girl = (look.body || 'm') !== 'm', L = Object.assign({}, look), U = UNIFORM;
+  if (locId !== 'gym') {
+    // Дүрэмт хувцас бүгдэд ижил: цагаан захтай цамц, хар хөх пиджак, судалтай зангиа;
+    // хөвгүүд хар хөх костюм (өмд нь пиджактай ижил), охид саарал хуниастай юбка
+    L.wear = [
+      { g: 'shirt', c: ['#ffffff', '#ffffff', '#d8d8e0'], p: { fit: 0.12, sleeveFit: 0.2 } },
+      { g: 'tie', c: [U.tie1, U.tie2, U.emblem] },
+      { g: 'blazer', c: [U.blazer, U.blazer, U.emblem], p: { fit: 0.15, sleeveFit: 0.15, thick: 0.25, len: 0.62 } },
+      girl ? { g: 'school_skirt', c: [U.skirt, U.skirt, '#c33'], p: { len: 0.38 * (U.skirtLen || 1), flare: 0.25 } } : { g: 'slacks', c: [U.pants, '#222', '#c0c0c8'], p: { fit: 0.2 } },
+      { g: 'loafers', c: [U.shoes, '#1a1410', '#e8c860'] }
+    ];
+    Object.assign(L, lookFlags(L.wear)); L.skirt = null; L.tie = false; L.scarf = false; L.hat = 'none'; L.outfitId = 'uniform';
+    return L;
+  }
   delete L.wear; // сургууль дээр өөрийн хувцас биш дүрэмт хувцас
   const gym = locId === 'gym';
   L.col = Object.assign({}, look.col, gym
@@ -290,7 +303,8 @@ function frame() {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   for (const h of hooks) h(dt, t);
   if (loc) for (const u of loc.upd) u(dt, t);
-  if (mode === 'vn' && speaker && !walkShot) aim();
+  // ярьж буй хүн рүү ойртсон, эсвэл дүрүүд байраа солиж явж байвал кадрыг байнга шинэчилнэ
+  if (mode === 'vn' && ((speaker && !walkShot) || shown.some(id => { const c = charOf(id); return c && c.goal; }))) aim();
   const k = 1 - Math.exp(-dt * camSpeed);
   camPos.lerp(wantPos, k); camLook.lerp(wantLook, k);
   camera.position.copy(camPos); camera.lookAt(camLook);

@@ -115,7 +115,7 @@ function patTex(tex, pat, c1, c2) {
   const key = (tex.userData.shareKey || tex.uuid) + pat + c1 + c2; if (patCache.has(key)) return patCache.get(key);
   const gray = grayOf(tex, true).image; const im = tex.image;
   const sc = Math.min(1, 1024 / Math.max(im.width, im.height)), w = Math.round(im.width * sc), h = Math.round(im.height * sc);
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d');
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true });
   drawPattern(g, w, h, pat, c1, c2);
   g.globalCompositeOperation = 'multiply'; g.drawImage(gray, 0, 0, w, h);
   g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0, w, h);
@@ -218,6 +218,35 @@ const EXPR = ['happy', 'angry', 'sad', 'surprised', 'relaxed'];
 const EXMAP = { neutral: {}, happy: { happy: 1 }, sad: { sad: 1 }, angry: { angry: 1 }, surprised: { surprised: 1 }, relaxed: { relaxed: 1 }, shy: { relaxed: 0.55, happy: 0.15 }, smirk: { relaxed: 0.45, happy: 0.25 } };
 const tq = new THREE.Quaternion(), te = new THREE.Euler(), tv = new THREE.Vector3();
 
+// Хөвгүүдийн загварын арьсны бүтэцд зурагдсан хуруугүй бээлийг арьсны өнгөөр будаж арилгана
+const handTexCache = new Map();
+function cleanHands(meshes) {
+  const body = meshes.find(m => /Body_00_SKIN/.test(matOf(m).name || '')); if (!body) return;
+  for (const mt of surfMats(body)) {
+    const src = mt.map; if (!src || !src.image) continue;
+    let tex = handTexCache.get(src);
+    if (!tex) {
+      const img = src.image, w = img.width, h = img.height; if (!w || !h) continue;
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d');
+      g.drawImage(img, 0, 0);
+      // VRoid эрэгтэй загварын бүтцэд бээлий дээд талын дунд (u 0.29–0.71, v 0–0.22) байрладаг; доорх
+      // цамцнаас (гэрэлтэлт 67+) бараан тул гэрэлтэлт < 65 пикселийг арьсны өнгөөр, сүүдрийг нь хадгалан будна
+      const sk = g.getImageData(Math.round(w * 0.5), Math.round(h * 0.07), 1, 1).data;
+      const x0 = Math.round(w * 0.29), x1 = Math.round(w * 0.71), y0 = 0, y1 = Math.round(h * 0.22);
+      const D = g.getImageData(x0, y0, x1 - x0, y1 - y0), d = D.data;
+      for (let k = 0; k < d.length; k += 4) {
+        const l = 0.3 * d[k] + 0.59 * d[k + 1] + 0.11 * d[k + 2], sat = Math.max(d[k], d[k + 1], d[k + 2]) - Math.min(d[k], d[k + 1], d[k + 2]);
+        if (l >= 65 || sat > 30) continue;
+        const sh = 0.82 + 0.18 * (l / 65);
+        d[k] = sk[0] * sh; d[k + 1] = sk[1] * sh; d[k + 2] = sk[2] * sh;
+      }
+      g.putImageData(D, x0, y0);
+      tex = new THREE.CanvasTexture(cv); tex.flipY = src.flipY; tex.colorSpace = src.colorSpace; tex.wrapS = src.wrapS; tex.wrapT = src.wrapT; tex.channel = src.channel;
+      handTexCache.set(src, tex);
+    }
+    mt.map = tex; if ('shadeMultiplyTexture' in mt && mt.shadeMultiplyTexture === src) mt.shadeMultiplyTexture = tex; mt.needsUpdate = true;
+  }
+}
 export const DEF_LOOK = { body: 'm', hair: 'm', col: {}, hat: 'none', hatCol: null, scarf: false, scarfCol: '#c33b2a', glasses: false, height: 1, shoulder: 1, plaster: false, bow: 'none', bowCol: '#e86a8a', phones: false, clip: false };
 
 export class Char {
@@ -238,6 +267,7 @@ export class Char {
     this.core = {};
     vrm.scene.traverse(o => { if (o.isBone && isCore(o.name)) this.core[o.name] = o; if (o.isSkinnedMesh) this.baseMeshes.push(o); });
     this.root.add(vrm.scene);
+    if (this.look.body === 'm') cleanHands(this.baseMeshes);
     this.measureHead();
     if (this.look.hair !== this.look.body && this.look.hair !== 'buzz') await this.graftHair(this.look.hair);
     this.refresh();
@@ -261,7 +291,7 @@ export class Char {
     const inst = await instance(k);
     inst.scene.updateMatrixWorld(true);
     const meshes = [];
-    inst.scene.traverse(o => { const nm = matOf(o) && matOf(o).name || ''; if (o.isSkinnedMesh && /HAIR/.test(nm) && !(k === 'fb' && /HAIR_06/.test(nm))) meshes.push(o); }); // fb-ийн хар туузыг (эвэр шиг харагддаг) авахгүй
+    inst.scene.traverse(o => { const nm = matOf(o) && matOf(o).name || ''; if (o.isSkinnedMesh && /HAIR/.test(nm) && !(k === 'fb' && /HAIR_0[36]/.test(nm))) meshes.push(o); }); // fb-ийн хар туузыг (эвэр шиг харагддаг) авахгүй
     const used = new Set();
     for (const m of meshes) {
       const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight;
@@ -303,7 +333,8 @@ export class Char {
     const L = this.look;
     for (const m of this.baseMeshes) {
       const n = matOf(m).name || '';
-      m.visible = !(/HAIR/.test(n) && L.hair !== L.body) && !(L.wear && /CLOTH/.test(n));
+      // fb үсний хар хавчаар (HAIR_03), хар тууз (HAIR_06) — эвэр, саваа шиг харагддаг тул нууна
+      m.visible = !(/HAIR/.test(n) && L.hair !== L.body) && !(L.wear && /CLOTH/.test(n)) && !(L.body === 'fb' && /HAIR_0[36]/.test(n));
     }
     for (const g of Object.keys(COLOR_RX)) this.applyColor(g);
     this.buildAcc(); this.applyWear(); this.applyBuild();
@@ -357,23 +388,31 @@ export class Char {
     const loc = n => v.scene.worldToLocal(v.humanoid.getRawBoneNode(n).getWorldPosition(new THREE.Vector3()));
     const hp = loc('hips'), lu = loc('leftUpperLeg'), ru = loc('rightUpperLeg');
     const top = hp.y + 0.075, cx = (lu.x + ru.x) / 2, cz = (lu.z + ru.z) / 2 - 0.005;
-    const rx = Math.abs(lu.x - ru.x) / 2 + 0.085, rz = 0.105, len = 0.33 * lenK, flare = 1.42, seg = 96, rows = 6;
-    const pos = [], uv = [], idx = [];
+    // Юбка гуянд холбогдсон (skinned): алхах, суухад хормой нь хөлийг дагана — тиймээс нарийн, биед наалдсан байж болно
+    const rx = Math.abs(lu.x - ru.x) / 2 + 0.07, rz = 0.098, len = 0.33 * lenK, flare = 1.2, seg = 96, rows = 8;
+    const pos = [], uv = [], idx = [], skI = [], skW = [];
     for (let r = 0; r <= rows; r++) {
       const f = r / rows, k = 1 + (flare - 1) * Math.pow(f, 0.85);
       for (let i = 0; i <= seg; i++) {
         const a = i / seg * Math.PI * 2, pl = 1 + Math.abs(Math.sin(a * 12)) * 0.07 * f;   // хуниас
         pos.push(Math.sin(a) * rx * k * pl, -f * len, Math.cos(a) * rz * k * pl); uv.push(i / seg * 12, f);
+        // жин: дээд тал ташаанд, доош нь гуянд (зүүн тал +x → зүүн гуя)
+        const wLeg = 0.88 * Math.pow(f, 1.1), sh = 0.5 + 0.5 * Math.max(-1, Math.min(1, Math.sin(a) * 1.7));
+        skI.push(0, 1, 2, 0); skW.push(1 - wLeg, wLeg * sh, wLeg * (1 - sh), 0);
       }
     }
     for (let r = 0; r < rows; r++) for (let i = 0; i < seg; i++) { const a = r * (seg + 1) + i, b = a + seg + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skI, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skW, 4));
     const tx = (() => { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64; const c = cv.getContext('2d'); const gr = c.createLinearGradient(0, 0, 64, 0); const base = new THREE.Color(col), dk = base.clone().multiplyScalar(0.72); gr.addColorStop(0, '#' + base.getHexString()); gr.addColorStop(0.5, '#' + dk.getHexString()); gr.addColorStop(1, '#' + base.getHexString()); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(0, 58, 64, 6); const t = new THREE.CanvasTexture(cv); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
-    const m = new THREE.Mesh(g, new THREE.MeshToonMaterial({ map: tx, side: THREE.DoubleSide, gradientMap: grad }));
-    m.position.set(cx, top, cz); const grp = new THREE.Group(); grp.add(m);
+    const m = new THREE.SkinnedMesh(g, new THREE.MeshToonMaterial({ map: tx, side: THREE.DoubleSide, gradientMap: grad }));
+    m.position.set(cx, top, cz); m.frustumCulled = false; const grp = new THREE.Group(); grp.add(m);
     const band = new THREE.Mesh(new THREE.CylinderGeometry(rx * 1.02, rx * 1.02, 0.035, 32, 1, true), new THREE.MeshToonMaterial({ color: new THREE.Color(col).multiplyScalar(0.8), side: THREE.DoubleSide, gradientMap: grad }));
     band.scale.z = rz / rx; band.position.set(cx, top - 0.012, cz); grp.add(band);
-    v.scene.add(grp); grp.updateMatrixWorld(true); hips.attach(grp); this.acc.skirt = grp; this.skirtMesh = m; this.skirtTop = top;
+    v.scene.add(grp); grp.updateMatrixWorld(true);
+    const R = n => v.humanoid.getRawBoneNode(n);
+    m.bind(new THREE.Skeleton([hips, R('leftUpperLeg'), R('rightUpperLeg')]), m.matrixWorld);
+    hips.attach(grp); this.acc.skirt = grp; this.skirtMesh = m; this.skirtTop = top;
   }
   buildTie([c1, c2, emb = '#e8c860']) {
     const v = this.vrm, chest = v.humanoid.getRawBoneNode('upperChest') || v.humanoid.getRawBoneNode('chest'), neck = v.humanoid.getRawBoneNode('neck');
@@ -501,8 +540,9 @@ export class Char {
         g.add(part(new THREE.SphereGeometry(r * 0.08, 8, 6), c, 0, r * 0.18, 0));
         g.position.set(-r * 0.15, top - r * 0.05, cz - r * 0.05);
       } else if (L.bow === 'band') {
-        const t = part(new THREE.TorusGeometry(r * 1.1, r * 0.06, 8, 32, Math.PI), c); t.rotation.y = Math.PI / 2; g.add(t);
-        g.position.set(0, top - r * 0.75, cz + r * 0.1);
+        // чихнээс чих хүртэл толгой дээгүүр, бага зэрэг хойш хэлбийсэн
+        const t = part(new THREE.TorusGeometry(r * 1.12, r * 0.055, 8, 40, Math.PI), c); t.rotation.x = -0.45; g.add(t);
+        g.position.set(0, top - r * 1.18, cz - r * 0.05);
       }
       head.add(g); this.acc.bow = g;
     }
@@ -761,7 +801,7 @@ export class Char {
     if (this.vrm.lookAt) this.vrm.lookAt.target = this.lookTarget;
     this.vrm.update(dt);
     this.placeProp();
-    if (this.acc.skirt) { const sitk = pose === 'sit' ? 1 : 0; const sk = this.acc.skirt; sk.userData.s = (sk.userData.s || 0) + (sitk - (sk.userData.s || 0)) * Math.min(1, dt * 8); const q = sk.userData.s; this.skirtMesh.scale.set(1 + q * 0.05, 1 - q * 0.5, 1 + q * 0.65); }
+    if (this.acc.skirt && this.skirtMesh && !this.skirtMesh.isSkinnedMesh) { const sitk = pose === 'sit' ? 1 : 0; const sk = this.acc.skirt; sk.userData.s = (sk.userData.s || 0) + (sitk - (sk.userData.s || 0)) * Math.min(1, dt * 8); const q = sk.userData.s; this.skirtMesh.scale.set(1 + q * 0.05, 1 - q * 0.5, 1 + q * 0.65); }
     if (this.faceBind && this.faceBind.length) {
       let e = 0; for (const v of Object.values(this.ew)) e += v || 0;
       const k = Math.max(0, 1 - e * 1.2);
