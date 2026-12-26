@@ -15,7 +15,7 @@ import { FACE_PRESETS, bdv } from './body.js';
 import * as Dress from './dressup.js';
 import { applyLibrary } from './garments.js';
 
-export const VERSION = '1.17.0';
+export const VERSION = '1.17.1';
 /* ---------- Бүх UI бичвэр нэг дор ---------- */
 const T = {
   menu: 'Цэс', cont: 'Үргэлжлүүлэх', chapters: 'Бүлгүүд', wardrobe: 'Шүүгээ', store: 'Чимэглэл', roam: 'Сургуулиар алхах', boutique: 'Хувцасны бутик', bqTry: 'Дарж өмсөж үзээрэй — чирж эргүүлнэ', bqBuy: 'Авах', bqWear: 'Өмсөх', bqOut: 'Гарах', bqWorn: 'Шинэ хувцсаа өмслөө', gems: 'Алмаз авах', missions: 'Өдрийн бэлэг',

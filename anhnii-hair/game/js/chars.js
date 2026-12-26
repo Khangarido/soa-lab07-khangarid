@@ -347,7 +347,7 @@ export class Char {
     if (!key) { setBodyHide(this, null); return; }
     const body = this.baseMeshes.find(m => /Body_00_SKIN/.test(matOf(m).name || ''));
     if (!body) return;
-    this.wearMeshes = buildWear(this, this.look.wear);
+    this.wearMeshes = buildWear(this, this.look.wear); this._wSit = undefined;
     for (const m of this.wearMeshes) body.parent.add(m);
   }
   meshes() { const a = []; this.vrm.scene.traverse(o => { if (o.isSkinnedMesh) a.push(o); }); return a; }
@@ -801,6 +801,9 @@ export class Char {
     if (this.vrm.lookAt) this.vrm.lookAt.target = this.lookTarget;
     this.vrm.update(dt);
     this.placeProp();
+    // юбкны суух/алхах жинг солино (garments.js tube)
+    const sitW = pose === 'sit';
+    if (sitW !== this._wSit && this.wearMeshes) { this._wSit = sitW; for (const m of this.wearMeshes) { const u = m.geometry && m.geometry.userData; if (u && u.sitW) { const at = m.geometry.attributes.skinWeight; at.array.set(sitW ? u.sitW : u.walkW); at.needsUpdate = true; } } }
     if (this.acc.skirt && this.skirtMesh && !this.skirtMesh.isSkinnedMesh) { const sitk = pose === 'sit' ? 1 : 0; const sk = this.acc.skirt; sk.userData.s = (sk.userData.s || 0) + (sitk - (sk.userData.s || 0)) * Math.min(1, dt * 8); const q = sk.userData.s; this.skirtMesh.scale.set(1 + q * 0.05, 1 - q * 0.5, 1 + q * 0.65); }
     if (this.faceBind && this.faceBind.length) {
       let e = 0; for (const v of Object.values(this.ew)) e += v || 0;

@@ -152,7 +152,7 @@ export function uniformLook(id, look, locId = curLoc) {
       { g: 'shirt', c: ['#ffffff', '#ffffff', '#d8d8e0'], p: { fit: 0.12, sleeveFit: 0.2 } },
       { g: 'tie', c: [U.tie1, U.tie2, U.emblem] },
       { g: 'blazer', c: [U.blazer, U.blazer, U.emblem], p: { fit: 0.15, sleeveFit: 0.15, thick: 0.25, len: 0.62 } },
-      girl ? { g: 'school_skirt', c: [U.skirt, U.skirt, '#c33'], p: { len: 0.38 * (U.skirtLen || 1), flare: 0.25 } } : { g: 'slacks', c: [U.pants, '#222', '#c0c0c8'], p: { fit: 0.2 } },
+      girl ? { g: 'school_skirt', c: [U.skirt, U.skirt, '#c33'], p: { len: 0.38 * (U.skirtLen || 1), flare: 0.1, fit: 0.04, pleats: 0.45 } } : { g: 'slacks', c: [U.pants, '#222', '#c0c0c8'], p: { fit: 0.2 } },
       { g: 'loafers', c: [U.shoes, '#1a1410', '#e8c860'] }
     ];
     Object.assign(L, lookFlags(L.wear)); L.skirt = null; L.tie = false; L.scarf = false; L.hat = 'none'; L.outfitId = 'uniform';

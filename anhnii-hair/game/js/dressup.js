@@ -139,7 +139,7 @@ export function open(opt = {}) {
     };
     const tile = b => {
       const i = wornIdx(b.id), cost = b.x.pr && !owned('w:' + b.id) ? b.x.pr : 0;
-      return `<button type="button" class="dz-t${i >= 0 ? ' on' : ''}${i >= 0 && i === S.sel ? ' sel' : ''}" data-id="${b.id}"><canvas width="128" height="128" data-th="${b.id}"></canvas><b>${esc(b.n)}</b>${cost ? `<i>💎${cost}</i>` : ''}${i >= 0 ? '<u>✓</u>' : ''}</button>`;
+      return `<button type="button" class="dz-t${i >= 0 ? ' on' : ''}${i >= 0 && i === S.sel ? ' sel' : ''}" data-id="${b.id}"><canvas width="128" height="128" data-th="${b.id}"></canvas><b>${esc(b.n)}</b>${cost ? `<i>💎${cost}</i>` : ''}${i >= 0 ? '<u data-ed="1" aria-label="Засах">✎</u>' : ''}</button>`;
     };
     const editor = () => {
       const it = S.items[S.sel]; if (!it) return '';
@@ -217,7 +217,8 @@ export function open(opt = {}) {
       if (d.a === 'off') { push(); S.items.splice(S.sel, 1); S.sel = null; render(); redress(0); return; }
       if (d.a === 'reset') { push(); S.items[S.sel] = { g: S.items[S.sel].g }; render(); redress(0); return; }
       if (d.cat) { S.cat = d.cat; S.sel = null; render(); el.querySelector('.dz-g').scrollTop = 0; return; }
-      if (d.id) { const i = wornIdx(d.id); if (i >= 0 && S.sel !== i) { S.sel = i; render(); return; } wear(d.id); render(); redress(0); return; }
+      // өмссөн хувцас дээр нэг дарахад тайлна; ✎ дээр дарвал засна
+      if (d.id) { const i = wornIdx(d.id); if (i >= 0 && e.target.closest('[data-ed]')) { S.sel = S.sel === i ? null : i; render(); return; } wear(d.id); render(); redress(0); return; }
       const it = S.items[S.sel];
       if (d.c && it) { push(); const r = resolve(it); it.c = r.c.slice(); it.c[0] = d.c; render(); redress(); return; }
       if (d.c2 && it) { push(); const r = resolve(it); it.c = r.c.slice(); it.c[1] = d.c2; render(); redress(); return; }
@@ -261,7 +262,7 @@ body.dz-open #bMenu,body.dz-open #hud,body.dz-open #bPhone,body.dz-open #dlg{dis
 .dz-t canvas{width:70px;height:70px;flex:none}.dz-t b{font-size:15px;font-weight:600;line-height:1.2;text-align:center;overflow-wrap:anywhere;hyphens:auto}
 .dz-t.on{border-color:#ff9ec4;background:rgba(255,158,196,.16)}.dz-t.sel{box-shadow:0 0 0 3px #ffd36b}
 .dz-t i{position:absolute;left:6px;top:6px;font-style:normal;font-size:15px;font-weight:800;color:#ffd36b;background:rgba(0,0,0,.45);border-radius:10px;padding:0 6px}
-.dz-t u{position:absolute;right:6px;top:4px;text-decoration:none;background:#ff9ec4;color:#2a1020;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;font-weight:900}
+.dz-t u{position:absolute;right:2px;top:2px;text-decoration:none;background:#ff9ec4;color:#2a1020;border-radius:50%;width:32px;height:32px;display:grid;place-items:center;font-weight:900;font-size:16px;box-shadow:0 0 0 6px transparent}
 .dz-ed{flex:none;max-height:24vh;overflow-y:auto;padding:4px 10px 8px;border-bottom:1px solid rgba(255,190,220,.15)}
 .dz-edh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.dz-edh b{flex:1;min-width:120px;font-size:16px}
 .dz-s{min-height:44px;padding:0 12px;border-radius:14px;border:1px solid rgba(255,190,220,.25);background:rgba(255,255,255,.08);color:#fff;font-size:15px}

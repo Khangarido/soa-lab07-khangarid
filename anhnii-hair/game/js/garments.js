@@ -277,11 +277,14 @@ function bridgeTorso(A, Dp, br) {
   }
 }
 /* ---------- гадаргууг хайчлах (Сазерланд–Ходжман) ---------- */
-function shell(A, crit, offFn, drape = 0, bridge = null) {
+// LAYER_GAP: дотор хувцаснаас гадна хувцас хүртэлх хамгийн бага зай (давхарга хоорондоо нэвт гарахгүй)
+const LAYER_GAP = 0.006;
+function shell(A, crit, offFn, drape = 0, bridge = null, layered = false) {
   const { P, SI, SW, NW, tris, gid, ng, adj, gp, gn } = A;
+  const LD = layered ? A.LD : null;
   // гадаргууг гадагш түлхэж, даавуу шиг унжуулна (хонхор хэсгийг дүүргэнэ)
-  const Dp = new Float32Array(ng * 3), base = new Float32Array(ng);
-  for (let g = 0; g < ng; g++) { const q = A.info(gp[g * 3], gp[g * 3 + 1], gp[g * 3 + 2]); const o = offFn(q); base[g] = o; for (let k = 0; k < 3; k++) Dp[g * 3 + k] = gp[g * 3 + k] + gn[g * 3 + k] * o; }
+  const Dp = new Float32Array(ng * 3), base = new Float32Array(ng), QQ = new Array(ng);
+  for (let g = 0; g < ng; g++) { const q = A.info(gp[g * 3], gp[g * 3 + 1], gp[g * 3 + 2]); QQ[g] = q; let o = offFn(q); if (LD && LD[g] > 0) o = Math.max(o, LD[g] + LAYER_GAP); base[g] = o; for (let k = 0; k < 3; k++) Dp[g * 3 + k] = gp[g * 3 + k] + gn[g * 3 + k] * o; }
   const it = Math.round(drape * 10);
   if (it) {
     const tmp = new Float32Array(ng * 3);
@@ -293,13 +296,19 @@ function shell(A, crit, offFn, drape = 0, bridge = null) {
       // биеийн дотор орохгүй
       for (let g = 0; g < ng; g++) {
         const dx = tmp[g * 3] - gp[g * 3], dy = tmp[g * 3 + 1] - gp[g * 3 + 1], dz = tmp[g * 3 + 2] - gp[g * 3 + 2];
-        const d = dx * gn[g * 3] + dy * gn[g * 3 + 1] + dz * gn[g * 3 + 2], need = base[g] * 0.85;
+        const d = dx * gn[g * 3] + dy * gn[g * 3 + 1] + dz * gn[g * 3 + 2], need = LD && LD[g] > 0 ? Math.max(base[g] * 0.85, LD[g] + LAYER_GAP) : base[g] * 0.85;
         if (d < need) for (let k = 0; k < 3; k++) tmp[g * 3 + k] += gn[g * 3 + k] * (need - d);
       }
       Dp.set(tmp);
     }
   }
   if (bridge) bridgeTorso(A, Dp, bridge);
+  // энэ хувцасны бүрхсэн хэсгийн зузааныг тэмдэглэнэ: дараагийн давхарга үүнээс гадна байна
+  if (LD) for (let g = 0; g < ng; g++) {
+    const q = QQ[g]; if (!crit.every(f => f(q) >= 0)) continue;
+    const d = (Dp[g * 3] - gp[g * 3]) * gn[g * 3] + (Dp[g * 3 + 1] - gp[g * 3 + 1]) * gn[g * 3 + 1] + (Dp[g * 3 + 2] - gp[g * 3 + 2]) * gn[g * 3 + 2];
+    if (d > LD[g]) LD[g] = d;
+  }
   // даавууны шинэ хэлбэрээс жигд нормаль
   const GN = new Float32Array(ng * 3);
   for (let t = 0; t < tris.length; t += 3) {
@@ -435,6 +444,7 @@ function skinned(A, data, material, outline) {
   if (material.userData.fab != null) { material.userData.u.uHip.value.copy(A.hips); material.userData.u.uFwd.value.copy(A.fwd); material.userData.u.uLat.value.copy(A.lat); material.userData.u.uFold.value = data.tube ? 1 : 0.45; }
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(data.sIdx, 4));
   g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(data.sWt, 4));
+  if (data.sWtSit) g.userData = { sitW: Float32Array.from(data.sWtSit), walkW: Float32Array.from(data.sWt) };
   if (data.idx) g.setIndex(data.idx);
   const m = new THREE.SkinnedMesh(g, material);
   m.bind(A.B.skeleton, A.B.bindMatrix); m.frustumCulled = false; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.8, 0), 1.1);
@@ -483,44 +493,97 @@ function botCrit(A, p) {
 function botOff(p) { const base = layerOff(p), ease = p.fit * 0.025, fl = p.flare * 0.07; return q => base + ease + fl * Math.max(0, q.lt) ** 2 * sm(0, 0.2, q.lt); }
 
 function buildTop(A, r, list) {
-  const p = r.p, data = shell(A, topCrit(A, p), topOff(p, r.x), 0.35 + p.fit * 0.6, p); data.uv = uvFor(data.pos, data.nor, 7 / r.ps);
+  const p = r.p, data = shell(A, topCrit(A, p), topOff(p, r.x), 0.35 + p.fit * 0.6, p, true); data.uv = uvFor(data.pos, data.nor, 7 / r.ps);
   list.push(...skinned(A, data, mat(r), 0.0035));
   extras(A, r, list, { hemH: 0.62 - p.len * 0.78, nh: 1.02 - p.neck * 0.32 });
 }
 function buildBottom(A, r, list) {
-  const p = r.p, data = shell(A, botCrit(A, p), botOff(p), 0.25 + p.fit * 0.5, { fit: p.fit, legs: 1 }); data.uv = uvFor(data.pos, data.nor, 7 / r.ps);
+  const p = r.p, data = shell(A, botCrit(A, p), botOff(p), 0.25 + p.fit * 0.5, { fit: p.fit, legs: 1 }, true); data.uv = uvFor(data.pos, data.nor, 7 / r.ps);
   list.push(...skinned(A, data, mat(r), 0.0035));
   extras(A, r, list, { waistH: 0.16 + p.rise * 0.3 });
+}
+// өндөр y дахь биеийн огтлолын гүдгэр бүрхүүлийн радиус (өнцөг бүрээр; a=0 урагш, sin(a) хажуу тийш)
+function wrapRow(A, y, seg) {
+  const { ng, gp, gn } = A, LD = A.LD, pts = [];
+  for (let g = 0; g < ng; g++) {
+    const gy = gp[g * 3 + 1]; if (Math.abs(gy - y) > 0.018) continue;
+    const q = A.info(gp[g * 3], gy, gp[g * 3 + 2]); if (q.at > 0.02) continue; // гар оролцохгүй
+    const o = LD ? LD[g] : 0, x = gp[g * 3] + gn[g * 3] * o, z = gp[g * 3 + 2] + gn[g * 3 + 2] * o;
+    const dx = x - A.hips.x, dz = z - A.hips.z; pts.push([dx * A.lat.x + dz * A.lat.z, dx * A.fwd.x + dz * A.fwd.z]);
+  }
+  const R = new Float32Array(seg + 1);
+  if (pts.length < 6) { const s = A.slab(y, 0.03); for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2, c = Math.cos(a); R[i] = Math.hypot(Math.sin(a) * s.x, c * (c > 0 ? s.f : s.b)); } return R; }
+  pts.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  const H = lo.slice(0, -1).concat(up.slice(0, -1));
+  for (let i = 0; i <= seg; i++) {
+    const a = i / seg * Math.PI * 2, dx = Math.sin(a), dy = Math.cos(a); let best = 0;
+    for (let j = 0; j < H.length; j++) {
+      const p = H[j], q = H[(j + 1) % H.length], ex = q[0] - p[0], ey = q[1] - p[1], den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) continue;
+      const t = (p[0] * ey - p[1] * ex) / den, u = (p[0] * dy - p[1] * dx) / den;
+      if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6 && t > best) best = t;
+    }
+    R[i] = best;
+  }
+  return R;
+}
+// юбкны бүрхсэн биеийн цэгүүдэд юбкны зузааныг тэмдэглэнэ
+function markTube(A, y0, y1, rows, seg, rowsR, flare) {
+  const { ng, gp } = A;
+  for (let g = 0; g < ng; g++) {
+    const gy = gp[g * 3 + 1]; if (gy > y0 || gy < y1) continue;
+    const q = A.info(gp[g * 3], gy, gp[g * 3 + 2]); if (q.at > 0.02) continue;
+    const f = (y0 - gy) / (y0 - y1), rI = Math.min(rows, Math.round(f * rows));
+    const dx = gp[g * 3] - A.hips.x, dz = gp[g * 3 + 2] - A.hips.z, lx = dx * A.lat.x + dz * A.lat.z, fr = dx * A.fwd.x + dz * A.fwd.z;
+    let a = Math.atan2(lx, fr); if (a < 0) a += Math.PI * 2;
+    const R = rowsR[rI][Math.round(a / (Math.PI * 2) * seg)] * (1 + flare * Math.pow(f, 0.85)), d = R - Math.hypot(lx, fr);
+    if (d > A.LD[g]) A.LD[g] = d;
+  }
 }
 // юбка (хонго ба гуяны ясанд холбогдсон хоолой)
 function tube(A, r, topH, lenT, flare, pleats, ease, open, frill = 0, tiers = 0) {
   const y0 = A.hips.y + topH * A.H, yl = A.L.leg.y - lenT * (A.L.leg.y - A.L.foot.y), y1 = Math.min(y0 - 0.06, yl);
-  const seg = 96, rows = 14, pos = [], nor = [], uv = [], sIdx = [], sWt = [], idx = [], edge = [];
+  const seg = 96, rows = 14, pos = [], nor = [], uv = [], sIdx = [], sWt = [], sWs = [], idx = [], edge = [];
   const jH = A.boneIdx('hips'), jL = A.boneIdx('leftUpperLeg'), jR = A.boneIdx('rightUpperLeg');
-  const prof = [];
-  for (let r = 0; r <= rows; r++) { const y = y0 + (y1 - y0) * (r / rows); prof.push(A.slab(y, 0.03)); }
-  let rx = 0, rf = 0, rb = 0;
+  // Юбка биеийг резин шиг ороож барина: өндөр бүрт биеийн (доторх хувцасны) хөндлөн огтлолын гүдгэр бүрхүүл,
+  // доошлох тусам өмнөх мөрөөс нарийсахгүй (өгзөг, гуяны өргөн хэсгээс шулуун унжина)
+  // taper: өргөн хэсгээс доош хэр нарийсах (бариу юбка гуяыг дагана, дэлгэр юбка шулуун унжина)
+  const Rp = new Float32Array(seg + 1), rowsR = [], taper = 0.972 + 0.028 * Math.min(1, (r.p.fit ?? 0.35) * 1.6 + flare * 1.4);
+  let rx = 0, rf = 0;
+  const s0 = A.slab(y0, 0.02);
   for (let rI = 0; rI <= rows; rI++) {
-    const f = rI / rows, y = y0 + (y1 - y0) * f, s = prof[rI];
-    rx = Math.max(rx * (rI ? 1 : 0), s.x + ease); rf = Math.max(rf * (rI ? 1 : 0), s.f + ease); rb = Math.max(rb * (rI ? 1 : 0), s.b + ease);
+    const f = rI / rows, y = y0 + (y1 - y0) * f;
+    const R = wrapRow(A, y, seg);
+    for (let i = 0; i <= seg; i++) Rp[i] = Math.max(rI ? Rp[i] * taper : 0, R[i] + ease);
+    rowsR.push(Float32Array.from(Rp));
     const ti = tiers ? Math.floor(f * tiers * 0.999) : 0, tl = tiers ? f * tiers - ti : f, tf = tiers ? (ti + Math.pow(tl, 1.6)) / tiers : f;
     const k = 1 + flare * Math.pow(tf, 0.85) - (ti > 0 ? 0.035 * (1 - sm(0, 0.2, tl)) : 0);
     for (let i = 0; i <= seg; i++) {
       const a = i / seg * Math.PI * 2, wav = frill ? Math.sin(a * 36) * 0.05 * sm(0.6, 1, f) : 0, twv = tiers ? Math.sin(a * 34) * 0.025 * sm(0.55, 1, (f * tiers) % 1) : 0, pl = 1 + Math.abs(Math.sin(a * Math.round(4 + pleats * 20))) * 0.06 * pleats * f + wav + twv;
-      const sx = Math.sin(a), cz = Math.cos(a), lx = sx * rx * k * pl, fr = (cz > 0 ? rf : rb) * cz * k * pl;
+      const sx = Math.sin(a), cz = Math.cos(a), lx = sx * Rp[i] * k * pl, fr = cz * Rp[i] * k * pl;
+      if (Math.abs(lx) > rx) rx = Math.abs(lx); if (i === 0 && fr > rf) rf = fr;
       const pt = A.pt(lx, y, fr); pos.push(pt.x, pt.y, pt.z);
       const n = A.lat.clone().multiplyScalar(sx).addScaledVector(A.fwd, cz).normalize(); nor.push(n.x, n.y, n.z);
       uv.push(i / seg * 6 * (rx + rf) * 2 / 0.3 / r.ps, (y0 - y) * 7 / r.ps);
-      const wl = f * 0.75 * (0.5 + 0.5 * sx), wr = f * 0.75 * (0.5 - 0.5 * sx), wh = 1 - wl - wr;
+      // хормой нь гуяг дагана: доошлох тусам гуяны жин ихэснэ, урд/хойд төв хоёр гуяны дунджийг дагана
+      const wLeg = 0.95 * Math.pow(f, 0.8), sh = 0.5 + 0.5 * Math.max(-1, Math.min(1, sx * 1.8)), wl = wLeg * sh, wr = wLeg * (1 - sh), wh = 1 - wl - wr;
+      // суухад: урд тал гуяг даган өвдөг рүү, хойд тал ташаатай үлдэнэ (сандал дээр доор нь)
+      const fs = 0.8 + 0.2 * sm(-0.35, 0.55, cz);
+      sWs.push(1 - (wl + wr) * fs, wl * fs, wr * fs, 0);
       sIdx.push(jH, jL, jR, 0); sWt.push(wh, wl, wr, 0); edge.push(Math.min(y0 - y, y - y1) * (1 + flare * f));
     }
   }
+  // юбкны доорх биеийн хэсгийг тэмдэглэнэ: дээр нь өмссөн цамц, пиджак юбкнаас гадна байна
+  if (A.LD) markTube(A, y0, y1, rows, seg, rowsR, flare);
   // бүсэлхийн дээд ирмэг: тойрогоос бие рүү битүүлнэ (дээрээс харахад завсар харагдахгүй)
-  const rb0 = (rows + 1) * (seg + 1), s0 = prof[0];
+  const rb0 = (rows + 1) * (seg + 1);
   for (let i = 0; i <= seg; i++) {
     const a = i / seg * Math.PI * 2, sx = Math.sin(a), cz = Math.cos(a), lx = sx * s0.x * 0.82, fr = (cz > 0 ? s0.f : s0.b) * cz * 0.82;
     const pt = A.pt(lx, y0 + 0.004, fr); pos.push(pt.x, pt.y, pt.z); nor.push(0, 1, 0);
-    uv.push(i / seg * 6, 0); sIdx.push(jH, jL, jR, 0); sWt.push(1, 0, 0, 0); edge.push(0);
+    uv.push(i / seg * 6, 0); sIdx.push(jH, jL, jR, 0); sWt.push(1, 0, 0, 0); sWs.push(1, 0, 0, 0); edge.push(0);
   }
   const gapA = open * 0.6;
   for (let i = 0; i < seg; i++) { const a = (i + 0.5) / seg * Math.PI * 2; if (gapA && (a < gapA || a > Math.PI * 2 - gapA)) continue; idx.push(rb0 + i, i, rb0 + i + 1, i, i + 1, rb0 + i + 1); }
@@ -529,7 +592,7 @@ function tube(A, r, topH, lenT, flare, pleats, ease, open, frill = 0, tiers = 0)
     const q = rI * (seg + 1) + i, w = q + seg + 1; idx.push(q, w, q + 1, w, w + 1, q + 1);
   }
   { const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); tg.setIndex(idx); tg.computeVertexNormals(); const na = tg.attributes.normal.array; for (let i = 0; i < na.length; i++) nor[i] = na[i]; tg.dispose(); }
-  return { pos, nor, uv, sIdx, sWt, idx, edge, y0, rx, rf, tube: 1 };
+  return { pos, nor, uv, sIdx, sWt, sWtSit: sWs, idx, edge, y0, rx, rf, tube: 1 };
 }
 function buildSkirt(A, r, list, topH, lenT, open = 0) {
   const p = r.p, t = tube(A, r, topH, lenT, 0.04 + p.flare * 0.55 + (r.x.frill ? 0.08 : 0), p.pleats, 0.006 + p.fit * 0.012 + layerOff(p), open, r.x.frill ? 1 : 0, r.x.tiers || 0);
@@ -690,6 +753,7 @@ function cover(A, crit, hide, margin = 0.025) {
 export function buildWear(ch, items) {
   const A = analyze(ch); if (!A) return [];
   const list = [], hide = new Float32Array(A.P.count);
+  A.LD = new Float32Array(A.ng);
   try { coverAll(A, tuck((items || []).map(resolve).filter(Boolean)), hide); } catch (e) { console.warn('hide', e); }
   setBodyHide(ch, hide);
   A.tucked = (items || []).map(resolve).some(r => r && r.gen === 'top' && r.cat === 'top' && !r.x.crop);
@@ -699,8 +763,8 @@ export function buildWear(ch, items) {
       if (r.gen === 'top') buildTop(A, r, list);
       else if (r.gen === 'bottom') buildBottom(A, r, list);
       else if (r.gen === 'skirt') { const p = r.p; buildSkirt(A, r, list, 0.16 + p.rise * 0.3, 0.15 + p.len * 0.8); }
-      else if (r.gen === 'dress') { const p = Object.assign({}, r.p, { len: 0.62 }); const r2 = { ...r, p }; const data = shell(A, topCrit(A, p, 0.08), topOff(p, r.x), 0.35 + p.fit * 0.6, p); data.uv = uvFor(data.pos, data.nor, 7 / r.ps); list.push(...skinned(A, data, mat(r), 0.0035)); extras(A, r2, list, { hemH: 0.2, nh: 1.02 - p.neck * 0.32 }); buildSkirt(A, r2, list, 0.14, 0.15 + r.p.skirtLen * 0.8); }
-      else if (r.gen === 'coat') { const p = Object.assign({}, r.p, { len: 0.72 }); const r2 = { ...r, p }; const data = shell(A, topCrit(A, p), topOff(p, r.x), 0.35 + p.fit * 0.6, p); data.uv = uvFor(data.pos, data.nor, 7 / r.ps); list.push(...skinned(A, data, mat(r), 0.0035)); extras(A, r2, list, { hemH: 0.06, nh: 1.02 - p.neck * 0.32 }); const r3 = { ...r2, p: Object.assign({}, p, { pleats: 0, fit: p.fit + 0.4, layer: p.layer }) }; buildSkirt(A, r3, list, 0.06, 0.15 + p.skirtLen * 0.8, Math.max(0.12, p.open)); }
+      else if (r.gen === 'dress') { const p = Object.assign({}, r.p, { len: 0.62 }); const r2 = { ...r, p }; const LD0 = A.LD.slice(); const data = shell(A, topCrit(A, p, 0.08), topOff(p, r.x), 0.35 + p.fit * 0.6, p, true); data.uv = uvFor(data.pos, data.nor, 7 / r.ps); list.push(...skinned(A, data, mat(r), 0.0035)); extras(A, r2, list, { hemH: 0.2, nh: 1.02 - p.neck * 0.32 }); ownSkirt(A, LD0, () => buildSkirt(A, r2, list, 0.14, 0.15 + r.p.skirtLen * 0.8)); }
+      else if (r.gen === 'coat') { const p = Object.assign({}, r.p, { len: 0.72 }); const r2 = { ...r, p }; const LD0 = A.LD.slice(); const data = shell(A, topCrit(A, p), topOff(p, r.x), 0.35 + p.fit * 0.6, p, true); data.uv = uvFor(data.pos, data.nor, 7 / r.ps); list.push(...skinned(A, data, mat(r), 0.0035)); extras(A, r2, list, { hemH: 0.06, nh: 1.02 - p.neck * 0.32 }); const r3 = { ...r2, p: Object.assign({}, p, { pleats: 0, fit: p.fit * 0.6, layer: p.layer }) }; ownSkirt(A, LD0, () => buildSkirt(A, r3, list, 0.06, 0.15 + p.skirtLen * 0.8, Math.max(0.12, p.open))); }
       else if (r.gen === 'shoe') buildShoe(A, r, list);
       else if (r.gen === 'sock') buildSock(A, r, list);
       else if (r.gen === 'glove') buildGlove(A, r, list);
@@ -709,6 +773,8 @@ export function buildWear(ch, items) {
   }
   return list;
 }
+// даашинз, пальтоны доод хэсэг өөрийн дээд хэсгийг биш, доторх хувцсыг ороож барина
+function ownSkirt(A, LD0, build) { const LDc = A.LD; A.LD = LD0; try { build(); } finally { for (let g = 0; g < LDc.length; g++) if (LD0[g] > LDc[g]) LDc[g] = LD0[g]; A.LD = LDc; } }
 // цамцны энгэр юбка/өмдний бүсэлхийтэй давхацна (дунд нь бие ил гарахгүй)
 function tuck(rs) {
   const w = rs.filter(r => r.gen === 'bottom' || r.gen === 'skirt').map(r => 0.16 + r.p.rise * 0.3);
