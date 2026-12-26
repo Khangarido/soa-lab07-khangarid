@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""2-р улирлын бүлгүүдийг (story/s2c11..20.txt) тоглоомын data/season1.json-д нэгтгэнэ.
+"""2–3-р улирлын бүлгүүдийг (story/s2c11..20.txt, s3c21..30.txt) тоглоомын data/season1.json-д нэгтгэнэ.
 
 1-р улирлын үзэгдлүүдэд гараар оруулсан драмын эффект байдаг тул тэдгээрийг дахин үүсгэхгүй,
-зөвхөн 2-р улирлын бүлгүүдийг солино/нэмнэ. Романтик мөчүүдэд драмын эффект автоматаар нэмнэ.
+зөвхөн 2-р улирлаас хойшх бүлгүүдийг солино/нэмнэ. Романтик мөчүүдэд драмын эффект автоматаар нэмнэ.
 
 Ашиглах: python3 tools/build_s2.py
 """
@@ -12,7 +12,7 @@ from parse import parse
 
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 DATA = os.path.join(ROOT, 'game', 'data', 'season1.json')
-files = [os.path.join(ROOT, 'story', f's2c{n}.txt') for n in range(11, 21)]
+files = [os.path.join(ROOT, 'story', f's2c{n}.txt') for n in range(11, 21)] + [os.path.join(ROOT, 'story', f's3c{n}.txt') for n in range(21, 31)]
 files = [f for f in files if os.path.exists(f)]
 s2, fixes, errors, warn = parse(files)
 if errors:
@@ -55,11 +55,11 @@ for ch, lst in cand.items():
     for _, sid in sorted(lst)[:2]:  # бүлэг бүрт хамгийн ихдээ 2 драм
         add_drama(sid, s2['scenes'][sid]); added.append(sid)
 d = json.load(open(DATA, encoding='utf-8'))
-d['chapters'] = [c for c in d['chapters'] if c['season'] != 2] + s2['chapters']
-d['scenes'] = {k: v for k, v in d['scenes'].items() if not k.startswith('s2c')}
+d['chapters'] = [c for c in d['chapters'] if c['season'] == 1] + s2['chapters']
+d['scenes'] = {k: v for k, v in d['scenes'].items() if k.startswith('s1c')}
 d['scenes'].update(s2['scenes'])
 json.dump(d, open(DATA, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 for c in s2['chapters']:
-    print(f"S2 Б{c['ch']} «{c['title']}»: {c['lines']} мөр, {c['choices']} сонголт, {c['gems']} 💎")
+    print(f"S{c['season']} Б{c['ch']} «{c['title']}»: {c['lines']} мөр, {c['choices']} сонголт, {c['gems']} 💎")
 print('драм нэмсэн:', len(added), added)
 print('нийт бүлэг:', len(d['chapters']), 'үзэгдэл:', len(d['scenes']))

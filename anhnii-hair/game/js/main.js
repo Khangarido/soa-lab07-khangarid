@@ -14,7 +14,7 @@ import { FACE_PRESETS, bdv } from './body.js';
 import * as Dress from './dressup.js';
 import { applyLibrary } from './garments.js';
 
-export const VERSION = '1.14.0';
+export const VERSION = '1.15.0';
 /* ---------- Бүх UI бичвэр нэг дор ---------- */
 const T = {
   menu: 'Цэс', cont: 'Үргэлжлүүлэх', chapters: 'Бүлгүүд', wardrobe: 'Шүүгээ', store: 'Чимэглэл', roam: 'Сургуулиар алхах', boutique: 'Хувцасны бутик', bqTry: 'Дарж өмсөж үзээрэй — чирж эргүүлнэ', bqBuy: 'Авах', bqWear: 'Өмсөх', bqOut: 'Гарах', bqWorn: 'Шинэ хувцсаа өмслөө', gems: 'Алмаз авах', missions: 'Өдрийн бэлэг',
@@ -302,12 +302,17 @@ async function applyDrama() {
   const d = game && game.vis.drama; if (!d) return;
   const [kind, a, b] = d, ids = [a, b].filter(Boolean);
   const showIds = withMe(game.vis.show || []); for (const id of ids) if (!showIds.includes(id)) showIds.push(id);
-  await ensureModels(St.modelsFor(showIds)); await St.show(showIds, game.vis.poses);
+  await ensureModels(St.modelsFor(showIds));
+  // загвар ачаалах зуур бүлэг дуусч эсвэл драм солигдсон бол зогсоно
+  if (!game || game.vis.drama !== d) return;
+  await St.show(showIds, game.vis.poses);
+  if (!game || game.vis.drama !== d) return;
   // үзэгдэлд оролцохгүй хүмүүсийг түр нууна
   for (const id of showIds) if (!ids.includes(id)) { const c = St.charOf(id); if (c) c.root.removeFromParent(); }
   Drama.start(kind, ids);
 }
 async function applyVis() {
+  if (!game) return;
   const v = game.vis;
   if (v.loc) St.setLoc(v.loc, v.time);
   const ids = withMe(v.show);
@@ -350,12 +355,12 @@ function actorsIn(text, kind) {
   const out = named.slice(); if (me || !out.length) out.push('me');
   return [...new Set(out)];
 }
-function basePose(id) { return game.vis.poses[id] || (CAST[id] && CAST[id].pose) || 'idle'; }
+function basePose(id) { return (game && game.vis.poses[id]) || (CAST[id] && CAST[id].pose) || 'idle'; }
 function doPose(id, pose, transient) {
   clearTimeout(transientTimers[id]);
   St.setPose(id, pose); St.setProp(id, PROP_OF[pose] || null);
   if (transient) transientTimers[id] = setTimeout(() => { St.setPose(id, basePose(id)); St.setProp(id, PROP_OF[basePose(id)] || null); }, 2600);
-  else game.vis.poses[id] = pose;
+  else if (game) game.vis.poses[id] = pose;
 }
 function autoPose(text, kind) {
   const t = String(text || '').toLowerCase();
@@ -665,6 +670,11 @@ function renderScreen() {
       break;
     }
     case 'soon':
+      if (save.done.includes(30)) {
+        // Эцсийн бүлгийг дуусгасан: төгсгөлийн дэлгэц
+        h = `<div class="result"><small>Төгсгөл</small><div class="eic">🌸</div><h1>Чиний анхны хайр хэн байсныг одоо мэдсэн үү?</h1><p class="ed">«Анхны хайр»-ын 3 улирлыг бүрэн туулсанд баярлалаа. Өөр сонголт хийж, бусад төгсгөлийг нээгээрэй — бүлэг бүрийг «Бүлгүүд» цэснээс дахин уншиж болно.</p><button type="button" class="btn ghost" data-act="back">${T.back}</button></div>`;
+        break;
+      }
       h = `<div class="result"><small>${T.soon}</small><div class="eic">✍</div><h1>${T.soonT}</h1><p class="ed">${T.soonD}</p><button type="button" class="btn ghost" data-act="back">${T.back}</button></div>`;
       break;
     case 'missions': {
@@ -714,7 +724,7 @@ function renderScreen() {
     case 'chend': {
       const c = chapterOf(d.n), nx = chapterOf(d.n + 1);
       const deltas = d.delta.filter(([, v]) => v).map(([r, v]) => `<span class="dl" style="--c:${CAST[r].color}">${v > 0 ? '💗' : '💔'} ${CAST[r].name} ${v > 0 ? '+' : ''}${v}</span>`).join('');
-      const nextBtn = nx ? (isOpen(d.n + 1) ? `<button type="button" class="btn big" data-act="next">${T.next}: ${esc(nx.title)}</button>` : `<button type="button" class="btn big gold" data-act="next">🔒 ${T.nextLocked}: ${esc(nx.title)}</button>`) : `<p class="note">${T.soonD}</p>`;
+      const nextBtn = nx ? (isOpen(d.n + 1) ? `<button type="button" class="btn big" data-act="next">${T.next}: ${esc(nx.title)}</button>` : `<button type="button" class="btn big gold" data-act="next">🔒 ${T.nextLocked}: ${esc(nx.title)}</button>`) : `<p class="note">${d.n >= 30 ? '🌸 Төгсгөл. Өөр хөвгүүнтэй дээвэр рүү гарч, бусад 9 төгсгөлийг нээгээрэй — 30-р бүлгийг «Бүлгүүд» цэснээс дахин уншаарай.' : T.soonD}</p>`;
       h = `<div class="result"><small>${d.n}-р ${T.chDone}</small><h1>${esc(c.title)}</h1><div class="deltas">${deltas}</div>
         <div class="hearts mini">${ROUTES.filter(r => !(r === 'saruul' && !(d.st[r] > 0))).map(r => `<div class="hrow"><span class="hn" style="color:${CAST[r].color}">${CAST[r].name}</span><i class="hb"><b style="width:${d.st[r] || 0}%;background:${CAST[r].color}"></b></i><em>${d.st[r] || 0}</em></div>`).join('')}</div>
         ${d.reward ? `<p class="rw">${T.reward}: <b>+${d.reward} 💎</b></p>` : ''}
