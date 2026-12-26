@@ -15,7 +15,7 @@ import { FACE_PRESETS, bdv } from './body.js';
 import * as Dress from './dressup.js';
 import { applyLibrary } from './garments.js';
 
-export const VERSION = '1.17.1';
+export const VERSION = '1.18.0';
 /* ---------- Бүх UI бичвэр нэг дор ---------- */
 const T = {
   menu: 'Цэс', cont: 'Үргэлжлүүлэх', chapters: 'Бүлгүүд', wardrobe: 'Шүүгээ', store: 'Чимэглэл', roam: 'Сургуулиар алхах', boutique: 'Хувцасны бутик', bqTry: 'Дарж өмсөж үзээрэй — чирж эргүүлнэ', bqBuy: 'Авах', bqWear: 'Өмсөх', bqOut: 'Гарах', bqWorn: 'Шинэ хувцсаа өмслөө', gems: 'Алмаз авах', missions: 'Өдрийн бэлэг',
@@ -45,7 +45,7 @@ const HELP = [
   ['Зүрхний хэмжүүр', 'Тэмүүлэн, Билгүүн, Хангай, Ирмүүн, Саруул — хүн бүрийн сэтгэл 0-ээс 100 хүртэл. Цэснээс «Зүрхний хэмжүүр»-ийг нээж хараарай. Өмнөх сонголтууд хожим дахин эргэж ирдэг.'],
   ['💎 Алмаз', 'Алмазтай сонголт онцгой романтик үзэгдэл, нууц мэдээллийг нээнэ. Үндсэн түүх алмазгүйгээр ч үргэлжилнэ. Алмазыг өдрийн бэлэг, бүлэг дуусгах, даалгавраас үнэгүй цуглуулна.'],
   ['Шүүгээ', 'Үс, нүд, арьс, хувцас, нэмэлт чимэглэлээ хүссэнээрээ өөрчил. Түүхийн «Хувцасны мөч»-д шинэ хувцас сонгох боломж гарна.'],
-  ['Бүлгүүд', 'Эхний 3 бүлэг үнэгүй. Цааш үргэлжлүүлэхийн тулд Улирлын тасалбараар бүх бүлгийг нэг дор нээх, эсвэл бүлэг бүрийг тусад нь 2470₮-өөр нээж болно. Өмнөх бүлгийг дахин тоглож өөр сонголт хийж болно.'],
+  ['Бүлгүүд', 'Эхний 3 бүлэг үнэгүй. Цааш үргэлжлүүлэхийн тулд Улирлын тасалбараар бүх бүлгийг нэг дор нээх, эсвэл бүлэг бүрийг тусад нь 1000₮-өөр нээж болно. 1-р улирлын тасалбар 2470₮, 2-р улирлаас хойшх бүх улирал нэг багцаар 9900₮. Өмнөх бүлгийг дахин тоглож өөр сонголт хийж болно.'],
   ['Төлбөр', 'Төлбөрийг Юсионс түрийвчээр баталгаажуулна. Худалдан авалт таны бүртгэлд хадгалагдаж, өөр утаснаас ч нээгдэнэ.']
 ];
 const ACH = [
@@ -71,8 +71,12 @@ const PACKS = [
   { id: 'g150', gems: 150, price: 1000, n: '150 алмаз', i: '💎💎', tag: 'Түгээмэл' },
   { id: 'g400', gems: 400, price: 2500, n: '400 алмаз', i: '💎💎💎', tag: 'Хамгийн ашигтай' }
 ];
-const PASS = { id: 'pass_s1', price: 9900, bonus: 100 };
-const CH_PRICE = 2470;
+// Үнэ: 1-р улирлын тасалбар 2470₮; 2-р улирлаас хойшх бүх улирал нэг багцаар 9900₮ (хязгаарлагдмал санал); бүлэг тус бүр 1000₮
+const PASS = { id: 'pass_s1', price: 2470, restPrice: 9900, bonus: 100 };
+const CH_PRICE = 1000;
+const passPrice = sn => (sn === 1 ? PASS.price : PASS.restPrice);
+// тасалбарт багтах бүлгүүд: 1-р улирал дангаар, бусад улирал хамтдаа
+const passChapters = sn => DATA.chapters.filter(c => c.ch > FREE_CHAPTERS && (sn === 1 ? c.season === 1 : c.season >= 2)).map(c => c.ch);
 const PAL = {
   skin: ['#ffe8d8', '#f6d2b6', '#e8b896', '#c98e66', '#9a6444'],
   hair: ['#1b1716', '#3b2a22', '#6b4630', '#a8763f', '#d8b070'], hairX: ['#f2a0c0', '#b8a0e8', '#7fb8ff', '#e8e8f0', '#c33b4a'],
@@ -116,7 +120,7 @@ async function loadSave() {
   const pick = cl && (!loc || (cl.ts || 0) >= (loc.ts || 0)) ? cl : loc;
   save = pick ? merge(pick) : fresh();
   // Худалдан авалтыг хоёр талаас нэгтгэнэ — хэзээ ч алдахгүй
-  for (const o of [loc, cl]) if (o) { if (o.pass) save.pass = true; save.passes = [...new Set([...(save.passes || []), ...(o.passes || [])])]; save.unlockedCh = [...new Set([...save.unlockedCh, ...(o.unlockedCh || [])])]; save.paid = [...new Set([...save.paid, ...(o.paid || [])])]; }
+  for (const o of [loc, cl]) if (o) { if (o.pass) save.pass = true; if (o.passRest) save.passRest = true; save.passes = [...new Set([...(save.passes || []), ...(o.passes || [])])]; save.unlockedCh = [...new Set([...save.unlockedCh, ...(o.unlockedCh || [])])]; save.paid = [...new Set([...save.paid, ...(o.paid || [])])]; }
 }
 function persist(now) {
   save.ts = Date.now();
@@ -211,7 +215,7 @@ function newChapterNotice() {
   if (m !== seen) { save.seenMax = m; persist(); }
 }
 const seasonOf = n => { const c = DATA && DATA.chapters.find(x => x.ch === n); return c ? c.season : Math.ceil(n / 10); };
-const hasPass = sn => sn === 1 ? !!save.pass : !!(save.passes && save.passes.includes(sn));
+const hasPass = sn => sn === 1 ? !!save.pass : !!(save.passRest || (save.passes && save.passes.includes(sn)));
 const isOpen = n => n <= FREE_CHAPTERS || hasPass(seasonOf(n)) || save.unlockedCh.includes(n);
 
 /* ---------- Тайз, дүрүүд ---------- */
@@ -590,8 +594,8 @@ async function pay(amount, reason, key) {
 const canSell = () => { const w = U() && U().wallet; if (!w) return false; try { if (typeof w.canPay === 'function' && w.canPay()) return true; } catch (e) {} return typeof w.requestPayment === 'function'; };
 async function buyReal(kind, item) {
   const key = `${kind}-${userKey}-${(crypto.randomUUID && crypto.randomUUID()) || Date.now() + '-' + Math.random()}`;
-  const reason = kind === 'pass' ? `«Анхны хайр» ${+item || 1}-р улирлын тасалбар` : kind === 'chapter' ? `«Анхны хайр» ${item}-р бүлэг` : kind === 'cloth' ? `«Анхны хайр» хувцас: ${item.n}` : `«Анхны хайр» ${item.n}`;
-  const amount = kind === 'pass' ? PASS.price : kind === 'chapter' ? CH_PRICE : item.price;
+  const reason = kind === 'pass' ? ((+item || 1) === 1 ? '«Анхны хайр» 1-р улирлын тасалбар' : '«Анхны хайр» 2-р улирлаас хойшх бүх улирлын тасалбар') : kind === 'chapter' ? `«Анхны хайр» ${item}-р бүлэг` : kind === 'cloth' ? `«Анхны хайр» хувцас: ${item.n}` : `«Анхны хайр» ${item.n}`;
+  const amount = kind === 'pass' ? passPrice(+item || 1) : kind === 'chapter' ? CH_PRICE : item.price;
   try {
     await pay(amount, reason, key);
   } catch (e) {
@@ -600,7 +604,7 @@ async function buyReal(kind, item) {
   }
   // Төлөгдсөн — заавал хүргэнэ
   save.paid.push(key);
-  if (kind === 'pass') { const sn = +item || 1; if (sn === 1) save.pass = true; else { save.passes = save.passes || []; if (!save.passes.includes(sn)) save.passes.push(sn); } save.gems += PASS.bonus; unlock('pass'); }
+  if (kind === 'pass') { const sn = +item || 1; if (sn === 1) save.pass = true; else save.passRest = true; save.gems += PASS.bonus; unlock('pass'); }
   else if (kind === 'chapter') { if (!save.unlockedCh.includes(item)) save.unlockedCh.push(item); }
   else if (kind === 'cloth') { if (!save.owned.includes(item.id)) save.owned.push(item.id); save.stats.bought++; if (save.stats.bought >= 3) unlock('style'); }
   else save.gems += item.gems;
@@ -667,7 +671,7 @@ function renderScreen() {
       break;
     }
     case 'pay': {
-      const c = chapterOf(d.n), avail = DATA.chapters.filter(x => x.ch > FREE_CHAPTERS && x.season === seasonOf(d.n)).map(x => x.ch);
+      const c = chapterOf(d.n), avail = passChapters(seasonOf(d.n));
       h = `<div class="result paywall"><small>${d.n}-р ${T.chapterN}</small><h1>${esc(c.title)}</h1><p class="ed">${esc(BLURB[d.n] || '')}</p>
         ${passCard(seasonOf(d.n))}
         <button type="button" class="btn ghost gemunlock" data-act="buych" data-n="${d.n}" ${canSell() ? '' : 'disabled'}>${T.unlockCh} · ${CH_PRICE}₮</button>
@@ -746,9 +750,10 @@ function renderScreen() {
 }
 function passCard(sn) {
   if (!sn) { const avail = [...new Set(DATA.chapters.map(c => c.season))]; sn = avail.find(x => !hasPass(x)) || 1; }
-  const chs = DATA.chapters.filter(c => c.season === sn && c.ch > FREE_CHAPTERS).map(c => c.ch);
-  if (hasPass(sn)) return `<div class="passcard own"><b>🎫 ${sn}-р улирлын тасалбар таных</b></div>`;
-  return `<div class="passcard"><b>🎫 ${sn}-р улирлын тасалбар</b><p>${sn}-р улирлын ${chs.length ? chs[0] + '–' + chs.at(-1) : ''}-р бүлэг бүгд нэг дор нээгдэнэ + бэлэгт 💎 ${PASS.bonus}</p><button type="button" class="btn big gold" data-act="buypass" data-sn="${sn}" ${canSell() ? '' : 'disabled'}>${PASS.price}₮</button>${canSell() ? '' : `<p class="note">${T.payNA}</p>`}</div>`;
+  const chs = passChapters(sn), rest = sn !== 1, seasons = [...new Set(DATA.chapters.filter(c => c.season >= 2).map(c => c.season))];
+  const name = rest ? `${seasons[0] || 2}–${seasons.at(-1) || 2}-р улирлын багц тасалбар` : '1-р улирлын тасалбар';
+  if (hasPass(sn)) return `<div class="passcard own"><b>🎫 ${name} таных</b></div>`;
+  return `<div class="passcard">${rest ? '<small class="tag">⏳ Хязгаарлагдмал санал</small>' : ''}<b>🎫 ${name}</b><p>${rest ? 'Бүх улирал нийлээд — ' : ''}${chs.length ? chs[0] + '–' + chs.at(-1) : ''}-р бүлэг (${chs.length} бүлэг) бүгд нэг дор нээгдэнэ + бэлэгт 💎 ${PASS.bonus}</p><button type="button" class="btn big gold" data-act="buypass" data-sn="${sn}" ${canSell() ? '' : 'disabled'}>${passPrice(sn)}₮</button>${canSell() ? '' : `<p class="note">${T.payNA}</p>`}</div>`;
 }
 function statBars(st) {
   return `<div class="stats">${TRAITS.map(([k, n, c]) => `<div class="st"><span>${n}</span><i><b style="width:${st[k] || 0}%;background:${c}"></b></i></div>`).join('')}</div>`;
@@ -843,7 +848,7 @@ async function onScreenClick(e) {
   if (d.gfx !== undefined) { save.set.gfx = +d.gfx; St.setQuality(save.set.gfx ? 1 : 0.7); persist(); renderScreen(); return; }
   if (d.act === 'reset') {
     const ok = await openScreen('confirm', { q: T.resetQ }); if (!ok) return;
-    const keep = { set: save.set, pass: save.pass, passes: save.passes, unlockedCh: save.unlockedCh, paid: save.paid };
+    const keep = { set: save.set, pass: save.pass, passRest: save.passRest, passes: save.passes, unlockedCh: save.unlockedCh, paid: save.paid };
     save = Object.assign(fresh(), keep); persist(true); await cloudSave(); location.reload(); return;
   }
   if (d.act === 'fb') {
