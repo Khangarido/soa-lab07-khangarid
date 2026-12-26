@@ -638,15 +638,16 @@ export class Char {
     let walking = false;
     if (this.goal) {
       const G = this.goal, R = this.root.position, dx = G.x - R.x, dz = G.z - R.z, d = Math.hypot(dx, dz);
-      if (d < 0.02) { R.set(G.x, 0, G.z); this.yawGoal = G.ry; this.goal = null; }
+      if (d < 0.02) { R.set(G.x, 0, G.z); this.yawGoal = G.ry; this.goal = null; if (G.done) G.done(); }
       else {
-        const v = Math.min(1.15, 0.35 + d * 3), st = Math.min(d, v * dt);
+        const vm = this.fast ? 3.4 : 1.15, v = Math.min(vm, 0.35 + d * (this.fast ? 6 : 3)), st = Math.min(d, v * dt);
         R.x += dx / d * st; R.z += dz / d * st; walking = d > 0.04;
-        this.gait = Math.max(0.55, Math.min(1, v / 1.15));
+        this.gait = this.fast ? 1 : Math.max(0.55, Math.min(1, v / 1.15));
         this.yawGoal = d > 0.12 ? Math.atan2(dx, dz) : G.ry;
       }
     }
-    const pose = walking ? 'walk' : this.pose;
+    const pose = walking ? (this.fast ? 'run' : 'walk') : this.pose;
+    if (!walking && this.fast && !this.goal) this.fast = false;
     if (!walking && this.goal === null && this.gait !== 1 && pose !== 'walk' && pose !== 'run') this.gait = 1;
     if (!this.vrm) return;
     const P = POSES[pose] || POSES.idle;

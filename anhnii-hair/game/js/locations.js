@@ -541,3 +541,53 @@ export function buildLocation(id, time) {
 export function skyFor(time) { const s = SKY[time] || SKY.night; return { tex: skyTex(s), s }; }
 export const LOCATION_IDS = Object.keys(L);
 
+
+/* ---------- алхах зам: дүр алхахад ар тал урсана ----------
+   axis 'z': дүр камер руу алхаж, коридорын шал, хана хойшоо урсана (hall)
+   axis 'x': дүр баруун тийш алхаж, гудамж хажуу тийш урсана (street, busstop)
+   Буцаах: { g, axis, len, cams } — g-г байршлын группт нэмж, группыг хөдөлгөнө */
+export const RUN_AXIS = { hall: 'z', street: 'x', busstop: 'x' };
+export function buildRunway(id, time, len = 60) {
+  const b = new Builder(); b.timeKey = time || 'day';
+  const axis = RUN_AXIS[id]; if (!axis) return null;
+  if (id === 'hall') {
+    const ft = tileTex('#d6d2c8', '#c6c2b8', 16), W = 6, H = 3.2, M = 5;
+    for (let z0 = 7; z0 < 7 + len; z0 += M) {
+      const zc = z0 + M / 2;
+      b.plane(W, M, b.texMat(ft), 0, 0, zc, 0, -Math.PI / 2);
+      b.plane(M, H, b.mat('#e6e8e2'), -W / 2, H / 2, zc, Math.PI / 2);
+      b.plane(M, H, b.mat('#e6e8e2'), W / 2, H / 2, zc, -Math.PI / 2);
+      b.plane(W, M, b.mat('#eef0f2'), 0, H, zc, 0, Math.PI / 2);
+      // зүүн талд шүүгээнүүд, баруун талд цонх, таазанд гэрэл
+      const cols = ['#5b8db8', '#6a9cc8'];
+      for (let i = 0; i < 7; i++) b.box(0.45, 1.9, 0.5, cols[i % 2], -W / 2 + 0.24, 0, z0 + 0.6 + i * 0.52);
+      win(b, W / 2 - 0.02, 1.8, zc, 1.6, 1.3, b.timeKey, -Math.PI / 2);
+      b.box(0.25, 0.05, 1.4, '#fffbe8', 0, H - 0.08, zc, { glow: true });
+      if ((z0 / M | 0) % 3 === 1) b.plane(0.6, 0.85, b.texMat(posterTex(['КЛУБ', 'ДУУ', 'УРАЛДААН'][(z0 / M | 0) % 3], '#f39c6b', '#fff3d6')), -W / 2 + 0.5, 2.3, zc, Math.PI / 2);
+    }
+  } else {
+    const T = b.timeKey;
+    for (let x0 = 20; x0 < 20 + len; x0 += 10) {
+      const xc = x0 + 5;
+      b.plane(10, 40, b.texMat(T === 'snow' ? snowTex() : asphaltTex()), xc, 0, 0, 0, -Math.PI / 2);
+      b.box(10, 0.16, 3, '#b8b4ac', xc, 0, -3.5);
+      b.box(1.4, 0.01, 0.15, '#f4f4f0', xc, 0, 1.6, { center: true });
+      b.block(xc, -12, 9.6, 12 + ((x0 * 7) % 9), T === 'night' ? 0.55 : 0.08, 50 + x0);
+      const shop = [['НОМ', '#3a6aa8'], ['ЦЭЦЭГ', '#c04a7a'], ['ТАЛХ', '#b07a3a'], ['ГОО САЙХАН', '#7a4aa8']][(x0 / 10 | 0) % 4];
+      b.box(3.2, 2.6, 0.2, '#d8d2c8', xc - 2, 0, -5);
+      b.plane(2.6, 0.5, b.texMat(signTex(shop[0], shop[1], '#fff', 256, 64)), xc - 2, 2.25, -4.88);
+      b.box(2.2, 1.5, 0.04, '#9ec4dc', xc - 2, 0.4, -4.88, { glow: T !== 'day' });
+      b.lamp(xc + 2.5, -2.4, T !== 'day');
+      treeR(b, xc + 0.5, -3.4, 0.85, T === 'snow' ? '#e8eef4' : '#d9782a');
+    }
+  }
+  return { g: b.g, upd: b.upd, axis, len };
+}
+// Камерын цэгүүд: [камерын байр, харах цэг]
+export const CAMS = {
+  hall: { window: [[1.0, 1.7, 1.2], [2.98, 2.3, -0.4]], door: [[-1.2, 1.6, 2.5], [-2.2, 1.3, -4]] },
+  class: { window: [[2.2, 1.6, 1.4], [4.48, 2.3, 0.3]], board: [[-0.6, 1.6, 1.4], [-0.6, 1.75, -2.97]] },
+  bedroom: { window: [[1.6, 1.6, 1.2], [3.48, 2.3, -0.6]] },
+  street: { wide: [[0, 2.2, 7.5], [0, 1.6, -4]] },
+  gate: { wide: [[0, 2.0, 8], [0, 3.0, -10]] }
+};

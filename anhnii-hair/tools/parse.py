@@ -9,6 +9,8 @@ ChatGPT-ээс хуулахад {НЭР} ихэвчлэн устдаг тул т
   " -ийн", "Би ." г.м. -> {НЭР}
 """
 import json, re, sys
+CUE_VERBS = ['walk', 'stop', 'prop', 'drop', 'enter', 'exit', 'hide', 'bump', 'spill', 'wipe', 'clean', 'cam']
+CUE_ITEMS = ['cup', 'bag', 'letter', 'flowers', 'umbrella']
 
 NAME = '{НЭР}'
 LOCS = {'gate', 'class', 'hall', 'roof', 'library', 'gym', 'cafeteria', 'music', 'council', 'bedroom', 'kitchen',
@@ -97,6 +99,16 @@ def parse(paths):
             m = re.match(r'^\[хувцас:\s*(.+)\]$', line)
             if m:
                 ops.append(['outfit', m.group(1)])
+                continue
+            m = re.match(r'^\[үйлдэл:\s*(.+)\]$', line)
+            if m:
+                # [үйлдэл: walk me enkhjin] ; нэг мөрөнд ; -ээр олныг бичиж болно
+                for part in m.group(1).split(';'):
+                    w = part.split()
+                    if not w: continue
+                    if w[0] not in CUE_VERBS: errors.append(f'{where}: үл мэдэх үйлдэл «{w[0]}»'); continue
+                    if w[0] in ('prop', 'drop') and len(w) > 2 and w[2] not in CUE_ITEMS: errors.append(f'{where}: үл мэдэх эд «{w[2]}»'); continue
+                    ops.append(['cue'] + w)
                 continue
             m = re.match(r'^\[тэмдэг:\s*(\w+)\]$', line)
             if m:

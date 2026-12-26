@@ -1,6 +1,7 @@
 // «Анхны хайр» — тоглоомын гол логик
 import * as St from './stage.js';
 import * as A from './audio.js';
+import * as Dir from './director.js';
 import { CAST, ROUTES, TRAITS, STAT_KEYS, STAT_NAME, SEASONS, FREE_CHAPTERS, BLURB } from './story.js';
 import { fetchModel, hasModel } from './chars.js';
 import * as Roam from './roam.js';
@@ -14,7 +15,7 @@ import { FACE_PRESETS, bdv } from './body.js';
 import * as Dress from './dressup.js';
 import { applyLibrary } from './garments.js';
 
-export const VERSION = '1.15.0';
+export const VERSION = '1.16.0';
 /* ---------- Бүх UI бичвэр нэг дор ---------- */
 const T = {
   menu: 'Цэс', cont: 'Үргэлжлүүлэх', chapters: 'Бүлгүүд', wardrobe: 'Шүүгээ', store: 'Чимэглэл', roam: 'Сургуулиар алхах', boutique: 'Хувцасны бутик', bqTry: 'Дарж өмсөж үзээрэй — чирж эргүүлнэ', bqBuy: 'Авах', bqWear: 'Өмсөх', bqOut: 'Гарах', bqWorn: 'Шинэ хувцсаа өмслөө', gems: 'Алмаз авах', missions: 'Өдрийн бэлэг',
@@ -322,6 +323,7 @@ async function applyVis() {
   for (const [id, p] of Object.entries(v.poses || {})) St.setPose(id, p);
   St.snapCam();
   if (v.drama) { await applyDrama(); St.snapCam(); } else Drama.stop(true);
+  Dir.sync(v.dir);
 }
 // Өгүүлэмжийн үйл үгээр тайзан дээрх дүрүүдийг хөдөлгөнө: «алхаж», «сууж», «индүүдэж», «толгой дохив» гэх мэт
 const ACTIONS = [
@@ -377,9 +379,11 @@ async function runStory() {
   try {
     closePhone();
     await applyVis(); if (dead()) return;
-    if (!game.titled) { game.titled = true; const c = chapterOf(game.ch); await titleCard(`${c.season}-р ${T.season} · ${c.ch}-р ${T.chapterN}`, c.title); if (dead()) return; }
+    if (!game.titled) { Dir.reset(); game.vis.dir = { props: {}, stains: [] }; game.titled = true; const c = chapterOf(game.ch); await titleCard(`${c.season}-р ${T.season} · ${c.ch}-р ${T.chapterN}`, c.title); if (dead()) return; }
     let sc = DATA.scenes[game.sc];
     let i = game.at;
+    // хадгалснаас үргэлжлүүлэхэд: энэ үзэгдэлд өмнө нь эхэлсэн алхалтыг сэргээнэ
+    if (sc && i > 0) { const w = sc.slice(0, i).filter(o => o[0] === 'cue' && (o[1] === 'walk' || o[1] === 'stop')).pop(); if (w && w[1] === 'walk' && !Dir.walking()) await Dir.cue(w); }
     for (;;) {
       if (!sc || i >= sc.length) { console.warn('story end', game.sc); break; }
       const op = sc[i]; const k = op[0];
@@ -391,8 +395,9 @@ async function runStory() {
       St.setWearCtx(game.sc, i);
       if ((k === 'n' || k === 'th' || k === 'say') && wearRuled(game.sc, i)) { await St.redressAll(); if (dead()) return; }
       if (k === 'drama') { if (op[1] === 'end') { game.vis.drama = null; Drama.stop(); } else { game.vis.drama = [op[1], op[2] || 'me', op[3]]; await applyDrama(); } i++; continue; }
-      if (k === 'loc') { if (game.vis.drama) { game.vis.drama = null; Drama.stop(true); } game.vis.loc = op[1]; game.vis.time = op[2]; St.setLoc(op[1], op[2]); St.snapCam(); i++; continue; }
-      if (k === 'show') { if (game.vis.drama) { game.vis.drama = null; Drama.stop(true); } game.vis.show = op.slice(1); game.vis.poses = {}; await applyVis(); if (dead()) return; i++; continue; }
+      if (k === 'loc') { if (game.vis.drama) { game.vis.drama = null; Drama.stop(true); } game.vis.loc = op[1]; game.vis.time = op[2]; Dir.onLoc(); St.setLoc(op[1], op[2]); St.snapCam(); i++; continue; }
+      if (k === 'show') { Dir.stopWalk(); if (game.vis.drama) { game.vis.drama = null; Drama.stop(true); } game.vis.show = op.slice(1); game.vis.poses = {}; await applyVis(); if (dead()) return; i++; continue; }
+      if (k === 'cue') { await Dir.cue(op); if (dead()) return; i++; continue; }
       if (k === 'music') { A.setMood(op[1]); i++; continue; }
       if (k === 'flag') { game.fl[op[1]] = true; i++; continue; }
       if (k === 'n' || k === 'th' || k === 'say') {
@@ -401,8 +406,9 @@ async function runStory() {
         if (k === 'say' && op[4]) { game.vis.poses[op[1]] = op[4]; St.setPose(op[1], op[4]); }
         const an = CONTENT.anim && CONTENT.anim[game.sc] && CONTENT.anim[game.sc][i];
         if (an && an.keys && an.keys.length) { await applyAnim(an); if (dead()) return; }
-        else if ((k === 'n' || k === 'th') && !Drama.active() && !Anim.active()) autoPose(R(text), k);
-        await say(who, R(text), k === 'say' ? op[3] : null); if (dead()) return;
+        else if ((k === 'n' || k === 'th') && !Drama.active() && !Anim.active() && !Dir.walking()) autoPose(R(text), k);
+        Dir.onLine();
+        await say(who, R(text), k === 'say' ? op[3] : null); Dir.afterLine(); if (dead()) return;
         logLine(who, R(text));
         i++; continue;
       }
@@ -1046,6 +1052,7 @@ async function boot(cfg) {
   newChapterNotice(); loadRemind();
   dressSetup();
   St.init($('#cv'));
+  Dir.init({ vis: () => game.vis, showCast: async ids => { const all = withMe(ids); await ensureModels(St.modelsFor(all)); await St.show(all, game.vis.poses, true); Dir.sync(game.vis.dir); } });
   St.setQuality(save.set.gfx ? 1 : 0.7);
   setupDrag();
   $('#stageTap').addEventListener('click', tapAdvance);
@@ -1094,5 +1101,5 @@ function start() {
     setTimeout(() => boot(null), 4000);
   } else boot(null);
 }
-window.__ah = { Roam, Drama, Anim, content: () => CONTENT, ensure: ensureModels, save: () => save, game: () => game, St, tap: tapAdvance, busy: () => busy, line: () => !!lineResolve, typing: () => !!typing, data: () => DATA };
+window.__ah = { Roam, Drama, Anim, Dir, content: () => CONTENT, ensure: ensureModels, save: () => save, game: () => game, St, tap: tapAdvance, busy: () => busy, line: () => !!lineResolve, typing: () => !!typing, data: () => DATA };
 start();

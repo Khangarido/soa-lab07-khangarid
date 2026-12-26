@@ -172,14 +172,19 @@ export async function show(ids, poses, entering = false) {
   for (const [id, e] of chars) if (!ids.includes(id)) e.c.root.removeFromParent();
   shown = ids;
   const n = ids.length;
-  const sp = n <= 1 ? [0] : n === 2 ? [-0.42, 0.42] : n === 3 ? [-0.8, 0, 0.8] : n === 4 ? [-1.15, -0.38, 0.38, 1.15] : Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * 0.74);
+  const sp = n <= 1 ? [0] : n === 2 ? [-0.42, 0.42] : n === 3 ? (portrait() ? [-0.6, 0, 0.6] : [-0.8, 0, 0.8]) : n === 4 ? [-1.15, -0.38, 0.38, 1.15] : Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * 0.74);
   ids.forEach((id, i) => {
     const c = chars.get(id).c;
     const x = sp[i], z = (n > 2 && i % 2 === 1) ? -0.25 : 0, ry = -sp[i] * 0.35;
     if (!c.root.parent) {
       scene.add(c.root); c.snapPose = true;
       // шинээр орж ирж буй дүр хажуугаас алхаж орно (гол дүрээс бусад)
-      if (id !== 'me' && mode === 'vn' && shown.length > 1 && !entering) { const side = x === 0 ? 1 : Math.sign(x); c.moveTo(x + side * 0.75, z, ry, true); c.moveTo(x, z, ry); }
+      if (c.enterFrom) {
+        // зогсох байрныхаа талаас орж ирнэ (бусдын дундуур гарахгүй)
+        const ef = c.enterFrom; c.enterFrom = null; const side = Math.abs(x) > 0.05 ? Math.sign(x) : Math.sign(ef.dx);
+        c.moveTo(x + side * Math.abs(ef.dx), z, ry, true); c.fast = ef.fast; c.moveTo(x, z, ry); c.arrived = new Promise(r => { if (c.goal) c.goal.done = r; else r(); });
+      }
+      else if (id !== 'me' && mode === 'vn' && shown.length > 1 && !entering) { const side = x === 0 ? 1 : Math.sign(x); c.moveTo(x + side * 0.75, z, ry, true); c.moveTo(x, z, ry); }
       else c.moveTo(x, z, ry, true);
     } else c.moveTo(x, z, ry);
     c.pose = (poses && poses[id]) || (cast[id] && cast[id].pose) || 'idle';
@@ -212,7 +217,7 @@ function aim() {
   if (mode === 'drama' && dramaAim) { dramaAim(speaker); return; }
   if (mode !== 'vn') return;
   const a = camera.aspect, tf = Math.tan(THREE.MathUtils.degToRad(15));
-  if (speaker) {
+  if (speaker && !walkShot) {
     const c = charOf(speaker); c.headWorld(tmp);
     const d = portrait() ? 1.9 : 1.75;
     const az = -c.root.position.x * 0.28;
@@ -224,7 +229,7 @@ function aim() {
     const mn = Math.min(...xs), mx = Math.max(...xs), cx = (mn + mx) / 2, hw = (mx - mn) / 2 + 0.45;
     const tall = Math.max(...shown.map(id => { const c = charOf(id); c.headWorld(tmp); return tmp.y; }));
     let d = Math.max(hw / (tf * a), (tall + 0.22) / (2 * tf), 3.2);
-    d = Math.min(d, portrait() ? 5.6 : 7);
+    d = Math.min(d, portrait() ? (shown.length >= 3 ? 8.8 : 5.6) : 7);
     wantLook.set(cx, Math.max(portrait() ? 0.82 : 0.95, (tall + 0.22) / 2), 0);
     wantPos.set(cx, 1.3, d);
   } else {
@@ -236,6 +241,14 @@ function aim() {
     else c.lookTarget.position.copy(wantPos);
   }
 }
+// Найруулагчид (director.js): байршлын групп, камерын тогтмол кадр
+export function locInfo() { return loc ? { g: loc.g, upd: loc.upd, key: locKey, id: curLoc } : null; }
+export function holdShot(pos, look, speed = 2.2) { mode = 'shot'; wantPos.set(...pos); wantLook.set(...look); camSpeed = speed; }
+export function releaseShot() { if (mode === 'shot') { mode = 'vn'; aim(); } }
+let walkShot = false;
+// алхаж байхад ярьж буй хүн рүү ойртохгүй, бүтэн биеэр харуулна
+export function setWalkShot(on) { walkShot = on; if (mode === 'vn') aim(); }
+export function reaim() { if (mode === 'vn') aim(); }
 export function snapCam() { camPos.copy(wantPos); camLook.copy(wantLook); }
 export function setCam(pos, look, speed = 3) { wantPos.copy(pos); wantLook.copy(look); camSpeed = speed; }
 
@@ -277,7 +290,7 @@ function frame() {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   for (const h of hooks) h(dt, t);
   if (loc) for (const u of loc.upd) u(dt, t);
-  if (mode === 'vn' && speaker) aim();
+  if (mode === 'vn' && speaker && !walkShot) aim();
   const k = 1 - Math.exp(-dt * camSpeed);
   camPos.lerp(wantPos, k); camLook.lerp(wantLook, k);
   camera.position.copy(camPos); camera.lookAt(camLook);

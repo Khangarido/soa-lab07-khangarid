@@ -1,0 +1,18 @@
+# Тайзны заавар — tools/direct.py оруулна. Үйлдлүүд: game/js/director.js-ийн тайлбарыг харна уу.
+# ===== 1-р бүлэг =====
+s1c1_01 | Улаанбаатарын өглөө | cam wide 2
+s1c1_02 | @show |
+s1c1_02 | Нарантитэм сургуулийн хаалганы өмнө | prop me bag
+s1c1_02 | Гэтэл ард нь нэг охины | enter enkhjin left
+s1c1_03 | Энхжин алхах зуураа | walk me enkhjin
+s1c1_04 | @start | drop me bag
+s1c1_07 | @show | enkhjin
+s1c1_07 | гартаа кофе, цүнхээ барин | prop me cup; prop me bag; walk me enkhjin
+s1c1_07 | Коридорын булангаас өндөр хүү | stop; enter temuulen right fast near
+s1c1_07 | түүнтэй мөргөлдөж | bump me temuulen; spill me temuulen
+s1c1_07 | Кофе түүний цагаан цамцан дээр | cam stain temuulen
+s1c1_07 | Тэмүүлэн цамцаа хараад | wipe temuulen
+s1c1_08 | Тэмүүлэн цамцныхаа кофены толбыг | wipe temuulen
+s1c1_08 | Тэр эргэж алхана | exit temuulen right
+s1c1_11 | Энхжин автобусны буудал руу алхана | exit enkhjin left
+s1c1_12 | @start | drop me bag
